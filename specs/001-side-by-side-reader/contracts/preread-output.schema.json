@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "philreader/preread-output/1",
+  "title": "Chapter pre-read output (model → app)",
+  "description": "Structured output of pass 1 (FR-007). Property order matters: outline and glossary are streamed first, so chunk rendering can start before every role note is written (research R9). Block labels are the paragraph ids supplied in the prompt (e.g. 'p12').",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["outline", "glossary", "blocks"],
+  "properties": {
+    "outline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["heading", "summary", "blocks"],
+        "properties": {
+          "heading": { "type": "string" },
+          "summary": { "type": "string", "description": "One or two plain sentences on what this stretch of the argument does." },
+          "blocks": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "description": "Candidate terms. Terms the reader has already edited are listed in the prompt and must not be re-proposed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["term", "surface_forms", "rendered_as", "gloss"],
+        "properties": {
+          "term": { "type": "string" },
+          "surface_forms": { "type": "array", "items": { "type": "string" }, "description": "Exact spellings as they occur in the source." },
+          "rendered_as": { "type": "string", "description": "Form to use in renderings; normally the term itself." },
+          "gloss": { "type": "string", "description": "Short plain-English gloss for the baseline reader." }
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["block", "role_note", "background_topic"],
+        "properties": {
+          "block": { "type": "string" },
+          "role_note": { "type": "string", "description": "One line, e.g. 'Definition; sets up the account of despair'." },
+          "background_topic": { "type": ["string", "null"], "description": "Background the baseline reader lacks for this paragraph (e.g. 'Hegel's dialectic'), or null." }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "philreader/rendering-output/1",
+  "title": "Chunk rendering output (model → app)",
+  "description": "Structured output requested via output_config.format for render, render_repair, and render_sentence calls. One request may carry several short chunks (research R5). The app validates every chunk with the alignment validator (research R10) before anything is stored or shown. Ids in 'covers' and 'source_sentence' are the sentence labels supplied in the prompt (e.g. 's12.3').",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["chunks"],
+  "properties": {
+    "chunks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["chunk", "sentences", "terms"],
+        "properties": {
+          "chunk": { "type": "string", "description": "Chunk label from the prompt, e.g. 'c12.1'." },
+          "sentences": {
+            "type": "array",
+            "description": "Rendered sentences in display order. Reordering within the chunk is allowed.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "text", "covers"],
+              "properties": {
+                "id": { "type": "string", "description": "Unique within the chunk, e.g. 'r1'." },
+                "text": { "type": "string" },
+                "covers": {
+                  "type": "array",
+                  "description": "Source sentence labels of THIS chunk that this rendered sentence restates. Must be non-empty.",
+                  "items": { "type": "string" }
+                }
+              }
+            }
+          },
+          "terms": {
+            "type": "array",
+            "description": "Every occurrence of a supplied glossary term in the rendering.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["entry", "rendered_sentence", "rendered", "source_sentence", "source"],
+              "properties": {
+                "entry": { "type": "string", "description": "Glossary entry label from the prompt, e.g. 'g4'." },
+                "rendered_sentence": { "type": "string" },
+                "rendered": { "type": "string", "description": "Exact substring of the rendered sentence text." },
+                "source_sentence": { "type": "string" },
+                "source": { "type": "string", "description": "Exact substring of the source sentence that produced this occurrence." }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
