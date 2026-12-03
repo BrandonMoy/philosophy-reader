@@ -1,0 +1,42 @@
+id = "philosophy"
+version = "1.0.0"                 # bump on ANY change to this file or its prompts
+name = "Continental philosophy (English translation)"
+
+[reader_baseline]
+description = "An educated generalist who has heard of Descartes and existentialism but knows no Kant, Hegel, or phenomenology."
+
+[model]
+family = "opus"                   # resolved at startup to the newest model in this family (research R8a)
+pin = ""                          # optional exact model id; when set, it overrides `family`
+fallbacks = "default"             # server-side refusal fallback (research R8)
+preread_effort = "low"
+render_effort = "medium"
+background_effort = "medium"
+max_tokens_preread = 32000
+max_tokens_render = 16000
+
+[chunking]
+split_over_words = 250
+group_min_sentences = 2
+group_max_sentences = 4
+group_target_words = [90, 180]
+batch_short_under_words = 40
+batch_max_chunks = 5
+
+[context]
+preceding_blocks = 2
+
+[[presets]]
+id = "more_literal"
+label = "More literal"
+instruction = "Stay closer to the source's sentence structure and wording; prefer the author's own phrasing where it is already plain."
+
+[[presets]]
+id = "simpler"
+label = "Simpler"
+instruction = "Use shorter sentences and more everyday syntax, without dropping any claim, hedge, or term."
+
+[[presets]]
+id = "keep_terms"
+label = "Keep more original terms"
+instruction = "Keep more of the author's distinctive vocabulary in place, glossing it briefly rather than paraphrasing it."

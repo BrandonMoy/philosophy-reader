@@ -1,0 +1,14 @@
+# Negation cues used by deterministic evaluation signals (lowercase whole words).
+not
+no
+never
+nothing
+none
+neither
+nor
+nowhere
+nobody
+cannot
+can't
+without
+n't

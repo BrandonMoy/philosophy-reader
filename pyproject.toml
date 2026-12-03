@@ -1,0 +1,43 @@
+[project]
+name = "philreader"
+version = "0.1.0"
+description = "Philosophy Reader: a local side-by-side reader with faithful plain-English renderings"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "anthropic>=0.70",
+    "pymupdf>=1.26",
+    "keyring>=25",
+    "platformdirs>=4",
+    "pydantic>=2.9",
+    "python-multipart>=0.0.12",
+]
+
+[project.scripts]
+philreader = "philreader.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "playwright>=1.48",
+    "httpx>=0.27",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/philreader"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "ui: Playwright browser tests (loopback only)",
+    "live: tests that call the real provider (never run by default)",
+]
+addopts = "-m 'not live'"

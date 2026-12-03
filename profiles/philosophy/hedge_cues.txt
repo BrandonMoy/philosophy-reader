@@ -1,0 +1,58 @@
+# Hedge cues used by deterministic evaluation signals (lowercase; matched as whole
+# words/phrases, case-insensitive). Lines starting with # are comments.
+perhaps
+possibly
+probably
+presumably
+apparently
+seemingly
+seems
+seem
+seemed
+appears
+appear
+may
+might
+could
+can
+would
+should
+almost
+nearly
+largely
+mostly
+partly
+in part
+in a certain sense
+in a sense
+in some sense
+in some way
+to some extent
+to a certain extent
+as it were
+so to speak
+not only
+not merely
+not entirely
+not altogether
+not wholly
+at least
+at most
+only
+merely
+hardly
+scarcely
+rather
+somewhat
+relatively
+generally
+usually
+often
+sometimes
+it is possible
+if
+unless
+insofar as
+in so far as
+inasmuch as
+provided that

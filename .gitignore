@@ -1,0 +1,29 @@
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+
+# User data and secrets (Principle VI)
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+
+# PDFs only as test fixtures
+*.pdf
+!tests/fixtures/**/*.pdf
+
+# Generated fixture PDFs (tests.fixtures.make_pdfs output)
+tests/fixtures/generated/
+.pytest_cache/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.idea/
