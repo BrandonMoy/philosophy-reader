@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Philosophy Reader</title>
+  <link rel="stylesheet" href="/static/css/themes.css">
+  <link rel="stylesheet" href="/static/css/reader.css">
+  <script type="module" src="/static/js/main.js"></script>
+</head>
+<body>
+  <header class="app-bar">
+    <a class="app-title" href="#/library">Philosophy Reader</a>
+    <nav class="app-nav" aria-label="Main">
+      <a href="#/library">Library</a>
+      <a href="#/import">Import</a>
+      <a href="#/settings">Settings</a>
+    </nav>
+    <span id="app-status" class="app-status" role="status" aria-live="polite"></span>
+  </header>
+  <div class="app-body">
+    <main id="view" tabindex="-1"></main>
+    <aside id="side-panel" class="side-panel" hidden aria-label="Side panel" tabindex="-1"></aside>
+  </div>
+  <div id="dialog-root"></div>
+  <div id="toast" class="toast" role="alert" hidden></div>
+</body>
+</html>

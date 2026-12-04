@@ -20,16 +20,12 @@ Mrs.
 Dr.
 St.
 Prof.
-no.
-nos.
 sec.
 sect.
-art.
 fig.
 op.
 cit.
 ibid.
-id.
 loc.
 seq.
 sqq.

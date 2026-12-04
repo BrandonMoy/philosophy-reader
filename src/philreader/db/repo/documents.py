@@ -1,0 +1,123 @@
+"""Documents, extraction records, extracted blocks, pages, boundary sets."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from philreader.db.connection import Database, dumps, loads, new_id, now_iso
+
+
+def insert_document(db: Database, *, title: str, kind: str, original_sha256: str,
+                    original_path: str | None, page_numbering: str, profile_id: str) -> str:
+    doc_id = new_id()
+    with db.tx() as conn:
+        conn.execute(
+            """INSERT INTO documents (id, title, kind, original_sha256, original_path, page_numbering,
+                   imported_at, profile_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (doc_id, title, kind, original_sha256, original_path, page_numbering, now_iso(), profile_id),
+        )
+    return doc_id
+
+
+def get_document(db: Database, doc_id: str):
+    return db.one("SELECT * FROM documents WHERE id = ?", (doc_id,))
+
+
+def find_by_sha(db: Database, sha: str):
+    return db.one("SELECT * FROM documents WHERE original_sha256 = ?", (sha,))
+
+
+def list_documents(db: Database):
+    return db.all("SELECT * FROM documents ORDER BY imported_at DESC, id DESC")
+
+
+def set_title(db: Database, doc_id: str, title: str) -> None:
+    with db.tx() as conn:
+        conn.execute("UPDATE documents SET title = ? WHERE id = ?", (title, doc_id))
+
+
+def insert_extraction(db: Database, *, document_id: str, extractor_version: str,
+                      raw_text: str | None = None, removed_elements: list | None = None,
+                      hyphenation_joins: list | None = None, warnings: list | None = None) -> str:
+    ext_id = new_id()
+    with db.tx() as conn:
+        conn.execute(
+            """INSERT INTO extraction_records (id, document_id, extractor_version, created_at, raw_text,
+                   removed_elements, hyphenation_joins, warnings) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (ext_id, document_id, extractor_version, now_iso(), raw_text,
+             dumps(removed_elements or []), dumps(hyphenation_joins or []), dumps(warnings or [])),
+        )
+    return ext_id
+
+
+def latest_extraction(db: Database, document_id: str):
+    return db.one(
+        "SELECT * FROM extraction_records WHERE document_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
+        (document_id,),
+    )
+
+
+def insert_extracted_blocks(db: Database, extraction_id: str, blocks: list[dict[str, Any]]) -> list[str]:
+    ids = []
+    with db.tx() as conn:
+        for seq, b in enumerate(blocks):
+            bid = b.get("id") or new_id()
+            conn.execute(
+                """INSERT INTO extracted_blocks (id, extraction_id, seq, kind, text, page_index, y,
+                       page_breaks, style) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (bid, extraction_id, seq, b.get("kind", "paragraph"), b["text"], b.get("page_index"),
+                 b.get("y"), dumps(b.get("page_breaks", [])), dumps(b.get("style", {}))),
+            )
+            ids.append(bid)
+    return ids
+
+
+def extracted_blocks(db: Database, extraction_id: str) -> list[dict[str, Any]]:
+    rows = db.all("SELECT * FROM extracted_blocks WHERE extraction_id = ? ORDER BY seq", (extraction_id,))
+    return [
+        {**dict(r), "page_breaks": loads(r["page_breaks"], []), "style": loads(r["style"], {})}
+        for r in rows
+    ]
+
+
+def insert_pages(db: Database, document_id: str, pages: list[dict[str, Any]]) -> list[str]:
+    ids = []
+    with db.tx() as conn:
+        for p in pages:
+            pid = new_id()
+            conn.execute(
+                """INSERT INTO pages (id, document_id, file_index, printed_label, width, height)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (pid, document_id, p["file_index"], p.get("printed_label"), p["width"], p["height"]),
+            )
+            ids.append(pid)
+    return ids
+
+
+def pages_for(db: Database, document_id: str):
+    return db.all("SELECT * FROM pages WHERE document_id = ? ORDER BY file_index", (document_id,))
+
+
+def insert_boundary_set(db: Database, *, document_id: str, source: str, status: str,
+                        boundaries: list[dict[str, Any]], inferred: bool = False) -> str:
+    bs_id = new_id()
+    with db.tx() as conn:
+        conn.execute(
+            """INSERT INTO boundary_sets (id, document_id, source, status, boundaries, inferred, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (bs_id, document_id, source, status, dumps(boundaries), int(inferred), now_iso()),
+        )
+    return bs_id
+
+
+def latest_boundary_set(db: Database, document_id: str, status: str | None = None):
+    if status:
+        return db.one(
+            """SELECT * FROM boundary_sets WHERE document_id = ? AND status = ?
+               ORDER BY created_at DESC, id DESC LIMIT 1""",
+            (document_id, status),
+        )
+    return db.one(
+        "SELECT * FROM boundary_sets WHERE document_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
+        (document_id,),
+    )

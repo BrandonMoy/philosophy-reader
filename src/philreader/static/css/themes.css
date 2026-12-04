@@ -1,0 +1,68 @@
+/* Color tokens. Every text/background pair meets WCAG AA (>= 4.5:1) in both themes. */
+
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("../fonts/source-serif-4-latin-400-normal.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("../fonts/source-serif-4-latin-400-italic.woff2") format("woff2");
+  font-weight: 400; font-style: italic; font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("../fonts/source-serif-4-latin-600-normal.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("../fonts/source-sans-3-latin-400-normal.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("../fonts/source-sans-3-latin-600-normal.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+
+:root,
+:root[data-theme="light"] {
+  --bg: #fbfaf7;
+  --surface: #f1efe9;
+  --text: #1d1d1b;
+  --muted: #55524c;
+  --border: #c9c4b8;
+  --accent: #1f4f8a;
+  --accent-text: #ffffff;
+  --highlight: #f6e7ae;
+  --highlight-text: #1d1d1b;
+  --term-line: #6b675f;
+  --focus: #1f4f8a;
+  --danger: #9b1c1c;
+  --ok: #1f6b3a;
+  --ai-bg: #fbfaf7;
+  --background-note-bg: #eef3f8;
+  --streaming: #55524c;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #17181b;
+  --surface: #222428;
+  --text: #e8e6e1;
+  --muted: #b0aca3;
+  --border: #4a4c52;
+  --accent: #8fb6ec;
+  --accent-text: #0f1114;
+  --highlight: #4d4219;
+  --highlight-text: #f3f1ec;
+  --term-line: #a8a49c;
+  --focus: #8fb6ec;
+  --danger: #f19b9b;
+  --ok: #8fd4a6;
+  --ai-bg: #17181b;
+  --background-note-bg: #1f2a36;
+  --streaming: #b0aca3;
+  color-scheme: dark;
+}
