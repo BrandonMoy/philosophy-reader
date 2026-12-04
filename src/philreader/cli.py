@@ -55,12 +55,35 @@ def cmd_serve(port: int, open_browser: bool) -> int:
     token = std_secrets.token_urlsafe(32)
     app = create_app(config, session_token=token)
     url = f"http://127.0.0.1:{port}/#t={token}"
-    print(f"Philosophy Reader is running. Open (or reopen) this link in your browser:\n\n  {url}\n")
-    if not prsecrets.has_api_key():
-        print("No API key is stored yet; rendering needs one. Run `uv run philreader set-key`.\n")
-    if open_browser:
-        webbrowser.open(url)
-    uvicorn.run(app, host=config.host, port=port, log_level="warning", access_log=False)
+    server = uvicorn.Server(uvicorn.Config(app, host=config.host, port=port, log_level="warning", access_log=False))
+
+    def announce() -> None:
+        # Open the browser only once the server is accepting connections (otherwise the first
+        # page load can race the startup and show "refused to connect").
+        import time
+
+        deadline = time.time() + 60
+        while not server.started and not server.should_exit and time.time() < deadline:
+            time.sleep(0.05)
+        if not server.started:
+            return
+        print(f"Philosophy Reader is running. Open (or reopen) this link in your browser:\n\n  {url}\n", flush=True)
+        if not prsecrets.has_api_key():
+            print("No API key is stored yet; rendering needs one. Run `uv run philreader set-key`.\n", flush=True)
+        if open_browser:
+            webbrowser.open(url)
+
+    import threading
+
+    threading.Thread(target=announce, daemon=True).start()
+    try:
+        server.run()
+    except SystemExit:  # uvicorn exits when the port cannot be bound
+        pass
+    if not server.started:
+        print(f"Could not start the server on 127.0.0.1:{port}. Is another copy already running? "
+              f"Try `uv run philreader serve --port {port + 1}`.", file=sys.stderr)
+        return EXIT_USAGE
     return EXIT_OK
 
 
