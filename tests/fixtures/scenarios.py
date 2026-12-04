@@ -77,3 +77,16 @@ async def regenerate(env: Env, unit_id: str, a: dict[str, Any]) -> None:
     uc = UnitContext.load(env.state.db, unit_id)
     chunk = uc.chunk_by_label(a["chunk"])
     await regen(env.state, chunk["id"], emit=lambda ev: None, preset=a.get("preset"), hint=a.get("hint"))
+
+
+@action("regenerate_sentence")
+async def regenerate_sentence(env: Env, unit_id: str, a: dict[str, Any]) -> None:
+    from philreader.db.repo import renderings as renderings_repo
+    from philreader.render.chunk_render import regenerate_sentence as regen_sentence
+    from philreader.render.prompts import UnitContext
+
+    uc = UnitContext.load(env.state.db, unit_id)
+    chunk = uc.chunk_by_label(a["chunk"])
+    version = renderings_repo.version_detail(env.state.db, chunk["shown_version_id"])
+    await regen_sentence(env.state, chunk["id"], version["sentences"][a["sentence"]]["id"], emit=lambda ev: None,
+                         preset=a.get("preset"), hint=a.get("hint"))

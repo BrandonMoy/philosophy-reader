@@ -122,7 +122,18 @@ async def render_passage(ctx: EvalContext, p: dict[str, Any], timing: dict | Non
                            on_first_token=lambda: first.setdefault("t", time.monotonic()))
     if timing is not None and "t" in first:
         timing.setdefault("first_row_seconds", []).append(round(first["t"] - t0, 2))
-    return {"passage": p, "unit_id": unit_id, "chunk_ids": targets}
+    return {"passage": p, "unit_id": unit_id, "chunk_ids": targets,
+            "initial_versions": {c: initial_version(ctx.state.db, c) for c in targets}}
+
+
+def initial_version(db, chunk_id: str) -> str | None:
+    """The first AI rendering of a chunk (what 'initial' grades), independent of later regenerations."""
+    from philreader.db.connection import loads
+
+    for v in renderings_repo.versions_for_chunk(db, chunk_id):
+        if v["author"] == "ai" and loads(v["request"], {}).get("kind") == "initial":
+            return v["id"]
+    return None
 
 
 def grading_item(ctx: EvalContext, item_id: str, unit_id: str, chunk_ids: list[str],
@@ -193,13 +204,15 @@ def summarize_item(ctx: EvalContext, item: dict[str, Any], verdicts: dict[str, A
 async def sentence_regeneration(ctx: EvalContext, rendered: dict[str, Any]) -> dict[str, Any] | None:
     from philreader.render.chunk_render import regenerate_sentence
 
+    from philreader.db.repo import chunks as chunks_repo
+
     db = ctx.state.db
     cid = rendered["chunk_ids"][0]
-    uc = UnitContext.load(db, rendered["unit_id"])
-    shown = uc.chunk(cid)["shown_version_id"]
-    if shown is None:
+    base = rendered["initial_versions"].get(cid)
+    if base is None:
         return None
-    v = renderings_repo.version_detail(db, shown)
+    chunks_repo.mark_ready(db, cid, base)  # regenerate from the initial rendering (stable, cacheable)
+    v = renderings_repo.version_detail(db, base)
     rid = v["sentences"][0]["id"]
     res = await regenerate_sentence(ctx.state, cid, rid, emit=lambda ev: None, purpose="eval_render")
     if not res.ready:
@@ -291,13 +304,13 @@ def write_results(ctx: EvalContext, summary: dict[str, Any]) -> tuple[Path, Path
     stamp = datetime.now(UTC).strftime("%Y-%m-%d")
     base = results_dir / f"{stamp}-{profile.id}-{profile.version}"
     n = 1
-    while base.with_suffix(".json").exists():
+    while Path(f"{base}.json").exists():
         n += 1
         base = results_dir / f"{stamp}-{profile.id}-{profile.version}-run{n}"
     summary["previous"] = None if prev is None else {"file": prev.get("file"), "shares": prev.get("shares"),
                                                      "profile_version": prev.get("profile", {}).get("version")}
     summary["file"] = base.name
-    json_path, md_path = base.with_suffix(".json"), base.with_suffix(".md")
+    json_path, md_path = Path(f"{base}.json"), Path(f"{base}.md")
     json_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     md_path.write_text(markdown_report(summary), encoding="utf-8")
     return json_path, md_path
@@ -402,8 +415,9 @@ async def run_eval(ctx: EvalContext, *, limit: int | None, timing: bool, yes: bo
 
     async def grade(r):
         async with sem:
-            item = grading_item(ctx, r["passage"]["id"], r["unit_id"], r["chunk_ids"])
-            if item is None:
+            item = grading_item(ctx, r["passage"]["id"], r["unit_id"], r["chunk_ids"],
+                                {c: v for c, v in r["initial_versions"].items() if v})
+            if item is None or not all(r["initial_versions"].values()):
                 return {"id": r["passage"]["id"], "kind": "initial", "clean": False, "flagged": True,
                         "flags": ["rendering_failed"], "failed": {}, "signals": {}, "verdicts": {}}
             return summarize_item(ctx, item, await judge(ctx, item), "initial")
@@ -478,7 +492,7 @@ async def run_seed(ctx: EvalContext, *, count: int, yes: bool, ask: Callable[[st
         except ModelError as err:
             ctx.log(f"{p['id']}: {err.message}")
             continue
-        item = grading_item(ctx, p["id"], r["unit_id"], r["chunk_ids"])
+        item = grading_item(ctx, p["id"], r["unit_id"], r["chunk_ids"], {c: v for c, v in r["initial_versions"].items() if v})
         if item is None:
             continue
         for attempt in range(3):

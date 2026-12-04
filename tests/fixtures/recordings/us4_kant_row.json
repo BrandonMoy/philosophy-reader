@@ -1,0 +1,319 @@
+{
+  "scenario": {
+    "type": "render_unit",
+    "note": "Synthetic, hand-authored responses (not real model output). Kant/Meiklejohn paragraph 10 as a one-row unit: initial rendering, then regenerations with a preset, a custom hint, a fresh variant, one sentence, and a refused request.",
+    "title": "Kant — conceptions à priori (one paragraph)",
+    "text": "kant_critique_introduction.txt",
+    "paragraphs": [
+      9
+    ],
+    "model": "claude-opus-5-5",
+    "actions": [
+      {
+        "action": "regenerate",
+        "chunk": "c1.1",
+        "preset": "simpler"
+      },
+      {
+        "action": "regenerate",
+        "chunk": "c1.1",
+        "hint": "Use shorter sentences."
+      },
+      {
+        "action": "regenerate",
+        "chunk": "c1.1"
+      },
+      {
+        "action": "regenerate_sentence",
+        "chunk": "c1.1",
+        "sentence": 1
+      },
+      {
+        "action": "regenerate",
+        "chunk": "c1.1",
+        "preset": "more_literal"
+      }
+    ]
+  },
+  "recordings": [
+    {
+      "step": {
+        "kind": "preread"
+      },
+      "request_hash": "a1d6315a2de99eb6342a362be2b595a970d613b1c6b2d5be99ee45f05b118b49",
+      "response": {
+        "outline": [
+          {
+            "heading": "A priori concepts",
+            "summary": "Kant argues that not only judgements but also concepts, such as those of space and substance, have an à priori origin.",
+            "blocks": [
+              "p1"
+            ]
+          }
+        ],
+        "glossary": [],
+        "blocks": [
+          {
+            "block": "p1",
+            "role_note": "Argument: concepts too have an à priori origin",
+            "background_topic": null
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c1.1"
+        ]
+      },
+      "request_hash": "d3bb83ed8fa7f84b4998d249b896d8459d7ed282f71bd86ae2113c9b691199cd",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c1.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "An à priori origin shows itself not only in judgements but even in concepts.",
+                "covers": [
+                  "s1.1"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "For example, if we gradually remove from our concept of a body everything that can be traced to mere sense experience—colour, hardness or softness, weight, even impenetrability—the body disappears; but the space it occupied remains, and it is utterly impossible to think that space away.",
+                "covers": [
+                  "s1.2"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "Again, if we likewise remove from our empirical concept of any object, bodily or not, all the properties that experience alone has taught us to connect with it, we still cannot think away the properties through which we think of it as a substance or as belonging to a substance, even though our concept of substance is more determinate than that of an object.",
+                "covers": [
+                  "s1.3"
+                ]
+              },
+              {
+                "id": "r4",
+                "text": "So, compelled by the necessity with which the concept of substance forces itself on us, we must admit that it has its seat in our faculty of knowledge à priori.",
+                "covers": [
+                  "s1.4"
+                ]
+              }
+            ],
+            "terms": []
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c1.1"
+        ],
+        "preset": "simpler"
+      },
+      "request_hash": "93c30d7b967f617a7bad1ac2ae0defe44aadd16cbfd515f19f2c96ea03666bdd",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c1.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "Not only judgements but even concepts show an à priori origin.",
+                "covers": [
+                  "s1.1"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "For example, take a concept of a body and gradually remove everything in it that comes from mere sense experience: colour, hardness or softness, weight, even impenetrability.",
+                "covers": [
+                  "s1.2"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "Then the body disappears, but the space it occupied remains, and it is utterly impossible to think that space away.",
+                "covers": [
+                  "s1.2"
+                ]
+              },
+              {
+                "id": "r4",
+                "text": "Again, take the empirical concept of any object, bodily or not, and remove all the properties that experience alone has taught us to connect with it.",
+                "covers": [
+                  "s1.3"
+                ]
+              },
+              {
+                "id": "r5",
+                "text": "We still cannot think away the properties through which we think of it as a substance or as belonging to one, although our concept of substance is more determinate than that of an object.",
+                "covers": [
+                  "s1.3"
+                ]
+              },
+              {
+                "id": "r6",
+                "text": "So the concept of substance forces itself on us with necessity, and we must admit that it has its seat in our faculty of knowledge à priori.",
+                "covers": [
+                  "s1.4"
+                ]
+              }
+            ],
+            "terms": []
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c1.1"
+        ],
+        "hint": "Use shorter sentences."
+      },
+      "request_hash": "2af38fdc0dfd19277f5da944b084ff870242c3fe12e750905a30b5c0f0201c0d",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c1.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "An à priori origin is plain not only in judgements but even in concepts.",
+                "covers": [
+                  "s1.1"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "For example, suppose we gradually strip from our concept of a body everything that belongs to mere sense experience—colour, hardness or softness, weight, even impenetrability.",
+                "covers": [
+                  "s1.2"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "The body then vanishes, but the space it filled remains, and we cannot possibly annihilate that space in thought.",
+                "covers": [
+                  "s1.2"
+                ]
+              },
+              {
+                "id": "r4",
+                "text": "Again, if we strip from our empirical concept of any object, bodily or not, every property that experience alone taught us to link with it, we still cannot think away what makes us think of it as a substance or as belonging to one, although our concept of substance is more determinate than that of an object.",
+                "covers": [
+                  "s1.3"
+                ]
+              },
+              {
+                "id": "r5",
+                "text": "Compelled by the necessity with which the concept of substance presses on us, we must therefore admit that it has its seat in our faculty of knowledge à priori.",
+                "covers": [
+                  "s1.4"
+                ]
+              }
+            ],
+            "terms": []
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c1.1"
+        ],
+        "variant": 1
+      },
+      "request_hash": "14f6dd45f428c251078683c908fe17bc309a3dc120b74b6c4ca52b2fc9fc40a2",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c1.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "Not only in judgements, but even in concepts, an à priori origin can be seen.",
+                "covers": [
+                  "s1.1"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "For example, if we take away bit by bit from our concept of a body everything that can be referred to mere sense experience—colour, hardness or softness, weight, even impenetrability—the body vanishes; but the space it occupied remains, and it is utterly impossible to annihilate that space in thought.",
+                "covers": [
+                  "s1.2"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "Again, if in the same way we take away from our empirical concept of any object, bodily or not, all the properties experience alone has taught us to connect with it, we still cannot think away those through which we think of it as substance or as belonging to substance, although our concept of substance is more determinate than that of an object.",
+                "covers": [
+                  "s1.3"
+                ]
+              },
+              {
+                "id": "r4",
+                "text": "Compelled, then, by the necessity with which the concept of substance forces itself on us, we must admit that it has its seat in our faculty of knowledge à priori.",
+                "covers": [
+                  "s1.4"
+                ]
+              }
+            ],
+            "terms": []
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render_sentence",
+        "chunks": [
+          "c1.1"
+        ],
+        "sentence": "r2"
+      },
+      "request_hash": "5bc2bcb1f755e8095e975e31bb1f579501c861b7f55f33d69714cbafac665efc",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c1.1",
+            "sentences": [
+              {
+                "id": "r2",
+                "text": "For example, suppose we remove step by step from our concept of a body all that belongs to mere sense experience—colour, hardness or softness, weight, even impenetrability: the body vanishes, yet the space it occupied remains, and we cannot possibly annihilate that space in thought.",
+                "covers": [
+                  "s1.2"
+                ]
+              }
+            ],
+            "terms": []
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c1.1"
+        ],
+        "preset": "more_literal"
+      },
+      "note": "The model declines (refusal stop reason).",
+      "request_hash": "f9653fc681c680ed1eb03af55f168ddb0989e7a40ab578a8d43fbd4a7fe39e11",
+      "error": {
+        "kind": "refusal"
+      },
+      "stop_reason": "refusal"
+    }
+  ]
+}

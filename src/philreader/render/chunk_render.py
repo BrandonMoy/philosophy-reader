@@ -29,6 +29,15 @@ class BatchResult:
     cost_usd: float = 0.0
 
 
+def relative_detail(uc: UnitContext, chunk_id: str, detail: dict[str, Any]) -> dict[str, Any]:
+    """Term source offsets are stored as block offsets; the reading view works chunk-relative."""
+    start, _ = uc.chunk_span(chunk_id)
+    for t in detail["terms"]:
+        t["s_start"] -= start
+        t["s_end"] -= start
+    return detail
+
+
 def failure_reason(errors: list[str]) -> str:
     first = errors[0] if errors else "unknown problem"
     more = f" (and {len(errors) - 1} more)" if len(errors) > 1 else ""
@@ -58,7 +67,7 @@ def _store(state, uc: UnitContext, cr: ChunkRequest, results: dict[str, Validati
         chunks_repo.mark_ready(state.db, cid, v["id"])
         emit({"type": "chunk_status", "chunk_id": cid, "status": "ready", "reason": None})
         emit({"type": "chunk_ready", "chunk_id": cid,
-              "shown_version": renderings_repo.version_detail(state.db, v["id"])})
+              "shown_version": relative_detail(uc, cid, renderings_repo.version_detail(state.db, v["id"]))})
         stored.append(cid)
     return stored
 
@@ -175,3 +184,157 @@ async def regenerate(state, chunk_id: str, *, emit: Emit, preset: str | None = N
     emit({"type": "chunk_status", "chunk_id": chunk_id, "status": "pending", "reason": None})
     return await render_batch(state, uc, [chunk_id], preread, emit=emit, preset=preset, hint=hint,
                               variant=variant, request_kind=request_kind)
+
+
+# --- single-sentence regeneration -----------------------------------------------------------------
+
+def validate_sentence_output(sr, output: Any) -> tuple[list[str], dict[str, Any] | None]:
+    """Splice the replacement into the version and validate the whole chunk (rules 1-6).
+
+    Returns errors, or the spliced result: ``{sentences, terms}`` ready to store."""
+    from philreader.render.alignment import validate_rendering
+
+    label = sr.context.label
+    chunks = output.get("chunks") if isinstance(output, dict) else None
+    items = [c for c in chunks or [] if isinstance(c, dict) and c.get("chunk") == label]
+    if len(items) != 1:
+        return [f"{label}: return exactly one chunk entry labelled {label}"], None
+    item = items[0]
+    new = item.get("sentences")
+    if not isinstance(new, list) or not new:
+        return [f"{label}: no replacement sentence"], None
+    by_label = {s.label: s for s in sr.context.sentences}
+    target = sr.version["sentences"][sr.target_index]
+    allowed = {s.label for s in sr.context.sentences if s.id in target["covers"]}
+    errors, covered = [], set()
+    for s in new:
+        covers = set(s.get("covers") or []) if isinstance(s, dict) else set()
+        extra = covers - allowed
+        if extra:
+            errors.append(f"{label}: the replacement may only cover {', '.join(sorted(allowed))}, "
+                          f"not {', '.join(sorted(extra))}")
+        covered |= covers
+    missing = allowed - covered
+    if missing:
+        errors.append(f"{label}: the replacement must cover {', '.join(sorted(missing))}")
+    if errors:
+        return errors, None
+    old = sr.version["sentences"]
+    labels_of = {s.id: s.label for s in sr.context.sentences}
+    full = [{"id": f"k{i}", "text": s["text"], "covers": [labels_of[c] for c in s["covers"]]}
+            for i, s in enumerate(old[:sr.target_index])]
+    new_ids = {}
+    for j, s in enumerate(new):
+        nid = f"n{j}"
+        new_ids[str(s.get("id"))] = nid
+        full.append({"id": nid, "text": s.get("text"), "covers": list(s.get("covers") or [])})
+    full += [{"id": f"k{sr.target_index + 1 + i}", "text": s["text"], "covers": [labels_of[c] for c in s["covers"]]}
+             for i, s in enumerate(old[sr.target_index + 1:])]
+    terms = []
+    for t in item.get("terms") or []:
+        if isinstance(t, dict) and str(t.get("rendered_sentence")) in new_ids:
+            terms.append({**t, "rendered_sentence": new_ids[str(t["rendered_sentence"])]})
+        elif isinstance(t, dict):
+            errors.append(f"{label}: term occurrence refers to {t.get('rendered_sentence')}, which is not a "
+                          f"replacement sentence")
+    if errors:
+        return errors, None
+    res = validate_rendering(sr.context, sr.glossary, {"chunk": label, "sentences": full, "terms": terms})
+    if not res.ok:
+        return res.errors, None
+    # Authors: replacement sentences are AI; untouched sentences keep theirs.
+    n_new = len(new)
+    sentences = []
+    for i, s in enumerate(res.sentences):
+        if sr.target_index <= i < sr.target_index + n_new:
+            sentences.append({**s, "author": "ai"})
+        else:
+            src = old[i] if i < sr.target_index else old[i - n_new + 1]
+            sentences.append({**s, "author": src["author"]})
+    # Carry untouched sentences' term occurrences (same text, same offsets).
+    carried = []
+    for t in sr.version["terms"]:
+        i = next(k for k, s in enumerate(old) if s["id"] == t["rendered_sentence_id"])
+        if i == sr.target_index:
+            continue
+        new_index = i if i < sr.target_index else i + n_new - 1
+        carried.append({"entry_id": t["entry_id"], "entry_version_id": t["entry_version_id"],
+                        "sentence_index": new_index, "r_start": t["r_start"], "r_end": t["r_end"],
+                        "source_sentence_id": t["source_sentence_id"], "s_start": t["s_start"], "s_end": t["s_end"]})
+    return [], {"sentences": sentences, "terms": carried + res.terms}
+
+
+async def regenerate_sentence(state, chunk_id: str, rendered_sentence_id: str, *, emit: Emit,
+                              preset: str | None = None, hint: str | None = None,
+                              purpose: str | None = None) -> BatchResult:
+    from philreader.render.prompts import build_sentence_request
+
+    db = state.db
+    profile = state.profile()
+    chunk = chunks_repo.get_chunk(db, chunk_id)
+    uc = UnitContext.load(db, chunk["reading_unit_id"])
+    result = BatchResult()
+    version = renderings_repo.version_detail(db, chunk["shown_version_id"]) if chunk["shown_version_id"] else None
+    if version is None or not any(s["id"] == rendered_sentence_id for s in version["sentences"]):
+        raise KeyError(rendered_sentence_id)
+    model = state.resolver().current()
+    preread = (renderings_repo.latest_preread(db, uc.unit["id"], status="ready")
+               or renderings_repo.latest_preread(db, uc.unit["id"]))
+    glossary = _glossary_for(state, uc, [chunk_id])
+
+    def fail(reason: str) -> BatchResult:
+        chunks_repo.set_status(db, chunk_id, "failed", reason)
+        emit({"type": "chunk_status", "chunk_id": chunk_id, "status": "failed", "reason": reason})
+        result.failed[chunk_id] = reason
+        return result
+
+    if model is None:
+        return fail("No model has been resolved yet; connect to the internet and try again.")
+    chunks_repo.set_status(db, chunk_id, "pending")
+    emit({"type": "chunk_status", "chunk_id": chunk_id, "status": "pending", "reason": None})
+
+    async def on_text(delta: str, seen={"first": False}) -> None:  # noqa: B006 - per-call closure state
+        if not seen["first"]:
+            seen["first"] = True
+            chunks_repo.set_status(db, chunk_id, "streaming")
+            emit({"type": "chunk_status", "chunk_id": chunk_id, "status": "streaming", "reason": None})
+
+    async def attempt(sr):
+        def validate(data):
+            return validate_sentence_output(sr, data)[0]
+        try:
+            out = await execute(db, state.client, sr.request, pricing=state.pricing, on_text=on_text,
+                                validate=validate)
+            result.cost_usd += out.cost_usd
+            return [], validate_sentence_output(sr, out.data)[1], out.call_id, out.data
+        except InvalidOutput as inv:
+            result.cost_usd += inv.cost_usd
+            return inv.errors, None, inv.call_id, inv.data
+
+    request_info = {"kind": "sentence", "sentence_id": rendered_sentence_id}
+    for k, v in (("preset", preset), ("hint", hint)):
+        if v not in (None, ""):
+            request_info[k] = v
+    try:
+        sr = build_sentence_request(profile, model, uc, chunk_id, preread, glossary, version, rendered_sentence_id,
+                                    preset=preset, hint=hint, purpose=purpose)
+        errors, spliced, call_id, data = await attempt(sr)
+        if errors:
+            rep = build_sentence_request(profile, model, uc, chunk_id, preread, glossary, version,
+                                         rendered_sentence_id, preset=preset, hint=hint, repair=(data, errors))
+            errors, spliced, call_id, _ = await attempt(rep)
+            request_info["repaired"] = True
+        if errors:
+            return fail(failure_reason(errors))
+    except ModelError as err:
+        return fail(err.message)
+    v = renderings_repo.insert_rendering_version(
+        db, chunk_id=chunk_id, author="ai", request=request_info, sentences=spliced["sentences"],
+        preread_version_id=(preread or {}).get("id"), provenance_call_id=call_id, terms=spliced["terms"],
+        based_on_version_id=version["id"])
+    chunks_repo.mark_ready(db, chunk_id, v["id"])
+    emit({"type": "chunk_status", "chunk_id": chunk_id, "status": "ready", "reason": None})
+    emit({"type": "chunk_ready", "chunk_id": chunk_id,
+          "shown_version": relative_detail(uc, chunk_id, renderings_repo.version_detail(db, v["id"]))})
+    result.ready.append(chunk_id)
+    return result

@@ -169,3 +169,128 @@ async def post_retry(chunk_id: str, state: AppState = Depends(get_state)):
 
     chunk = require_chunk(state, chunk_id)
     return start_chunk(state, chunk, lambda emit: regenerate(state, chunk_id, emit=emit, request_kind="retry"))
+
+
+@router.post("/chunks/{chunk_id}/sentences/{rendered_sentence_id}/regenerate", status_code=202)
+async def post_sentence_regenerate(chunk_id: str, rendered_sentence_id: str, body: RegenerateBody | None = None,
+                                   state: AppState = Depends(get_state)):
+    from philreader.db.repo import renderings as renderings_repo
+    from philreader.render.chunk_render import regenerate_sentence
+
+    chunk = require_chunk(state, chunk_id)
+    shown = renderings_repo.version_detail(state.db, chunk["shown_version_id"]) if chunk["shown_version_id"] else None
+    if shown is None or not any(s["id"] == rendered_sentence_id for s in shown["sentences"]):
+        raise ApiError(404, "not_found", "That sentence is not part of the version shown in this row.")
+    body = body or RegenerateBody()
+    if body.preset:
+        try:
+            state.profile().preset(body.preset)
+        except KeyError as exc:
+            raise ApiError(422, "unknown_preset", f"Unknown preset {body.preset!r}.") from exc
+    hint = (body.hint or "").strip() or None
+    return start_chunk(state, chunk, lambda emit: regenerate_sentence(
+        state, chunk_id, rendered_sentence_id, emit=emit, preset=body.preset, hint=hint))
+
+
+@router.get("/chunks/{chunk_id}/versions/{version_id}")
+def get_version(chunk_id: str, version_id: str, state: AppState = Depends(get_state)):
+    from philreader.db.repo import renderings as renderings_repo
+
+    row = renderings_repo.get_version_row(state.db, version_id)
+    if row is None or row["chunk_id"] != chunk_id:
+        raise ApiError(404, "not_found", "No such version for this row.")
+    return chunk_relative(state, chunk_id, renderings_repo.version_detail(state.db, version_id))
+
+
+def chunk_relative(state: AppState, chunk_id: str, detail: dict) -> dict:
+    """Term source offsets are stored as block offsets; the reading view works chunk-relative."""
+    from philreader.render.prompts import UnitContext
+    from philreader.db.repo import chunks as chunks_repo
+
+    chunk = chunks_repo.get_chunk(state.db, chunk_id)
+    start, _ = UnitContext.load(state.db, chunk["reading_unit_id"]).chunk_span(chunk_id)
+    for t in detail["terms"]:
+        t["s_start"] -= start
+        t["s_end"] -= start
+    return detail
+
+
+class ShownBody(BaseModel):
+    version_id: str
+
+
+async def _emit_ready(state: AppState, chunk) -> None:
+    from philreader.db.repo import chunks as chunks_repo
+    from philreader.db.repo import renderings as renderings_repo
+
+    fresh = chunks_repo.get_chunk(state.db, chunk["id"])
+    bus = state.services["jobs"].hub.bus(chunk["reading_unit_id"])
+    bus.begin()
+    bus.emit({"type": "chunk_ready", "chunk_id": chunk["id"],
+              "shown_version": chunk_relative(state, chunk["id"],
+                                              renderings_repo.version_detail(state.db, fresh["shown_version_id"]))})
+    bus.end()
+
+
+@router.put("/chunks/{chunk_id}/shown-version")
+async def put_shown_version(chunk_id: str, body: ShownBody, state: AppState = Depends(get_state)):
+    from philreader.db.repo import chunks as chunks_repo
+    from philreader.db.repo import renderings as renderings_repo
+
+    chunk = require_chunk(state, chunk_id)
+    row = renderings_repo.get_version_row(state.db, body.version_id)
+    if row is None or row["chunk_id"] != chunk_id:
+        raise ApiError(422, "invalid_version", "That version does not belong to this row.")
+    if chunk["id"] in state.services["jobs"].busy_chunks():
+        raise ApiError(409, "busy", "This row is being rendered; wait until it finishes.")
+    chunks_repo.mark_ready(state.db, chunk_id, body.version_id)
+    await _emit_ready(state, chunk)
+    return {"chunk_id": chunk_id, "shown_version_id": body.version_id}
+
+
+class SentenceEdit(BaseModel):
+    rendered_sentence_id: str
+    text: str = Field(max_length=20000)
+
+
+class EditBody(BaseModel):
+    based_on_version_id: str
+    sentence_edits: list[SentenceEdit] = Field(min_length=1)
+
+
+@router.post("/chunks/{chunk_id}/versions", status_code=201)
+async def post_user_version(chunk_id: str, body: EditBody, state: AppState = Depends(get_state)):
+    from philreader.db.repo import renderings as renderings_repo
+    from philreader.render.edits import EditRejected, create_user_version
+
+    chunk = require_chunk(state, chunk_id)
+    if chunk["id"] in state.services["jobs"].busy_chunks():
+        raise ApiError(409, "busy", "This row is being rendered; wait until it finishes.")
+    try:
+        v = create_user_version(state.db, chunk_id, body.based_on_version_id,
+                                [e.model_dump() for e in body.sentence_edits])
+    except EditRejected as exc:
+        raise ApiError(422, "invalid_edit", str(exc)) from exc
+    await _emit_ready(state, chunk)
+    return {"version": chunk_relative(state, chunk_id, renderings_repo.version_detail(state.db, v["id"]))}
+
+
+AI_NOTE = "[AI-generated plain-English rendering — Philosophy Reader]"
+AI_NOTE_EDITED = "[AI-generated plain-English rendering — Philosophy Reader — edited by reader]"
+
+
+@router.get("/chunks/{chunk_id}/copy-text")
+def copy_text(chunk_id: str, version_id: str | None = None, state: AppState = Depends(get_state)):
+    from philreader.db.repo import chunks as chunks_repo
+    from philreader.db.repo import renderings as renderings_repo
+
+    chunk = chunks_repo.get_chunk(state.db, chunk_id)
+    if chunk is None:
+        raise ApiError(404, "not_found", "No such chunk.")
+    vid = version_id or chunk["shown_version_id"]
+    row = renderings_repo.get_version_row(state.db, vid) if vid else None
+    if row is None or row["chunk_id"] != chunk_id:
+        raise ApiError(404, "not_found", "No rendering to copy.")
+    detail = renderings_repo.version_detail(state.db, vid)
+    edited = any(s["author"] == "user" for s in detail["sentences"])
+    return {"text": f"{detail['text']}\n\n{AI_NOTE_EDITED if edited else AI_NOTE}"}

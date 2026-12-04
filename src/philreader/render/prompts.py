@@ -307,3 +307,69 @@ def build_chunk_request(profile: Profile, model: str, uc: UnitContext, chunk_ids
         request.purpose = purpose  # e.g. eval_render; not part of the request hash
     return ChunkRequest(request=request, contexts=[uc.context(c) for c in chunk_ids], glossary=labels,
                         chunk_ids=chunk_ids)
+
+
+# --- single-sentence regeneration ---------------------------------------------------------------
+
+@dataclass
+class SentenceRequest:
+    request: ModelRequest
+    context: ChunkContext
+    glossary: dict[str, dict[str, Any]]
+    chunk_id: str
+    version: dict[str, Any]
+    target_index: int
+    target_rid: str  # prompt id of the sentence to replace, e.g. "r2"
+
+
+def build_sentence_request(profile: Profile, model: str, uc: UnitContext, chunk_id: str,
+                           preread: dict[str, Any] | None, glossary: list[dict[str, Any]], version: dict[str, Any],
+                           rendered_sentence_id: str, *, preset: str | None = None, hint: str | None = None,
+                           repair: tuple[Any, list[str]] | None = None, purpose: str | None = None) -> SentenceRequest:
+    idx = next((i for i, s in enumerate(version["sentences"]) if s["id"] == rendered_sentence_id), None)
+    if idx is None:
+        raise KeyError(rendered_sentence_id)
+    entries = sorted(glossary, key=lambda e: (e.get("key") or e["term"].casefold()))
+    labels = {f"g{n}": e for n, e in enumerate(entries, start=1)}
+    sent_labels = {s["id"]: s["label"] for s in uc.chunk_sentences(chunk_id)}
+    target_rid = f"r{idx + 1}"
+    current = "\n".join(
+        f"[r{i + 1}] (covers {', '.join(sent_labels[c] for c in s['covers'])}) {s['text']}"
+        for i, s in enumerate(version["sentences"]))
+    target_covers = ", ".join(sent_labels[c] for c in version["sentences"][idx]["covers"])
+    extra = (f"<current_rendering>\n{current}\n</current_rendering>\n\n"
+             f"Regenerate only rendered sentence {target_rid}. Its replacement must restate exactly the source "
+             f"sentence(s) {target_covers}, and list them in \"covers\".")
+    b = block_b(profile, uc, [chunk_id], entries, preset, hint, None, extra=extra)
+    b = b.rsplit("\n\n", 1)[0] + f"\n\nReturn the replacement for {target_rid} in chunk {uc.chunk_label(chunk_id)} now."
+    user = {"role": "user", "content": [block_a(uc, preread), {"type": "text", "text": b}]}
+    messages = [user]
+    prompt_id, kind = "render_sentence", "render_sentence"
+    meta: dict[str, Any] = {"kind": kind, "chunks": [uc.chunk_label(chunk_id)], "sentence": target_rid}
+    if repair is not None:
+        prior, errors = repair
+        body = fill_placeholders(profile.prompt("render_repair").body, {
+            **profile.placeholder_values(), "errors": "\n".join(f"- {e}" for e in errors)}).strip()
+        messages = [user,
+                    {"role": "assistant", "content": [{"type": "text", "text": json.dumps(prior, ensure_ascii=False)}]},
+                    {"role": "user", "content": [{"type": "text", "text": body}]}]
+        meta["attempt"] = 2
+        meta["kind"] = "render_repair"
+    for k, v in (("preset", preset), ("hint", hint)):
+        if v not in (None, ""):
+            meta[k] = v
+    prev_blocks = uc.preceding_blocks(chunk_id, int(profile.context.get("preceding_blocks", 2)))
+    request = _base(
+        profile, "render_sentence" if repair is None else "render_repair", prompt_id, model,
+        model_params(profile, profile.model.render_effort, profile.model.max_tokens_render,
+                     preset=preset, hint=hint, sentence=target_rid),
+        profile.system_prompt("render_sentence"), messages, "rendering-output",
+        {"reading_unit_text": uc.unit["text_sha256"], "chunk_text": [uc.chunk(chunk_id)["text_sha256"]],
+         "preread_version": (preread or {}).get("id"), "rendering_version": version["id"],
+         "glossary_entry_versions": [e["version_id"] for e in entries],
+         "preceding_blocks": [x["text_sha256"] for x in prev_blocks]},
+        meta)
+    if purpose and repair is None:
+        request.purpose = purpose
+    return SentenceRequest(request=request, context=uc.context(chunk_id), glossary=labels, chunk_id=chunk_id,
+                           version=version, target_index=idx, target_rid=target_rid)
