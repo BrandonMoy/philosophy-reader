@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from philreader.db.repo import documents as docs_repo
 from philreader.db.repo import units as units_repo
@@ -101,3 +101,71 @@ def list_versions(chunk_id: str, state: AppState = Depends(get_state)):
     return [{"id": v["id"], "seq": v["seq"], "author": v["author"], "request": loads(v["request"], {}),
              "created_at": v["created_at"], "based_on_version_id": v["based_on_version_id"]}
             for v in renderings_repo.versions_for_chunk(state.db, chunk_id)]
+
+
+# --- per-chunk actions --------------------------------------------------------------------------
+
+class RegenerateBody(BaseModel):
+    preset: str | None = None
+    hint: str | None = Field(default=None, max_length=500)
+
+
+def require_chunk(state: AppState, chunk_id: str):
+    from philreader.db.repo import chunks as chunks_repo
+
+    chunk = chunks_repo.get_chunk(state.db, chunk_id)
+    if chunk is None:
+        raise ApiError(404, "not_found", "No such chunk.")
+    require_unit(state, chunk["reading_unit_id"])
+    return chunk
+
+
+def single_chunk_estimate(state: AppState, chunk) -> float:
+    from philreader.render.cost import EstimateInputs, THINKING_ALLOWANCE, estimate_cost, price_for, token_ratio
+    from philreader.render.prompts import UnitContext, block_b
+
+    profile = state.profile()
+    uc = UnitContext.load(state.db, chunk["reading_unit_id"])
+    inp = EstimateInputs(
+        system_chars=len(profile.system_prompt("render")), prefix_chars=len(uc.chapter_text()) + 500,
+        preread_system_chars=0, include_preread=False, preread_output_tokens=0,
+        requests=[(len(block_b(profile, uc, [chunk["id"]], [], None, None, None)), len(uc.chunk_text(chunk["id"])))],
+        chunks_total=1, chunks_cached=0,
+        thinking_allowance=THINKING_ALLOWANCE.get(profile.model.render_effort, 1500), preread_thinking_allowance=0)
+    model = state.resolver().current() or profile.model.family
+    return round(estimate_cost(inp, price_for(state.pricing, model), token_ratio(state.db))["est_usd_mid"], 4)
+
+
+def start_chunk(state: AppState, chunk, work_factory) -> dict:
+    jobs = state.services["jobs"]
+    if chunk["id"] in jobs.busy_chunks() or jobs.unit_tasks.get(chunk["reading_unit_id"]) and \
+            not jobs.unit_tasks[chunk["reading_unit_id"]].done():
+        raise ApiError(409, "busy", "This row is already being rendered.")
+    require_model_access(state)
+    est = single_chunk_estimate(state, chunk)
+    jobs.start_chunk_work(chunk["reading_unit_id"], chunk["id"], work_factory)
+    return {"chunk_id": chunk["id"], "status": "pending", "est_usd": est}
+
+
+@router.post("/chunks/{chunk_id}/regenerate", status_code=202)
+async def post_regenerate(chunk_id: str, body: RegenerateBody | None = None, state: AppState = Depends(get_state)):
+    from philreader.render.chunk_render import regenerate
+
+    chunk = require_chunk(state, chunk_id)
+    body = body or RegenerateBody()
+    if body.preset:
+        try:
+            state.profile().preset(body.preset)
+        except KeyError as exc:
+            raise ApiError(422, "unknown_preset", f"Unknown preset {body.preset!r}.") from exc
+    hint = (body.hint or "").strip() or None
+    return start_chunk(state, chunk, lambda emit: regenerate(state, chunk_id, emit=emit, preset=body.preset,
+                                                             hint=hint))
+
+
+@router.post("/chunks/{chunk_id}/retry", status_code=202)
+async def post_retry(chunk_id: str, state: AppState = Depends(get_state)):
+    from philreader.render.chunk_render import regenerate
+
+    chunk = require_chunk(state, chunk_id)
+    return start_chunk(state, chunk, lambda emit: regenerate(state, chunk_id, emit=emit, request_kind="retry"))

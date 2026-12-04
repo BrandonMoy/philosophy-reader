@@ -202,3 +202,8 @@ kbd {
   .reader-grid { grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, 1fr); column-gap: 1rem; }
   .side-panel { position: fixed; right: 0; top: 0; height: 100vh; max-height: none; max-width: 90vw; z-index: 30; }
 }
+
+.panel-close { float: right; font-size: 0.8rem; }
+.occurrences { padding-left: 1rem; }
+button.link { background: none; border: 0; color: var(--accent); text-decoration: underline; padding: 0; }
+.entry-form textarea { min-height: 6rem; font-family: inherit; }

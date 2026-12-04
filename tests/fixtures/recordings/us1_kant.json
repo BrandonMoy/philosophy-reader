@@ -163,7 +163,7 @@
         ]
       },
       "note": "Invalid on purpose: s3.4 is not covered, so the validator triggers one repair.",
-      "request_hash": "c5800cee4e64a4ec2ab0f36d5d3be8fcf18d419e475bd6efd045b42d6e8a8966",
+      "request_hash": "263eaa4a13d737f742470b863109bdb4867b6285c6c3400b1cb5563e98246a56",
       "response": {
         "chunks": [
           {
@@ -204,7 +204,7 @@
         ],
         "attempt": 2
       },
-      "request_hash": "0915af066d7c4db495216d31bf49f9eb35b1966ec6c93ac3af284018d4b9a959",
+      "request_hash": "74b2fcadfe1dd6c7e597dbc510e0d49fd7123aad84adf379950bd4d75a706a87",
       "response": {
         "chunks": [
           {
@@ -251,7 +251,7 @@
           "c4.1"
         ]
       },
-      "request_hash": "5046758cbc6f56370b3604f070e071c4edadcc15b5c11a863394f7dd6fbf8249",
+      "request_hash": "4036187a71074aa9f3f2e30e0eae92353d163bd9d2f3364b66095bfd10588593",
       "response": {
         "chunks": [
           {
@@ -298,7 +298,7 @@
           "c4.2"
         ]
       },
-      "request_hash": "622fd881e28d8ca8d58181f8477430ca38b879da3f9592a0ace775214a90d6cf",
+      "request_hash": "8a34e02f7c872ed3bd2f9ff7363eabd4621cda37910230f8aca5ff468fbfab3f",
       "response": {
         "chunks": [
           {

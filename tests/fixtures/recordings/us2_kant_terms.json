@@ -1,0 +1,362 @@
+{
+  "scenario": {
+    "type": "render_unit",
+    "note": "Synthetic, hand-authored responses (not real model output). Kant/Meiklejohn paragraphs 4-5: 'à priori' occurs 8 times. After rendering, the reader edits the term to render as 'a priori' and regenerates the second row.",
+    "title": "Kant — knowledge à priori (excerpt)",
+    "text": "kant_critique_introduction.txt",
+    "paragraphs": [
+      3,
+      4
+    ],
+    "model": "claude-opus-5-5",
+    "actions": [
+      {
+        "action": "edit_glossary",
+        "term": "à priori",
+        "rendered_as": "a priori",
+        "gloss": "Known independently of all experience (Kant's sense)."
+      },
+      {
+        "action": "regenerate",
+        "chunk": "c2.1"
+      }
+    ]
+  },
+  "recordings": [
+    {
+      "step": {
+        "kind": "preread"
+      },
+      "request_hash": "9cf147b1100273a431308be20f8d890e6760d81aff750242796bab58d05fa4f6",
+      "response": {
+        "outline": [
+          {
+            "heading": "Sharpening the term à priori",
+            "summary": "Everyday talk calls knowledge à priori when it comes from a rule that was itself learned from experience; Kant restricts the term to knowledge independent of all experience and divides it into pure and impure.",
+            "blocks": [
+              "p1",
+              "p2"
+            ]
+          }
+        ],
+        "glossary": [
+          {
+            "term": "à priori",
+            "surface_forms": [
+              "à priori"
+            ],
+            "rendered_as": "à priori",
+            "gloss": "Known independently of all experience."
+          },
+          {
+            "term": "à posteriori",
+            "surface_forms": [
+              "à posteriori"
+            ],
+            "rendered_as": "à posteriori",
+            "gloss": "Known through experience."
+          },
+          {
+            "term": "empirical knowledge",
+            "surface_forms": [
+              "empirical knowledge"
+            ],
+            "rendered_as": "empirical knowledge",
+            "gloss": "Knowledge whose source is experience."
+          }
+        ],
+        "blocks": [
+          {
+            "block": "p1",
+            "role_note": "Objection: the everyday sense of 'à priori' is too loose",
+            "background_topic": null
+          },
+          {
+            "block": "p2",
+            "role_note": "Definition: à priori means independent of all experience",
+            "background_topic": null
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c1.1"
+        ]
+      },
+      "request_hash": "11fed020992999773edaad55094fa849df5fca96e91f427271da2ed683998e02",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c1.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "But the expression “à priori” is not yet precise enough to capture the full meaning of the question just raised.",
+                "covers": [
+                  "s1.1"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "When we speak of knowledge that has its sources in experience, we often say that something can be known à priori because we do not get it directly from experience but from a general rule, even though we took that rule itself from experience.",
+                "covers": [
+                  "s1.2"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "So if someone undermined his house, we say “he could have known à priori that it would fall”; that is, he did not need to wait for the experience of its actually falling.",
+                "covers": [
+                  "s1.3"
+                ]
+              },
+              {
+                "id": "r4",
+                "text": "But still, he could not know even this much à priori.",
+                "covers": [
+                  "s1.4"
+                ]
+              },
+              {
+                "id": "r5",
+                "text": "For he must already have learned through experience that bodies are heavy and therefore fall when their supports are taken away.",
+                "covers": [
+                  "s1.5"
+                ]
+              }
+            ],
+            "terms": [
+              {
+                "entry": "g1",
+                "rendered_sentence": "r1",
+                "rendered": "à priori",
+                "source_sentence": "s1.1",
+                "source": "à priori"
+              },
+              {
+                "entry": "g1",
+                "rendered_sentence": "r2",
+                "rendered": "à priori",
+                "source_sentence": "s1.2",
+                "source": "à priori"
+              },
+              {
+                "entry": "g1",
+                "rendered_sentence": "r3",
+                "rendered": "à priori",
+                "source_sentence": "s1.3",
+                "source": "à priori"
+              },
+              {
+                "entry": "g1",
+                "rendered_sentence": "r4",
+                "rendered": "à priori",
+                "source_sentence": "s1.4",
+                "source": "à priori"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c2.1"
+        ]
+      },
+      "request_hash": "602310d12dc1de8d7b6aeae89e8928ad294061234d79d85353994a54ada5279b",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c2.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "So by “knowledge à priori” we will from now on mean knowledge that is independent not just of this or that experience but of all experience whatsoever.",
+                "covers": [
+                  "s2.1"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "Opposed to it is empirical knowledge, which is possible only à posteriori, that is, through experience.",
+                "covers": [
+                  "s2.2"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "Knowledge à priori is either pure or impure.",
+                "covers": [
+                  "s2.3"
+                ]
+              },
+              {
+                "id": "r4",
+                "text": "Pure knowledge à priori is knowledge with no empirical element mixed into it.",
+                "covers": [
+                  "s2.4"
+                ]
+              },
+              {
+                "id": "r5",
+                "text": "For example, the proposition “Every change has a cause” is à priori but impure, because change is a concept that can only come from experience.",
+                "covers": [
+                  "s2.5"
+                ]
+              }
+            ],
+            "terms": [
+              {
+                "entry": "g3",
+                "rendered_sentence": "r1",
+                "rendered": "à priori",
+                "source_sentence": "s2.1",
+                "source": "à priori"
+              },
+              {
+                "entry": "g1",
+                "rendered_sentence": "r2",
+                "rendered": "empirical knowledge",
+                "source_sentence": "s2.2",
+                "source": "empirical knowledge"
+              },
+              {
+                "entry": "g2",
+                "rendered_sentence": "r2",
+                "rendered": "à posteriori",
+                "source_sentence": "s2.2",
+                "source": "à posteriori"
+              },
+              {
+                "entry": "g3",
+                "rendered_sentence": "r3",
+                "rendered": "à priori",
+                "source_sentence": "s2.3",
+                "source": "à priori"
+              },
+              {
+                "entry": "g3",
+                "rendered_sentence": "r4",
+                "rendered": "à priori",
+                "source_sentence": "s2.4",
+                "source": "à priori"
+              },
+              {
+                "entry": "g3",
+                "rendered_sentence": "r5",
+                "rendered": "à priori",
+                "source_sentence": "s2.5",
+                "source": "à priori"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c2.1"
+        ],
+        "variant": 1
+      },
+      "note": "Regeneration after the reader edited 'à priori' to render as 'a priori'.",
+      "request_hash": "451963c5f06d94eccc179a0c986211fbc0e194749a47b3a391e9122d8b27a4a2",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c2.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "So by “knowledge a priori” we will from now on mean knowledge that is independent not just of this or that experience but of all experience whatsoever.",
+                "covers": [
+                  "s2.1"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "Opposed to it is empirical knowledge, which is possible only à posteriori, that is, through experience.",
+                "covers": [
+                  "s2.2"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "Knowledge a priori is either pure or impure.",
+                "covers": [
+                  "s2.3"
+                ]
+              },
+              {
+                "id": "r4",
+                "text": "Pure knowledge a priori is knowledge with no empirical element mixed into it.",
+                "covers": [
+                  "s2.4"
+                ]
+              },
+              {
+                "id": "r5",
+                "text": "For example, the proposition “Every change has a cause” is a priori but impure, because change is a concept that can only come from experience.",
+                "covers": [
+                  "s2.5"
+                ]
+              }
+            ],
+            "terms": [
+              {
+                "entry": "g3",
+                "rendered_sentence": "r1",
+                "rendered": "a priori",
+                "source_sentence": "s2.1",
+                "source": "à priori"
+              },
+              {
+                "entry": "g1",
+                "rendered_sentence": "r2",
+                "rendered": "empirical knowledge",
+                "source_sentence": "s2.2",
+                "source": "empirical knowledge"
+              },
+              {
+                "entry": "g2",
+                "rendered_sentence": "r2",
+                "rendered": "à posteriori",
+                "source_sentence": "s2.2",
+                "source": "à posteriori"
+              },
+              {
+                "entry": "g3",
+                "rendered_sentence": "r3",
+                "rendered": "a priori",
+                "source_sentence": "s2.3",
+                "source": "à priori"
+              },
+              {
+                "entry": "g3",
+                "rendered_sentence": "r4",
+                "rendered": "a priori",
+                "source_sentence": "s2.4",
+                "source": "à priori"
+              },
+              {
+                "entry": "g3",
+                "rendered_sentence": "r5",
+                "rendered": "a priori",
+                "source_sentence": "s2.5",
+                "source": "à priori"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -65,8 +65,7 @@ def _store(state, uc: UnitContext, cr: ChunkRequest, results: dict[str, Validati
 
 async def render_batch(state, uc: UnitContext, chunk_ids: list[str], preread: dict[str, Any] | None, *,
                        emit: Emit, preset: str | None = None, hint: str | None = None, variant: int | None = None,
-                       request_kind: str = "initial", on_first_token: Callable[[], None] | None = None,
-                       keep_shown: bool = False) -> BatchResult:
+                       request_kind: str = "initial", on_first_token: Callable[[], None] | None = None) -> BatchResult:
     """Render one request's worth of chunks (one chunk, or a batch of short neighbours)."""
     db = state.db
     profile = state.profile()
@@ -150,17 +149,28 @@ async def render_batch(state, uc: UnitContext, chunk_ids: list[str], preread: di
             for cid in still:
                 fail_all(failure_reason(res2[uc.chunk_label(cid)].errors), [cid])
     except ModelError as err:
-        remaining = [c for c in chunk_ids if c not in result.ready]
-        if keep_shown:
-            for cid in remaining:
-                chunk = chunks_repo.get_chunk(db, cid)
-                if chunk["shown_version_id"]:
-                    chunks_repo.set_status(db, cid, "ready")
-                    emit({"type": "chunk_status", "chunk_id": cid, "status": "ready", "reason": err.message,
-                          "regenerate_failed": True})
-                    result.failed[cid] = err.message
-                    continue
-                fail_all(err.message, [cid])
-        else:
-            fail_all(err.message, remaining)
+        fail_all(err.message, [c for c in chunk_ids if c not in result.ready])
     return result
+
+
+def next_variant(state, chunk_id: str) -> int:
+    used = renderings_repo.used_variants(state.db, chunk_id)
+    n = 1
+    while n in used:
+        n += 1
+    return n
+
+
+async def regenerate(state, chunk_id: str, *, emit: Emit, preset: str | None = None, hint: str | None = None,
+                     variant: int | None = None, request_kind: str = "regenerate") -> BatchResult:
+    """Regenerate one chunk. The shown version stays visible until the new one validates."""
+    chunk = chunks_repo.get_chunk(state.db, chunk_id)
+    uc = UnitContext.load(state.db, chunk["reading_unit_id"])
+    if not preset and not hint and variant is None and request_kind == "regenerate":
+        variant = next_variant(state, chunk_id)
+    preread = (renderings_repo.latest_preread(state.db, uc.unit["id"], status="ready")
+               or renderings_repo.latest_preread(state.db, uc.unit["id"]))
+    chunks_repo.set_status(state.db, chunk_id, "pending")
+    emit({"type": "chunk_status", "chunk_id": chunk_id, "status": "pending", "reason": None})
+    return await render_batch(state, uc, [chunk_id], preread, emit=emit, preset=preset, hint=hint,
+                              variant=variant, request_kind=request_kind)

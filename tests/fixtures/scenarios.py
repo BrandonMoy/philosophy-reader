@@ -56,3 +56,24 @@ def action(name: str):
 
 def _ensure_path(p: Path) -> Path:
     return p
+
+
+@action("edit_glossary")
+async def edit_glossary(env: Env, unit_id: str, a: dict[str, Any]) -> None:
+    from philreader.db.repo import units as units_repo
+    from philreader.glossary import service
+
+    doc_id = units_repo.get_unit(env.state.db, unit_id)["document_id"]
+    entry = next(e for e in service.current_entries(env.state.db, doc_id) if e["term"] == a["term"])
+    service.edit_entry(env.state.db, entry["entry_id"],
+                       **{k: v for k, v in a.items() if k in ("rendered_as", "gloss", "surface_forms")})
+
+
+@action("regenerate")
+async def regenerate(env: Env, unit_id: str, a: dict[str, Any]) -> None:
+    from philreader.render.chunk_render import regenerate as regen
+    from philreader.render.prompts import UnitContext
+
+    uc = UnitContext.load(env.state.db, unit_id)
+    chunk = uc.chunk_by_label(a["chunk"])
+    await regen(env.state, chunk["id"], emit=lambda ev: None, preset=a.get("preset"), hint=a.get("hint"))
