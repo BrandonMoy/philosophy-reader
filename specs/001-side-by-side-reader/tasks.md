@@ -236,13 +236,13 @@ Single Python project, `src/` layout, per [plan.md § Project Structure](plan.md
 
 ### Tests for User Story 5 (write first, must fail) ⚠️
 
-- [ ] T110 [P] [US5] Write `tests/ui/test_focus_mode.py`: `f` toggles focus mode; source and row layout unchanged (row tops still equal); `Space` reveals only the current row and its role note; turning off shows all; with self-check on, `1`–`3` answer the prompt before and after reveal instead of toggling overlays, and `Space` skips without recording
-- [ ] T111 [P] [US5] Write `tests/integration/test_self_check_api.py`: `POST /api/chunks/{id}/self-check` stores `data-model.md` `SelfCheck.before`/`SelfCheck.after` against `SelfCheck.rendering_version_id`; `GET /api/self-check/summary` returns answered count and before/after yes shares
+- [X] T110 [P] [US5] Write `tests/ui/test_focus_mode.py`: `f` toggles focus mode; source and row layout unchanged (row tops still equal); `Space` reveals only the current row and its role note; turning off shows all; with self-check on, `1`–`3` answer the prompt before and after reveal instead of toggling overlays, and `Space` skips without recording
+- [X] T111 [P] [US5] Write `tests/integration/test_self_check_api.py`: `POST /api/chunks/{id}/self-check` stores `data-model.md` `SelfCheck.before`/`SelfCheck.after` against `SelfCheck.rendering_version_id`; `GET /api/self-check/summary` returns answered count and before/after yes shares
 
 ### Implementation for User Story 5
 
-- [ ] T112 [US5] Add self-check endpoints to `src/philreader/server/routes_settings.py`, storing answers against the revealed version (`data-model.md` `SelfCheck.rendering_version_id`, `SelfCheck.before`, `SelfCheck.after`) (makes T111 pass)
-- [ ] T113 [US5] Implement `src/philreader/static/js/focus.js`: focus state persisted in settings, per-row reveal set, placeholder cells, optional self-check prompt flow; register `f` and `Space` in `keyboard.js`; placeholder styles in `reader.css` (makes T110 pass)
+- [X] T112 [US5] Add self-check endpoints to `src/philreader/server/routes_settings.py`, storing answers against the revealed version (`data-model.md` `SelfCheck.rendering_version_id`, `SelfCheck.before`, `SelfCheck.after`) (makes T111 pass)
+- [X] T113 [US5] Implement `src/philreader/static/js/focus.js`: focus state persisted in settings, per-row reveal set, placeholder cells, optional self-check prompt flow; register `f` and `Space` in `keyboard.js`; placeholder styles in `reader.css` (makes T110 pass)
 
 **Checkpoint**: Focus mode works on any rendered chapter
 

@@ -90,3 +90,31 @@ def list_calls(limit: int = Query(100, ge=1, le=1000), state: AppState = Depends
         d["served_differs"] = bool(d["model_served"] and d["model_served"] != d["model_resolved"])
         out.append(d)
     return out
+
+
+# --- optional self-check (SC-007, research R15.5) ---------------------------------------------------
+
+class SelfCheckBody(BaseModel):
+    rendering_version_id: str
+    before: Literal["yes", "partly", "no"]
+    after: Literal["yes", "partly", "no"] | None = None
+
+
+@router.post("/chunks/{chunk_id}/self-check", status_code=201)
+def post_self_check(chunk_id: str, body: SelfCheckBody, state: AppState = Depends(get_state)):
+    from philreader.db.repo import renderings as renderings_repo
+    from philreader.server.app import ApiError
+
+    version = renderings_repo.get_version_row(state.db, body.rendering_version_id)
+    if version is None or version["chunk_id"] != chunk_id:
+        raise ApiError(422, "invalid_version", "That version does not belong to this row.")
+    sid = renderings_repo.insert_self_check(state.db, chunk_id=chunk_id, rendering_version_id=body.rendering_version_id,
+                                            before=body.before, after=body.after)
+    return {"id": sid}
+
+
+@router.get("/self-check/summary")
+def self_check_summary(state: AppState = Depends(get_state)):
+    from philreader.db.repo import renderings as renderings_repo
+
+    return renderings_repo.self_check_summary(state.db)
