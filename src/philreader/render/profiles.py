@@ -111,7 +111,14 @@ class Profile:
 
     def system_prompt(self, prompt_id: str) -> str:
         """The filled system prompt; byte-identical for a given profile version (prompt cache)."""
-        return fill_placeholders(self.prompt(prompt_id).body, {"reader_baseline": self.reader_baseline}).strip() + "\n"
+        return fill_placeholders(self.prompt(prompt_id).body, self.placeholder_values()).strip() + "\n"
+
+    def placeholder_values(self) -> dict[str, str]:
+        baseline = self.reader_baseline
+        first = baseline.split()[0] if baseline.split() else ""
+        if first[:1].isupper() and (len(first) == 1 or first[1:].islower()):
+            baseline = baseline[0].lower() + baseline[1:]  # reads as "Write for an educated generalist ..."
+        return {"reader_baseline": baseline}
 
     @cached_property
     def abbreviations(self) -> frozenset[str]:

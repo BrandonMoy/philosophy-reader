@@ -115,8 +115,14 @@ def fake_client():
 def app(config, fake_client):
     from philreader.server.app import create_app
 
-    return create_app(config, model_client=fake_client, session_token=TEST_TOKEN,
-                      resolve_models=False)
+    from philreader.db.repo import settings as settings_repo
+
+    application = create_app(config, model_client=fake_client, session_token=TEST_TOKEN,
+                             resolve_models=False)
+    settings_repo.set(application.state.pr.db, "resolved_model", {
+        "family": "opus", "resolved": "claude-opus-5-5",
+        "resolved_at": "2026-12-01T00:00:00.000000Z", "previous": None})
+    return application
 
 
 @pytest.fixture
@@ -131,3 +137,9 @@ def app_client(app):
 
 def read_text(name: str) -> str:
     return (TEXTS / name).read_text(encoding="utf-8")
+
+
+def pytest_collection_modifyitems(config, items):
+    """Run Playwright UI tests last: the sync Playwright API keeps an event loop running in the
+    main thread while a browser is open, which would break asyncio-based tests after it."""
+    items.sort(key=lambda item: 1 if "/tests/ui/" in item.nodeid.replace("\\", "/") or item.nodeid.startswith("tests/ui/") else 0)

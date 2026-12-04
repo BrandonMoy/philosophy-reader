@@ -1,0 +1,342 @@
+{
+  "scenario": {
+    "type": "render_unit",
+    "note": "Synthetic, hand-authored responses (not real model output). Kant/Meiklejohn paragraphs 1, 2, 3 and 9.",
+    "title": "Kant — Introduction I (excerpt)",
+    "text": "kant_critique_introduction.txt",
+    "paragraphs": [
+      0,
+      1,
+      2,
+      8
+    ],
+    "model": "claude-opus-5-5"
+  },
+  "recordings": [
+    {
+      "step": {
+        "kind": "preread"
+      },
+      "request_hash": "9fa6d9d28bc341da43340ec671a890f7aa819bf15addd93e35e922f1ea3ccd8e",
+      "response": {
+        "outline": [
+          {
+            "heading": "Pure versus empirical knowledge",
+            "summary": "Kant grants that all knowledge begins with experience but asks whether some of it might not arise from experience; knowledge of that kind is called à priori.",
+            "blocks": [
+              "p1",
+              "p2",
+              "p3"
+            ]
+          },
+          {
+            "heading": "Evidence that à priori judgements exist",
+            "summary": "He points to mathematics and to the principle that every change has a cause, and argues that such principles are needed for experience to have certainty.",
+            "blocks": [
+              "p4"
+            ]
+          }
+        ],
+        "glossary": [
+          {
+            "term": "à priori",
+            "surface_forms": [
+              "à priori"
+            ],
+            "rendered_as": "à priori",
+            "gloss": "Known independently of all experience."
+          },
+          {
+            "term": "à posteriori",
+            "surface_forms": [
+              "à posteriori"
+            ],
+            "rendered_as": "à posteriori",
+            "gloss": "Known through experience."
+          },
+          {
+            "term": "empirical knowledge",
+            "surface_forms": [
+              "empirical knowledge"
+            ],
+            "rendered_as": "empirical knowledge",
+            "gloss": "Knowledge whose source is experience."
+          }
+        ],
+        "blocks": [
+          {
+            "block": "p1",
+            "role_note": "Section heading",
+            "background_topic": null
+          },
+          {
+            "block": "p2",
+            "role_note": "Concession: all knowledge starts with experience",
+            "background_topic": null
+          },
+          {
+            "block": "p3",
+            "role_note": "Pivot: beginning with experience is not arising from it; defines à priori",
+            "background_topic": null
+          },
+          {
+            "block": "p4",
+            "role_note": "Examples and an argument that à priori principles exist",
+            "background_topic": "Hume on causation"
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c1.1"
+        ]
+      },
+      "request_hash": "ce216b1fc4edeb66996d3b55b61d260fcc9240af767c336867f44dae300acff6",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c1.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "Section I: How pure knowledge differs from empirical knowledge.",
+                "covers": [
+                  "s1.1"
+                ]
+              }
+            ],
+            "terms": []
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c2.1"
+        ]
+      },
+      "note": "Reordered and many-to-many: r1 covers s2.1 and s2.3; s2.2 is covered by r2 and r3.",
+      "request_hash": "22eb0bdca32168c16feaf2929cb8deea920274265e971fee386bd0a8b4889722",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c2.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "There is no doubt that all our knowledge begins with experience: in time, none of our knowledge comes before experience; it all starts with it.",
+                "covers": [
+                  "s2.1",
+                  "s2.3"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "After all, how else could our capacity to know be set to work, if not by objects that affect our senses?",
+                "covers": [
+                  "s2.2"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "Those objects partly produce representations on their own and partly stir our understanding to compare, connect, or separate them, and so to turn the raw material of sense impressions into knowledge of objects, which is what we call experience.",
+                "covers": [
+                  "s2.2"
+                ]
+              }
+            ],
+            "terms": []
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c3.1"
+        ]
+      },
+      "note": "Invalid on purpose: s3.4 is not covered, so the validator triggers one repair.",
+      "request_hash": "c5800cee4e64a4ec2ab0f36d5d3be8fcf18d419e475bd6efd045b42d6e8a8966",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c3.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "But although all our knowledge begins with experience, it does not at all follow that all of it arises out of experience.",
+                "covers": [
+                  "s3.1"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "On the contrary, it is quite possible that even our empirical knowledge is a compound of what we receive through impressions and what our faculty of knowing supplies from itself, with the impressions merely giving the occasion; and we cannot tell this addition apart from the original material of the senses until long practice has made us attentive to it and skilled at separating it.",
+                "covers": [
+                  "s3.2"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "So it is a question that needs close investigation, and cannot be answered at first sight, whether there is any knowledge entirely independent of experience, and even of all sense impressions.",
+                "covers": [
+                  "s3.3"
+                ]
+              }
+            ],
+            "terms": []
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render_repair",
+        "chunks": [
+          "c3.1"
+        ],
+        "attempt": 2
+      },
+      "request_hash": "0915af066d7c4db495216d31bf49f9eb35b1966ec6c93ac3af284018d4b9a959",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c3.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "But although all our knowledge begins with experience, it does not at all follow that all of it arises out of experience.",
+                "covers": [
+                  "s3.1"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "On the contrary, it is quite possible that even our empirical knowledge is a compound of what we receive through impressions and what our faculty of knowing supplies from itself, with the impressions merely giving the occasion; and we cannot tell this addition apart from the original material of the senses until long practice has made us attentive to it and skilled at separating it.",
+                "covers": [
+                  "s3.2"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "So it is a question that needs close investigation, and cannot be answered at first sight, whether there is any knowledge entirely independent of experience, and even of all sense impressions.",
+                "covers": [
+                  "s3.3"
+                ]
+              },
+              {
+                "id": "r4",
+                "text": "Knowledge of that kind is called à priori, as opposed to empirical knowledge, whose sources are à posteriori, that is, in experience.",
+                "covers": [
+                  "s3.4"
+                ]
+              }
+            ],
+            "terms": []
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c4.1"
+        ]
+      },
+      "request_hash": "5046758cbc6f56370b3604f070e071c4edadcc15b5c11a863394f7dd6fbf8249",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c4.1",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "It will be easy to show that in human knowledge we do have judgements that are necessary and, in the strictest sense, universal, and therefore pure à priori.",
+                "covers": [
+                  "s4.1"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "For an example from the sciences, we need only take any proposition of mathematics.",
+                "covers": [
+                  "s4.2"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "For an example from the most ordinary workings of the understanding, the proposition “Every change must have a cause” will serve well.",
+                "covers": [
+                  "s4.3"
+                ]
+              },
+              {
+                "id": "r4",
+                "text": "In that second case, the concept of a cause so clearly contains the concept of a necessary connection with an effect, and of a strictly universal law, that the very notion of a cause would vanish entirely if we derived it, as Hume did, from frequently noticing that one thing follows another, and from the habit of connecting ideas that grows out of this, which would make the necessity in the judgement merely subjective.",
+                "covers": [
+                  "s4.4"
+                ]
+              }
+            ],
+            "terms": []
+          }
+        ]
+      }
+    },
+    {
+      "step": {
+        "kind": "render",
+        "chunks": [
+          "c4.2"
+        ]
+      },
+      "request_hash": "622fd881e28d8ca8d58181f8477430ca38b879da3f9592a0ace775214a90d6cf",
+      "response": {
+        "chunks": [
+          {
+            "chunk": "c4.2",
+            "sentences": [
+              {
+                "id": "r1",
+                "text": "Besides, even without looking for such examples, we could easily show that principles of this kind, existing à priori in knowledge, are the indispensable basis of the very possibility of experience, and so prove that they exist à priori.",
+                "covers": [
+                  "s4.5"
+                ]
+              },
+              {
+                "id": "r2",
+                "text": "For where could experience itself get its certainty if all the rules it depends on were themselves empirical, and therefore merely contingent?",
+                "covers": [
+                  "s4.6"
+                ]
+              },
+              {
+                "id": "r3",
+                "text": "So no one can accept the use of such rules as valid first principles.",
+                "covers": [
+                  "s4.7"
+                ]
+              },
+              {
+                "id": "r4",
+                "text": "For now, though, we may be content with having established that we do have and use a capacity for pure à priori knowledge, and, second, with having pointed out the right tests for such knowledge, namely universality and necessity.",
+                "covers": [
+                  "s4.8"
+                ]
+              }
+            ],
+            "terms": []
+          }
+        ]
+      }
+    }
+  ]
+}

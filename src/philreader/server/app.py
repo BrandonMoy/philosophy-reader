@@ -82,8 +82,13 @@ def create_app(config: Config | None = None, *, model_client: ModelClient | None
     async def lifespan(app: FastAPI):
         from philreader.render.jobs import JobManager
 
+        from philreader.db.repo import calls as calls_repo
+        from philreader.render.cost import EstimateStore
+
         chunks_repo.reset_inflight(db)
         renderings_repo.interrupt_running_jobs(db)
+        calls_repo.finalize_interrupted(db)
+        state.services.setdefault("estimates", EstimateStore())
         state.services["jobs"] = JobManager(state)
         tasks: list[asyncio.Task] = []
         if resolve_models:

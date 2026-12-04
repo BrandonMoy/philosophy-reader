@@ -88,3 +88,11 @@ def spent_since(db: Database, since_iso: str) -> float:
     row = db.one("SELECT COALESCE(SUM(est_cost_usd), 0) AS s FROM model_calls WHERE started_at >= ?",
                  (since_iso,))
     return float(row["s"])
+
+
+def finalize_interrupted(db: Database) -> int:
+    """App restart: calls left ``pending`` by a killed process are closed as errors."""
+    with db.tx() as conn:
+        return conn.execute(
+            "UPDATE model_calls SET status = 'error', error = 'interrupted', finished_at = ? WHERE status = 'pending'",
+            (now_iso(),)).rowcount

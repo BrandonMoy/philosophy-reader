@@ -40,6 +40,10 @@ export function installKeyboard() {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const name = keyName(e);
     if (name !== "Escape" && isTextInput(e.target)) return;
+    if (name === "Escape" && closeTopDialog()) {
+      e.preventDefault();
+      return;
+    }
     if (interceptor && interceptor(e, name)) {
       e.preventDefault();
       return;

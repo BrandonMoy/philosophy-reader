@@ -17,6 +17,7 @@ QUOTE_CLOSERS = "\"'”’»"
 OPENERS = "\"'“‘([«"
 _INITIAL_RE = re.compile(r"^[A-Z]\.$")
 _HAS_LETTER_RE = re.compile(r"[^\W\d_]")
+_ROMAN_MARKER_RE = re.compile(r"^[(\[]?[IVXLCDM]{2,}\.[)\]]?$")
 
 
 def load_abbreviations(path: Path | str) -> frozenset[str]:
@@ -103,8 +104,9 @@ def segment(text: str, abbreviations: frozenset[str] | set[str] = frozenset()) -
         if run == "." and k == j and _is_abbreviation(_preceding_token(text, i), abbreviations):
             i = k
             continue
-        if not _HAS_LETTER_RE.search(text[start:k]):
-            # "§ 9.", "1.]", "IV" markers are not sentences of their own.
+        candidate = text[start:k]
+        if not _HAS_LETTER_RE.search(candidate) or _ROMAN_MARKER_RE.match(candidate):
+            # "§ 9.", "1.]", "II." markers are not sentences of their own.
             i = k
             continue
         spans.append((start, k))

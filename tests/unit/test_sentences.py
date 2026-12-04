@@ -53,6 +53,8 @@ def test_section_number_is_not_its_own_sentence():
     assert sents(text) == ["1.] PHILOSOPHY misses an advantage.", "It cannot rest."]
     text = "1. The Will to Truth tempts us. What questions!"
     assert sents(text) == ["1. The Will to Truth tempts us.", "What questions!"]
+    text = "II. The Human Intellect is in Possession of Cognitions. It is so."
+    assert sents(text) == ["II. The Human Intellect is in Possession of Cognitions.", "It is so."]
 
 
 def test_ellipses():

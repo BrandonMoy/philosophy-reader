@@ -218,6 +218,8 @@ class FakeModelClient:
         self.chunk_size = chunk_size
         self.delay = delay
         self.gate: asyncio.Event | None = None  # tests can pause streaming
+        self.hold_chunks: set[str] = set()  # requests touching these chunk labels never finish
+        self.events: list[tuple[str, str]] = []  # ("start" | "first_token" | "end", step key)
         if recordings_dir is not None:
             self.load_dir(Path(recordings_dir))
 
@@ -258,15 +260,22 @@ class FakeModelClient:
                              result=ModelResult(text="", data=None, usage=rec.get("usage", {}),
                                                 stop_reason=rec.get("stop_reason"),
                                                 model_served=rec.get("model_served")))
+        key = json.dumps({k: v for k, v in request.meta.items()}, sort_keys=True, ensure_ascii=False)
+        self.events.append(("start", key))
         text = rec["response"] if isinstance(rec["response"], str) else json.dumps(rec["response"], ensure_ascii=False)
         for i in range(0, len(text), self.chunk_size):
             if self.gate is not None:
                 await self.gate.wait()
             await _emit(on_text, text[i:i + self.chunk_size])
+            if i == 0:
+                self.events.append(("first_token", key))
+                if self.hold_chunks & set(request.meta.get("chunks") or []):
+                    await asyncio.Event().wait()  # held until cancelled
             if self.delay:
                 await asyncio.sleep(self.delay)
             else:
                 await asyncio.sleep(0)
+        self.events.append(("end", key))
         usage = rec.get("usage") or {"input_tokens": max(1, sum(len(json.dumps(m)) for m in request.messages) // 4),
                                      "output_tokens": max(1, len(text) // 4),
                                      "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}

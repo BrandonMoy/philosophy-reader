@@ -156,4 +156,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Run through the importable module so scenario runners register in the same registry.
+    from tests.fixtures import rehash as _module
+
+    raise SystemExit(_module.main())

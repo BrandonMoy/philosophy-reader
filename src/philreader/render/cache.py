@@ -61,7 +61,7 @@ class CallOutcome:
 
 async def execute(db: Database, client: ModelClient, req: ModelRequest, *, pricing: dict | None = None,
                   on_text: TextCallback | None = None, use_cache: bool = True,
-                  validate=None) -> CallOutcome:
+                  validate=None, on_start=None) -> CallOutcome:
     """Run one model call through the cache and the call log.
 
     ``validate(data) -> list[str]`` (optional) runs before the call is finalized; a non-empty
@@ -77,11 +77,15 @@ async def execute(db: Database, client: ModelClient, req: ModelRequest, *, prici
             data = json.loads(hit["response"])
             if validate is None or not validate(data):
                 log_id = log_cache_hit(db, req, h, hit)
+                if on_start is not None:
+                    on_start(hit["id"])
                 if on_text is not None:
                     await _replay(on_text, hit["response"])
                 return CallOutcome(call_id=hit["id"], log_id=log_id, data=data, cached=True, cost_usd=0.0,
                                    model_served=hit["model_served"], usage={})
     call_id = calls_repo.start_call(db, req, h)
+    if on_start is not None:
+        on_start(call_id)
     try:
         result = await client.stream(req, on_text)
     except ModelError as err:
@@ -95,20 +99,30 @@ async def execute(db: Database, client: ModelClient, req: ModelRequest, *, prici
         err.call_id = call_id  # type: ignore[attr-defined]
         raise
     cost = call_cost(pricing, result.model_served or req.model_resolved, result.usage) if pricing else 0.0
+    _calibrate(db, req, result.usage)
     errors = validate(result.data) if validate is not None else []
     calls_repo.finish_call(db, call_id, status="invalid" if errors else "ok", response=result.data,
                            stop_reason=result.stop_reason, usage=result.usage, est_cost_usd=cost,
                            model_served=result.model_served,
                            error=("; ".join(errors)[:2000] if errors else None))
     if errors:
-        raise InvalidOutput(errors, call_id, result.data)
+        raise InvalidOutput(errors, call_id, result.data, cost)
     return CallOutcome(call_id=call_id, log_id=call_id, data=result.data, cached=False, cost_usd=cost,
                        model_served=result.model_served, usage=result.usage)
 
 
+def _calibrate(db: Database, req: ModelRequest, usage: dict[str, int]) -> None:
+    from philreader.render.cost import request_chars, update_ratio
+
+    tokens = (usage.get("input_tokens", 0) + usage.get("cache_read_input_tokens", 0)
+              + usage.get("cache_creation_input_tokens", 0))
+    if tokens:
+        update_ratio(db, chars=request_chars(req), tokens=tokens)
+
+
 class InvalidOutput(Exception):
-    def __init__(self, errors: list[str], call_id: str, data: Any):
-        self.errors, self.call_id, self.data = errors, call_id, data
+    def __init__(self, errors: list[str], call_id: str, data: Any, cost_usd: float = 0.0):
+        self.errors, self.call_id, self.data, self.cost_usd = errors, call_id, data, cost_usd
         super().__init__("; ".join(errors))
 
 

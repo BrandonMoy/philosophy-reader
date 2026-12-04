@@ -81,7 +81,7 @@ def live_server(tmp_path_factory):
     srv.stop()
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def browser():
     from playwright.sync_api import sync_playwright
 
@@ -124,3 +124,13 @@ def render_unit(server: LiveServer, unit_id: str, timeout: float = 30) -> dict:
                 return unit
             time.sleep(0.1)
     raise TimeoutError("render did not finish")
+
+
+def wait_until(page, expression: str, timeout: float = 5.0) -> None:
+    """Poll a JS expression with page.evaluate (wait_for_function needs eval, which the app's CSP forbids)."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if page.evaluate(f"() => !!({expression})"):
+            return
+        time.sleep(0.03)
+    raise AssertionError(f"timed out waiting for: {expression}")

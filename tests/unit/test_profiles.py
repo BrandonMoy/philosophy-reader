@@ -78,7 +78,7 @@ def test_system_prompt_is_filled_and_byte_identical(tmp_profile):
     a = p.system_prompt("render")
     b = load_profile(tmp_profile, "demo").system_prompt("render")
     assert a == b
-    assert "Write for A curious reader." in a
+    assert "Write for a curious reader." in a
     assert "{{" not in a
 
 
