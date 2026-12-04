@@ -1,0 +1,45 @@
+{
+ "id": "r2-cover-other-chunk",
+ "rule": "2: covers a sentence outside the chunk",
+ "passage": "hegel-018",
+ "chunk": "c6.1",
+ "output": {
+  "chunks": [
+   {
+    "chunk": "c6.1",
+    "sentences": [
+     {
+      "id": "r1",
+      "text": "140.] In the second place, Inward and Outward, as formal terms, are also reciprocally opposed, and that thoroughly.",
+      "covers": [
+       "s6.1",
+       "s1.1"
+      ]
+     },
+     {
+      "id": "r2",
+      "text": "The one is the abstraction of identity with self; the other, of mere multiplicity or reality.",
+      "covers": [
+       "s6.2"
+      ]
+     },
+     {
+      "id": "r3",
+      "text": "But as stages of the one form, they are essentially identical: so that whatever is at first explicitly put only in the one abstraction, is also as plainly and at one step only in the other.",
+      "covers": [
+       "s6.3"
+      ]
+     },
+     {
+      "id": "r4",
+      "text": "Therefore what is only internal is also only external: and what is only external, is so far only at first internal.",
+      "covers": [
+       "s6.4"
+      ]
+     }
+    ],
+    "terms": []
+   }
+  ]
+ }
+}

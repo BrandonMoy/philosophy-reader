@@ -27,13 +27,14 @@ def pick_newest(models: list[dict[str, Any]], family: str, exclude: set[str] | f
 
 
 class ModelResolver:
-    def __init__(self, db: Database, client, settings: ModelSettings):
+    def __init__(self, db: Database, client, settings: ModelSettings, key: str = KEY):
         self.db = db
         self.client = client
         self.settings = settings
+        self.key = key
 
     def _stored(self) -> dict[str, Any] | None:
-        return settings_repo.get(self.db, KEY)
+        return settings_repo.get(self.db, self.key)
 
     def info(self) -> dict[str, Any]:
         if self.settings.pin:
@@ -77,7 +78,7 @@ class ModelResolver:
         value = {"family": self.settings.family, "resolved": newest, "resolved_at": now_iso(),
                  "previous": stored.get("previous") if previous == newest else previous,
                  "changed_at": stored.get("changed_at") if previous == newest else (now_iso() if previous else None)}
-        settings_repo.set(self.db, KEY, value)
+        settings_repo.set(self.db, self.key, value)
         return newest
 
     def mark_incompatible(self, model: str) -> str | None:
@@ -88,7 +89,7 @@ class ModelResolver:
         stored = self._stored() or {}
         previous = stored.get("previous")
         if previous:
-            settings_repo.set(self.db, KEY, {**stored, "resolved": previous, "previous": None,
+            settings_repo.set(self.db, self.key, {**stored, "resolved": previous, "previous": None,
                                              "changed_at": now_iso()})
         return previous
 

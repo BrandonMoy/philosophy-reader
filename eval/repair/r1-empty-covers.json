@@ -1,0 +1,35 @@
+{
+ "id": "r1-empty-covers",
+ "rule": "1: rendered sentence covers nothing",
+ "passage": "hegel-009",
+ "chunk": "c6.1",
+ "output": {
+  "chunks": [
+   {
+    "chunk": "c6.1",
+    "sentences": [
+     {
+      "id": "r1",
+      "text": "57.] The principle by which the Reflective faculty of Judgment regulates and arranges the products of animated nature is described as the End or final cause,--the notion in action, the universal at once determining and determinate in itself.",
+      "covers": []
+     },
+     {
+      "id": "r2",
+      "text": "At the same time Kant is careful to discard the conception of external or finite adaptation, in which the End is only an adventitious form for the means and material in which it is realised.",
+      "covers": [
+       "s6.2"
+      ]
+     },
+     {
+      "id": "r3",
+      "text": "In the living organism, on the contrary, the final cause is a moulding principle and an energy immanent in the matter, and every member is in its turn a means as well as an end.",
+      "covers": [
+       "s6.3"
+      ]
+     }
+    ],
+    "terms": []
+   }
+  ]
+ }
+}

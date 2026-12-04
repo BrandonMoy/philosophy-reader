@@ -65,7 +65,8 @@ def _store(state, uc: UnitContext, cr: ChunkRequest, results: dict[str, Validati
 
 async def render_batch(state, uc: UnitContext, chunk_ids: list[str], preread: dict[str, Any] | None, *,
                        emit: Emit, preset: str | None = None, hint: str | None = None, variant: int | None = None,
-                       request_kind: str = "initial", on_first_token: Callable[[], None] | None = None) -> BatchResult:
+                       request_kind: str = "initial", on_first_token: Callable[[], None] | None = None,
+                       purpose: str | None = None) -> BatchResult:
     """Render one request's worth of chunks (one chunk, or a batch of short neighbours)."""
     db = state.db
     profile = state.profile()
@@ -131,7 +132,7 @@ async def render_batch(state, uc: UnitContext, chunk_ids: list[str], preread: di
             return res, inv.call_id, inv.data
 
     cr = build_chunk_request(profile, model, uc, chunk_ids, preread, glossary, preset=preset, hint=hint,
-                             variant=variant)
+                             variant=variant, purpose=purpose)
     preread_id = (preread or {}).get("id")
     try:
         res, call_id, data = await attempt(cr)

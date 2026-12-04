@@ -1,0 +1,66 @@
+{
+ "id": "r5-unknown-entry",
+ "rule": "5: term names an unknown glossary entry",
+ "passage": "kant-023",
+ "chunk": "c6.1",
+ "output": {
+  "chunks": [
+   {
+    "chunk": "c6.1",
+    "sentences": [
+     {
+      "id": "r1",
+      "text": "Thus, pure reason, in the sphere of speculation, does not contain a single direct synthetical judgement based upon conceptions.",
+      "covers": [
+       "s6.1"
+      ]
+     },
+     {
+      "id": "r2",
+      "text": "By means of ideas, it is, as we have shown, incapable of producing synthetical judgements, which are objectively valid; by means of the conceptions of the understanding, it establishes certain indubitable principles, not, however, directly on the basis of conceptions, but only indirectly by means of the relation of these conceptions to something of a purely contingent nature, namely, possible experience.",
+      "covers": [
+       "s6.2"
+      ]
+     },
+     {
+      "id": "r3",
+      "text": "When experience is presupposed, these principles are apodeictically certain, but in themselves, and directly, they cannot even be cognized à priori.",
+      "covers": [
+       "s6.3"
+      ]
+     },
+     {
+      "id": "r4",
+      "text": "Thus the given conceptions of cause and event will not be sufficient for the demonstration of the proposition: Every event has a cause.",
+      "covers": [
+       "s6.4"
+      ]
+     },
+     {
+      "id": "r5",
+      "text": "For this reason, it is not a dogma; although from another point of view, that of experience, it is capable of being proved to demonstration.",
+      "covers": [
+       "s6.5"
+      ]
+     },
+     {
+      "id": "r6",
+      "text": "The proper term for such a proposition is principle, and not theorem (although it does require to be proved), because it possesses the remarkable peculiarity of being the condition of the possibility of its own ground of proof, that is, experience, and of forming a necessary presupposition in all empirical observation.",
+      "covers": [
+       "s6.6"
+      ]
+     }
+    ],
+    "terms": [
+     {
+      "entry": "g99",
+      "rendered_sentence": "r1",
+      "rendered": "Thus,",
+      "source_sentence": "s6.1",
+      "source": "Thus,"
+     }
+    ]
+   }
+  ]
+ }
+}

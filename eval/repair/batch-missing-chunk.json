@@ -1,0 +1,9 @@
+{
+ "id": "batch-missing-chunk",
+ "rule": "batch: the requested chunk is missing",
+ "passage": "spinoza-001",
+ "chunk": "c6.1",
+ "output": {
+  "chunks": []
+ }
+}

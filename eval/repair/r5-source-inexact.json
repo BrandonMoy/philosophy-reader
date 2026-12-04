@@ -1,0 +1,52 @@
+{
+ "id": "r5-source-inexact",
+ "rule": "5: source term string is not an exact match",
+ "passage": "schopenhauer-003",
+ "chunk": "c6.1",
+ "output": {
+  "chunks": [
+   {
+    "chunk": "c6.1",
+    "sentences": [
+     {
+      "id": "r1",
+      "text": "After these numerous quotations from the poets, perhaps I also may be allowed to express myself by a metaphor.",
+      "covers": [
+       "s6.1"
+      ]
+     },
+     {
+      "id": "r2",
+      "text": "Life and dreams are leaves of the same book.",
+      "covers": [
+       "s6.2"
+      ]
+     },
+     {
+      "id": "r3",
+      "text": "The systematic reading of this book is real life, but when the reading hours (that is, the day) are over, we often continue idly to turn over the leaves, and read a page here and there without method or connection: often one we have read before, sometimes one that is new to us, but always in the same book.",
+      "covers": [
+       "s6.3"
+      ]
+     },
+     {
+      "id": "r4",
+      "text": "Such an isolated page is indeed out of connection with the systematic study of the book, but it does not seem so very different when we remember that the whole continuous perusal begins and ends just as abruptly, and may therefore be regarded as merely a larger single page.",
+      "covers": [
+       "s6.4"
+      ]
+     }
+    ],
+    "terms": [
+     {
+      "entry": "g1",
+      "rendered_sentence": "r1",
+      "rendered": "After",
+      "source_sentence": "s6.1",
+      "source": "AFTER~"
+     }
+    ]
+   }
+  ]
+ }
+}

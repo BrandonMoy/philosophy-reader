@@ -1,0 +1,37 @@
+{
+ "id": "r3-uncovered",
+ "rule": "3: a source sentence is not covered",
+ "passage": "kant-004",
+ "chunk": "c6.1",
+ "output": {
+  "chunks": [
+   {
+    "chunk": "c6.1",
+    "sentences": [
+     {
+      "id": "r1",
+      "text": "3. As to metaphysics, even if we look upon it merely as an attempted science, yet, from the nature of human reason, an indispensable one, we find that it must contain synthetical propositions à priori.",
+      "covers": [
+       "s6.1"
+      ]
+     },
+     {
+      "id": "r2",
+      "text": "It is not merely the duty of metaphysics to dissect, and thereby analytically to illustrate the conceptions which we form à priori of things; but we seek to widen the range of our à priori knowledge.",
+      "covers": [
+       "s6.2"
+      ]
+     },
+     {
+      "id": "r3",
+      "text": "For this purpose, we must avail ourselves of such principles as add something to the original conception—something not identical with, nor contained in it, and by means of synthetical judgements à priori, leave far behind us the limits of experience; for example, in the proposition, “the world must have a beginning,” and such like.",
+      "covers": [
+       "s6.3"
+      ]
+     }
+    ],
+    "terms": []
+   }
+  ]
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "id": "batch-unknown-chunk",
+ "rule": "batch: an unrequested chunk label",
+ "passage": "spinoza-008",
+ "chunk": "c6.1",
+ "output": {
+  "chunks": [
+   {
+    "chunk": "c99.1",
+    "sentences": [
+     {
+      "id": "r1",
+      "text": "However, I pass over this point.",
+      "covers": [
+       "s6.1"
+      ]
+     },
+     {
+      "id": "r2",
+      "text": "My intention her was only to give a reason for not saying, that that, without which a thing cannot be or be conceived, belongs to the essence of that thing: individual things cannot be or be conceived without God, yet God does not appertain to their essence.",
+      "covers": [
+       "s6.2"
+      ]
+     },
+     {
+      "id": "r3",
+      "text": "I said that \"I considered as belonging to the essence of a thing that, which being given, the thing is necessarily given also, and which being removed, the thing is necessarily removed also; or that without which the thing, and which itself without the thing can neither be nor be conceived.\"",
+      "covers": [
+       "s6.3"
+      ]
+     },
+     {
+      "id": "r4",
+      "text": "(II. Def. ii.)",
+      "covers": [
+       "s6.4"
+      ]
+     }
+    ],
+    "terms": []
+   }
+  ]
+ }
+}

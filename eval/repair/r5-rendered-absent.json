@@ -1,0 +1,52 @@
+{
+ "id": "r5-rendered-absent",
+ "rule": "5: rendered term string does not occur",
+ "passage": "nietzsche-013",
+ "chunk": "c6.1",
+ "output": {
+  "chunks": [
+   {
+    "chunk": "c6.1",
+    "sentences": [
+     {
+      "id": "r1",
+      "text": "222. Wherever sympathy (fellow-suffering) is preached nowadays--and, if I gather rightly, no other religion is any longer preached--let the psychologist have his ears open through all the vanity, through all the noise which is natural to these preachers (as to all preachers), he will hear a hoarse, groaning, genuine note of SELF-CONTEMPT.",
+      "covers": [
+       "s6.1"
+      ]
+     },
+     {
+      "id": "r2",
+      "text": "It belongs to the overshadowing and uglifying of Europe, which has been on the increase for a century (the first symptoms of which are already specified documentarily in a thoughtful letter of Galiani to Madame d'Epinay)--IF IT IS NOT REALLY THE CAUSE THEREOF!",
+      "covers": [
+       "s6.2"
+      ]
+     },
+     {
+      "id": "r3",
+      "text": "The man of \"modern ideas,\" the conceited ape, is excessively dissatisfied with himself--this is perfectly certain.",
+      "covers": [
+       "s6.3"
+      ]
+     },
+     {
+      "id": "r4",
+      "text": "He suffers, and his vanity wants him only \"to suffer with his fellows.\"",
+      "covers": [
+       "s6.4"
+      ]
+     }
+    ],
+    "terms": [
+     {
+      "entry": "g1",
+      "rendered_sentence": "r1",
+      "rendered": "zzz-not-there",
+      "source_sentence": "s6.1",
+      "source": "222."
+     }
+    ]
+   }
+  ]
+ }
+}

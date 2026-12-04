@@ -1,0 +1,24 @@
+{
+ "id": "spinoza-002",
+ "author": "Benedict de Spinoza",
+ "work": "Ethics",
+ "translator": "R. H. M. Elwes",
+ "edition": "1883",
+ "source_url": "https://www.gutenberg.org/ebooks/3800",
+ "tags": [
+  "heavy_hedging"
+ ],
+ "paragraph_index": 77,
+ "paragraphs": [
+  "PROP. XIV. Besides God no substance can be granted or conceived.",
+  "Proof.--As God is a being absolutely infinite, of whom no attribute that expresses the essence of substance can be denied (by Def. vi.), and he necessarily exists (by Prop. xi.); if any substance besides God were granted, it would have to be explained by some attribute of God, and thus two substances with the same attribute would exist, which (by Prop. v.) is absurd; therefore, besides God no substance can be granted, or, consequently, be conceived. If it could be conceived, it would necessarily have to be conceived as existent; but this (by the first part of this proof) is absurd. Therefore, besides God no substance can be granted or conceived. Q.E.D.",
+  "Corollary I.--Clearly, therefore: 1. God is one, that is (by Def. vi.) only one substance can be granted in the universe, and that substance is absolutely infinite, as we have already indicated (in the note to Prop. x.).",
+  "Corollary II.--It follows: 2. That extension and thought are either attributes of God or (by Ax. i.) accidents (affectiones) of the attributes of God.",
+  "PROP. XV. Whatsoever is, is in God, and without God nothing can be, or be conceived.",
+  "Proof.--Besides God, no substance is granted or can be conceived (by Prop. xiv.), that is (by Def. iii.) nothing which is in itself and is conceived through itself. But modes (by Def. v.) can neither be, nor be conceived without substance; wherefore they can only be in the divine nature, and can only through it be conceived. But substances and modes form the sum total of existence (by Ax. i.), therefore, without God nothing can be, or be conceived. Q.E.D.",
+  "Note.--Some assert that God, like a man, consists of body and mind, and is susceptible of passions. How far such persons have strayed from the truth is sufficiently evident from what has been said. But these I pass over. For all who have in anywise reflected on the divine nature deny that God has a body. Of this they find excellent proof in the fact that we understand by body a definite quantity, so long, so broad, so deep, bounded by a certain shape, and it is the height of absurdity to predicate such a thing of God, a being absolutely infinite. But meanwhile by other reasons with which they try to prove their point, they show that they think corporeal or extended substance wholly apart from the divine nature, and say it was created by God. Wherefrom the divine nature can have been created, they are wholly ignorant; thus they clearly show, that they do not know the meaning of their own words. I myself have proved sufficiently clearly, at any rate in my own judgment (Coroll. Prop. vi, and note 2, Prop. viii.), that no substance can be produced or created by anything other than itself. Further, I showed (in Prop. xiv.), that besides God no substance can be granted or conceived. Hence we drew the conclusion that extended substance is one of the infinite attributes of God. However, in order to explain more fully, I will refute the arguments of my adversaries, which all start from the following points:----",
+  "Extended substance, in so far as it is substance, consists, as they think, in parts, wherefore they deny that it can be infinite, or consequently, that it can appertain to God. This they illustrate with many examples, of which I will take one or two. If extended substance, they say, is infinite, let it be conceived to be divided into two parts; each part will then be either finite or infinite. If the former, then infinite substance is composed of two finite parts, which is absurd. If the latter, then one infinite will be twice as large as another infinite, which is also absurd."
+ ],
+ "target": 5,
+ "target_words": 80
+}

@@ -1,0 +1,24 @@
+{
+ "id": "spinoza-004",
+ "author": "Benedict de Spinoza",
+ "work": "Ethics",
+ "translator": "R. H. M. Elwes",
+ "edition": "1883",
+ "source_url": "https://www.gutenberg.org/ebooks/3800",
+ "tags": [
+  "dense_terms"
+ ],
+ "paragraph_index": 106,
+ "paragraphs": [
+  "Proof.--All things which are, are in God, and must be conceived through God (by Prop. xv.), therefore (by Prop. xvi., Coroll. i.) God is the cause of those things which are in him. This is our first point. Further, besides God there can be no substance (by Prop. xiv.), that is nothing in itself external to God. This is our second point. God, therefore, is the indwelling and not the transient cause of all things. Q.E.D.",
+  "PROP. XIX. God, and all the attributes of God, are eternal.",
+  "Proof.--God (by Def. vi.) is substance, which (by Prop. xi.) necessarily exists, that is (by Prop. vii.) existence appertains to its nature, or (what is the same thing) follows from its definition; therefore, God is eternal (by Def. viii.). Further, by the attributes of God we must understand that which (by Def. iv.) expresses the essence of the divine substance--in other words, that which appertains to substance: that, I say, should be involved in the attributes of substance. Now eternity appertains to the nature of substance (as I have already shown in Prop. vii.); therefore, eternity must appertain to each of the attributes, and thus all are eternal. Q.E.D.",
+  "Note.--This proposition is also evident from the manner in which (in Prop. xi.) I demonstrated the existence of God; it is evident, I repeat, from that proof, that the existence of God, like his essence, is an eternal truth. Further (in Prop. xix. of my \"Principles of the Cartesian Philosophy\"), I have proved the eternity of God, in another manner, which I need not here repeat.",
+  "PROP. XX. The existence of God and his essence are one and the same.",
+  "Proof.--God (by the last Prop.) and all his attributes are eternal, that is (by Def. viii.) each of his attributes expresses existence. Therefore the same attributes of God which explain his eternal essence, explain at the same time his eternal existence--in other words, that which constitutes God's essence constitutes at the same time his existence. Wherefore God's existence and God's essence are one and the same. Q.E.D.",
+  "Coroll. I.--Hence it follows that God's existence, like his essence, is an eternal truth.",
+  "Coroll. II--Secondly, it follows that God, and all the attributes of God, are unchangeable. For if they could be changed in respect to existence, they must also be able to be changed in respect to essence--that is, obviously, be changed from true to false, which is absurd."
+ ],
+ "target": 5,
+ "target_words": 67
+}

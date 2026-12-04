@@ -1,0 +1,34 @@
+{
+ "id": "r4-duplicate-ids",
+ "rule": "4: duplicate rendered sentence ids",
+ "passage": "kant-014",
+ "chunk": "c6.1",
+ "output": {
+  "chunks": [
+   {
+    "chunk": "c6.1",
+    "sentences": [
+     {
+      "id": "r1",
+      "text": "We see that the ens rationis is distinguished from the nihil negativum or pure nothing by the consideration that the former must not be reckoned among possibilities, because it is a mere fiction—though not self-contradictory, while the latter is completely opposed to all possibility, inasmuch as the conception annihilates itself.",
+      "covers": [
+       "s6.1"
+      ]
+     },
+     {
+      "id": "r1",
+      "text": "We see that the ens rationis is distinguished from the nihil negativum or pure nothing by the consideration that the former must not be reckoned among possibilities, because it is a mere fiction—though not self-contradictory, while the latter is completely opposed to all possibility, inasmuch as the conception annihilates itself.",
+      "covers": [
+       "s6.1",
+       "s6.2",
+       "s6.3",
+       "s6.4",
+       "s6.5"
+      ]
+     }
+    ],
+    "terms": []
+   }
+  ]
+ }
+}

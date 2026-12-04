@@ -1,0 +1,52 @@
+{
+ "id": "r5-unaligned-source",
+ "rule": "5: term's source sentence is not aligned to the rendered sentence",
+ "passage": "schopenhauer-017",
+ "chunk": "c6.1",
+ "output": {
+  "chunks": [
+   {
+    "chunk": "c6.1",
+    "sentences": [
+     {
+      "id": "r1",
+      "text": "§ 66. A theory of morals without proof, that is, mere moralising, can effect nothing, because it does not act as a motive.",
+      "covers": [
+       "s6.1"
+      ]
+     },
+     {
+      "id": "r2",
+      "text": "A theory of morals which does act as a motive can do so only by working on self-love.",
+      "covers": [
+       "s6.2"
+      ]
+     },
+     {
+      "id": "r3",
+      "text": "But what springs from this source has no moral worth.",
+      "covers": [
+       "s6.3"
+      ]
+     },
+     {
+      "id": "r4",
+      "text": "It follows from this that no genuine virtue can be produced through moral theory or abstract knowledge in general, but that such virtue must spring from that intuitive knowledge which recognises in the individuality of others the same nature as in our own.",
+      "covers": [
+       "s6.4"
+      ]
+     }
+    ],
+    "terms": [
+     {
+      "entry": "g1",
+      "rendered_sentence": "r1",
+      "rendered": "§",
+      "source_sentence": "s6.4",
+      "source": "It"
+     }
+    ]
+   }
+  ]
+ }
+}

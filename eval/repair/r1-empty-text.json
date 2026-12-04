@@ -1,0 +1,58 @@
+{
+ "id": "r1-empty-text",
+ "rule": "1: rendered sentence text is empty",
+ "passage": "hegel-001",
+ "chunk": "c6.1",
+ "output": {
+  "chunks": [
+   {
+    "chunk": "c6.1",
+    "sentences": [
+     {
+      "id": "r1",
+      "text": "  ",
+      "covers": [
+       "s6.1"
+      ]
+     },
+     {
+      "id": "r2",
+      "text": "The school had to be made amid much lack of funds and general bankruptcy of apparatus:--all because of an all-powerful and unalterable destiny which is called the course of business.'",
+      "covers": [
+       "s6.2"
+      ]
+     },
+     {
+      "id": "r3",
+      "text": "One of his tasks was 'by graduated exercises to introduce his pupils to speculative thought,'--and that in the space of four hours weekly[5].",
+      "covers": [
+       "s6.3"
+      ]
+     },
+     {
+      "id": "r4",
+      "text": "Of its practicability--and especially with himself as instrument--he had grave doubts.",
+      "covers": [
+       "s6.4"
+      ]
+     },
+     {
+      "id": "r5",
+      "text": "In theory, he held that an intelligent study of the ancient classics was the best introduction to philosophy; and practically he preferred starting his pupils with the principles of law, morality and religion, and reserving the logic and higher philosophy for the highest class.",
+      "covers": [
+       "s6.5"
+      ]
+     },
+     {
+      "id": "r6",
+      "text": "Meanwhile he continued to work on his great Logic, the first volume of which appeared in two parts, 1812, 1813, and the second in 1816.",
+      "covers": [
+       "s6.6"
+      ]
+     }
+    ],
+    "terms": []
+   }
+  ]
+ }
+}

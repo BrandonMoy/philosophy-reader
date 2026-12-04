@@ -274,7 +274,7 @@ def build_chunk_request(profile: Profile, model: str, uc: UnitContext, chunk_ids
     ]}
     messages = [user]
     prompt_id = "render"
-    kind = purpose or "render"
+    kind = "render"
     meta: dict[str, Any] = {"kind": kind, "chunks": [uc.chunk_label(c) for c in chunk_ids]}
     if repair is not None:
         prior, errors = repair
@@ -303,5 +303,7 @@ def build_chunk_request(profile: Profile, model: str, uc: UnitContext, chunk_ids
          "glossary_entry_versions": [e["version_id"] for e in entries],
          "preceding_blocks": [b["text_sha256"] for b in prev_blocks]},
         meta)
+    if purpose and repair is None:
+        request.purpose = purpose  # e.g. eval_render; not part of the request hash
     return ChunkRequest(request=request, contexts=[uc.context(c) for c in chunk_ids], glossary=labels,
                         chunk_ids=chunk_ids)
