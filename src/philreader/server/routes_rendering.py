@@ -294,3 +294,24 @@ def copy_text(chunk_id: str, version_id: str | None = None, state: AppState = De
     detail = renderings_repo.version_detail(state.db, vid)
     edited = any(s["author"] == "user" for s in detail["sentences"])
     return {"text": f"{detail['text']}\n\n{AI_NOTE_EDITED if edited else AI_NOTE}"}
+
+
+@router.post("/chunks/{chunk_id}/background")
+async def post_background(chunk_id: str, state: AppState = Depends(get_state)):
+    from philreader.render import background
+    from philreader.render.cache import InvalidOutput
+    from philreader.render.client import ModelError
+
+    require_chunk(state, chunk_id)
+    try:
+        note = await background.get_or_create(state, chunk_id)
+    except background.NoBackground as exc:
+        raise ApiError(404, "no_background", "No background was flagged for this row.") from exc
+    except ModelError as err:
+        if err.kind == "offline":
+            raise ApiError(503, "offline", err.message, retryable=True) from err
+        raise ApiError(502, err.kind, err.message, retryable=err.retryable) from err
+    except InvalidOutput as exc:
+        raise ApiError(502, "invalid_output", "The background note could not be generated; try again.",
+                       retryable=True) from exc
+    return {"note": note}

@@ -10,12 +10,12 @@ let lit = [];
 export function indexRow(sourceCell, renderingCell, version) {
   const srcEls = new Map();
   for (const el of sourceCell.querySelectorAll(".sentence[data-sid]")) srcEls.set(el.dataset.sid, el);
-  const renEls = [];
-  for (const el of renderingCell.querySelectorAll(".sentence[data-rid]")) renEls.push(el);
+  const renEls = new Map();
+  for (const el of renderingCell.querySelectorAll(".sentence[data-rid]")) renEls.set(el.dataset.rid, el);
   const bySource = new Map();
   if (version) {
-    version.sentences.forEach((s, i) => {
-      const ren = renEls[i];
+    version.sentences.forEach((s) => {
+      const ren = renEls.get(s.id);
       if (!ren) return;
       const sources = s.covers.map((id) => srcEls.get(id)).filter(Boolean);
       counterparts.set(ren, sources);

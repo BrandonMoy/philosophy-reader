@@ -122,6 +122,14 @@ function buildRow(row, idx) {
   const wrapper = el("div", {
     class: `row row-${row.status} block-${row.block_kind}`, "data-row-wrapper": idx,
   });
+  for (const ext of extensions) {
+    if (ext.buildRow && ext.buildRow(row, idx, wrapper)) {
+      reader.cells[idx] = { row, wrapper, margin: wrapper.querySelector(".cell.margin"), source: wrapper, rendering: wrapper };
+      indexRow(wrapper, wrapper, row.shown_version);
+      if (idx === reader.current) wrapper.classList.add("row-current");
+      return wrapper;
+    }
+  }
   const margin = buildMarginCell(row, idx);
   const source = buildSourceCell(row, idx);
   const rendering = buildRenderingCell(row, idx);

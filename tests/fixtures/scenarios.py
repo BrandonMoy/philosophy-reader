@@ -90,3 +90,12 @@ async def regenerate_sentence(env: Env, unit_id: str, a: dict[str, Any]) -> None
     version = renderings_repo.version_detail(env.state.db, chunk["shown_version_id"])
     await regen_sentence(env.state, chunk["id"], version["sentences"][a["sentence"]]["id"], emit=lambda ev: None,
                          preset=a.get("preset"), hint=a.get("hint"))
+
+
+@action("background")
+async def background(env: Env, unit_id: str, a: dict[str, Any]) -> None:
+    from philreader.render import background as bg
+    from philreader.render.prompts import UnitContext
+
+    uc = UnitContext.load(env.state.db, unit_id)
+    await bg.get_or_create(env.state, uc.chunk_by_label(a["chunk"])["id"])
