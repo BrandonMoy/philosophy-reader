@@ -42,7 +42,8 @@ def test_bookmarks_move_add_remove_confirm(page, pdfs):
     page.wait_for_selector(".doc-list, .reader-grid")
     page.goto(page.url.split("#")[0] + "#/library")
     page.wait_for_selector(".doc-list")
-    titles = page.locator(".doc-list .units a").all_text_contents()
+    entry = page.locator(".doc-list > li").filter(has=page.locator("strong", has_text="with bookmarks"))
+    titles = entry.locator(".units a").all_text_contents()
     assert titles[0] == "Kant" and len(titles) == 3
 
 
