@@ -23,6 +23,8 @@ export function setInterceptor(fn) {
   interceptor = fn;
 }
 
+window.__prKeys = () => listBindings().map((b) => b.key);
+
 export function listBindings() {
   return [...bindings.entries()].map(([key, v]) => ({ key, description: v.description }));
 }

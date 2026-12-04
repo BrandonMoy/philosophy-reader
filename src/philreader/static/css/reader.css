@@ -210,3 +210,9 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .dialog label.preset { display: block; margin: 0.2rem 0; }
 .dialog textarea { width: 100%; min-height: 4rem; }
 .dialog.form label { display: grid; gap: 0.2rem; margin-bottom: 0.5rem; }
+
+label.check { display: flex; gap: 0.4rem; align-items: center; }
+.call-log { border-collapse: collapse; font-size: 0.85rem; width: 100%; max-width: 70rem; }
+.call-log th, .call-log td { border-bottom: 1px solid var(--border); padding: 0.25rem 0.5rem; text-align: left; }
+.call-log tr.cache-hit td { color: var(--muted); }
+section { margin-bottom: 1.5rem; }

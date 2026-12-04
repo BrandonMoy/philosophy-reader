@@ -40,6 +40,28 @@ def require_model_access(state: AppState) -> None:
         raise ApiError(400, "no_key", "No API key is stored. Run `uv run philreader set-key`, then try again.")
 
 
+OFFLINE_MESSAGE = "This needs an internet connection; everything already rendered is still readable."
+
+
+async def ensure_online(state: AppState) -> None:
+    """Probe the provider (a model list call; no tokens) before starting metered work."""
+    import asyncio
+
+    from philreader.render.client import ModelError
+
+    try:
+        await asyncio.wait_for(state.client.list_models(), timeout=15)
+    except (ModelError, asyncio.TimeoutError, OSError) as err:
+        kind = getattr(err, "kind", "offline")
+        if kind in ("offline", "server", "rate_limited") or not isinstance(err, ModelError):
+            state.online = False
+            raise ApiError(503, "offline", OFFLINE_MESSAGE, retryable=True) from err
+        if kind in ("auth", "no_key"):
+            raise ApiError(400, "no_key" if kind == "no_key" else "auth", err.message) from err
+        raise ApiError(502, kind, err.message, retryable=err.retryable) from err
+    state.online = True
+
+
 def estimates(state: AppState):
     from philreader.render.cost import EstimateStore
 
@@ -58,7 +80,7 @@ def post_estimate(unit_id: str, body: EstimateBody | None = None, state: AppStat
             "expires_at": datetime.fromtimestamp(store.expires_at(est_id), UTC).isoformat()}
 
 
-def _start(state: AppState, unit_id: str, body: RenderBody | None):
+async def _start(state: AppState, unit_id: str, body: RenderBody | None):
     require_unit(state, unit_id)
     est = unit_estimate(state, unit_id)
     pending = est["chunks_total"] - est["chunks_cached"]
@@ -76,18 +98,19 @@ def _start(state: AppState, unit_id: str, body: RenderBody | None):
         confirmed = True
     if pending > 0:
         require_model_access(state)
+        await ensure_online(state)
     job_id = state.services["jobs"].start_unit(unit_id, estimate_used, confirmed)
     return {"job_id": job_id}
 
 
 @router.post("/units/{unit_id}/render", status_code=202)
 async def post_render(unit_id: str, body: RenderBody | None = None, state: AppState = Depends(get_state)):
-    return _start(state, unit_id, body)
+    return await _start(state, unit_id, body)
 
 
 @router.post("/units/{unit_id}/render/resume", status_code=202)
 async def post_resume(unit_id: str, body: RenderBody | None = None, state: AppState = Depends(get_state)):
-    return _start(state, unit_id, body)
+    return await _start(state, unit_id, body)
 
 
 @router.get("/chunks/{chunk_id}/versions")
@@ -136,12 +159,13 @@ def single_chunk_estimate(state: AppState, chunk) -> float:
     return round(estimate_cost(inp, price_for(state.pricing, model), token_ratio(state.db))["est_usd_mid"], 4)
 
 
-def start_chunk(state: AppState, chunk, work_factory) -> dict:
+async def start_chunk(state: AppState, chunk, work_factory) -> dict:
     jobs = state.services["jobs"]
     if chunk["id"] in jobs.busy_chunks() or jobs.unit_tasks.get(chunk["reading_unit_id"]) and \
             not jobs.unit_tasks[chunk["reading_unit_id"]].done():
         raise ApiError(409, "busy", "This row is already being rendered.")
     require_model_access(state)
+    await ensure_online(state)
     est = single_chunk_estimate(state, chunk)
     jobs.start_chunk_work(chunk["reading_unit_id"], chunk["id"], work_factory)
     return {"chunk_id": chunk["id"], "status": "pending", "est_usd": est}
@@ -159,7 +183,7 @@ async def post_regenerate(chunk_id: str, body: RegenerateBody | None = None, sta
         except KeyError as exc:
             raise ApiError(422, "unknown_preset", f"Unknown preset {body.preset!r}.") from exc
     hint = (body.hint or "").strip() or None
-    return start_chunk(state, chunk, lambda emit: regenerate(state, chunk_id, emit=emit, preset=body.preset,
+    return await start_chunk(state, chunk, lambda emit: regenerate(state, chunk_id, emit=emit, preset=body.preset,
                                                              hint=hint))
 
 
@@ -168,7 +192,7 @@ async def post_retry(chunk_id: str, state: AppState = Depends(get_state)):
     from philreader.render.chunk_render import regenerate
 
     chunk = require_chunk(state, chunk_id)
-    return start_chunk(state, chunk, lambda emit: regenerate(state, chunk_id, emit=emit, request_kind="retry"))
+    return await start_chunk(state, chunk, lambda emit: regenerate(state, chunk_id, emit=emit, request_kind="retry"))
 
 
 @router.post("/chunks/{chunk_id}/sentences/{rendered_sentence_id}/regenerate", status_code=202)
@@ -188,7 +212,7 @@ async def post_sentence_regenerate(chunk_id: str, rendered_sentence_id: str, bod
         except KeyError as exc:
             raise ApiError(422, "unknown_preset", f"Unknown preset {body.preset!r}.") from exc
     hint = (body.hint or "").strip() or None
-    return start_chunk(state, chunk, lambda emit: regenerate_sentence(
+    return await start_chunk(state, chunk, lambda emit: regenerate_sentence(
         state, chunk_id, rendered_sentence_id, emit=emit, preset=body.preset, hint=hint))
 
 

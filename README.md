@@ -1,1 +1,112 @@
 # Philosophy Reader
+
+A local, single-user reading app for difficult philosophy in English translation. Import a PDF (or paste a
+chapter), confirm the chapter boundaries, and read the source on the left with a faithful, AI-generated
+plain-English rendering on the right, row by row.
+
+- **Fidelity first.** Renderings restate the author's claims without adding, dropping, strengthening, or
+  weakening anything; hedges, negations, and technical terms are kept. Every rendering carries sentence-level
+  alignment that is checked by code before it is stored.
+- **The source is never changed.** Extracted text is immutable; every rendering, edit, and glossary change is a
+  new version. Nothing derived is overwritten.
+- **Traceable.** Hover a sentence to see its counterpart; click a glossary term to see the exact source string;
+  every AI output records the model, prompt, profile, and inputs that produced it.
+- **Local and cost-aware.** One process on `127.0.0.1`, one SQLite file. Multi-paragraph rendering needs a
+  confirmed cost estimate, and identical requests are never paid for twice.
+
+Design documents: [specs/001-side-by-side-reader/](specs/001-side-by-side-reader/) (spec, plan, research, data
+model, contracts, quickstart).
+
+## Setup (Windows 11, PowerShell, repository root)
+
+Requires [uv](https://docs.astral.sh/uv/) (it provides Python 3.13).
+
+```powershell
+uv sync                                   # install dependencies into .venv
+uv run playwright install chromium        # once, for the UI tests
+uv run philreader set-key                 # hidden prompt; stores the Anthropic key in Windows Credential Manager
+uv run philreader                         # start the app and open the browser
+```
+
+`uv run philreader` prints a link of the form `http://127.0.0.1:8765/#t=<token>`. The token is a per-session
+secret; reopen that link if you close the tab. Rendering needs a stored API key; reading what is already rendered
+does not need the network.
+
+Other commands (see [contracts/cli.md](specs/001-side-by-side-reader/contracts/cli.md)):
+
+| Command | What it does |
+|---|---|
+| `uv run philreader serve --port 8765 --no-browser` | Start without opening a browser |
+| `uv run philreader paths` | Show where data is stored |
+| `uv run philreader clear-key` | Remove the stored key |
+| `uv run pytest` | Full offline test suite (unit, integration, Playwright UI); network is blocked |
+| `uv run philreader eval [--limit N] [--timing] [--yes]` | **Live, metered** evaluation run (see below) |
+| `uv run philreader eval seed` | **Live, metered**: create the seeded-flaw set that checks the judges |
+| `uv run philreader record <scenario>` | **Live, metered**: replace a test scenario's synthetic responses with real ones |
+
+## Data locations
+
+Everything you import or create stays on this computer, outside the repository:
+
+- `%LOCALAPPDATA%\PhilosophyReader\app.db` — the database (documents, renderings, glossary, call log)
+- `%LOCALAPPDATA%\PhilosophyReader\originals\` — retained copies of imported PDFs
+- `%LOCALAPPDATA%\PhilosophyReader\pages\` — cached page images (safe to delete; regenerated on demand)
+- `%LOCALAPPDATA%\PhilosophyReader\eval\` — the evaluation's own database (its cache of model calls)
+
+The API key lives only in Windows Credential Manager (service `PhilosophyReader`) and is never sent to the
+browser or written to logs. The only outbound connection is HTTPS to `api.anthropic.com`.
+
+## Reading
+
+| Key | Action |
+|---|---|
+| `j` / `k` | next / previous row |
+| `J` / `K` | next / previous sentence in the row (highlights its counterpart) |
+| `r` | regenerate the row (presets or a custom style hint) |
+| `s` | regenerate the current sentence |
+| `[` / `]` | previous / next version |
+| `e` / `c` | edit the rendering / copy it with the AI-generated note |
+| `g` | open the glossary entry of a term in the row (again: next term) |
+| `b` / `p` | background note / original page image (side panel) |
+| `f`, `Space` | focus mode, reveal the current row |
+| `v` | paragraph / sentence view |
+| `1`–`4` | toggle term underlines, hover highlight, background markers, role notes |
+| `+` `-` `0` | text size |
+| `Esc`, `?` | close panel or dialog, keyboard help |
+
+## Profiles, prompts, and the change procedure
+
+Everything specific to philosophy lives in [profiles/philosophy/](profiles/philosophy/): `profile.toml` (model
+family, effort, chunking, presets, reader baseline), the prompt files in `prompts/`, and the segmenter's
+abbreviation list and evaluation cue lists. The code never branches on genre.
+
+Prompts are code (Principle X). To change a prompt or the profile:
+
+1. Edit it and bump `version` in `profile.toml` (and the prompt's front matter).
+2. Run `uv run philreader eval --profile philosophy` (live; shows an estimate and asks before spending).
+3. Commit the new `eval/results/<date>-philosophy-<version>.{json,md}` in the same change. A change is accepted
+   only if both judges pass their gates on the seeded flaws (≥ 90 % overall, ≥ 80 % per flaw type) and at least
+   95 % of renderings are clean by both judges, for initial, sentence-regenerated, and repaired renderings alike.
+
+The evaluation set ([eval/](eval/)) has 117 public-domain passages (Kant, Hegel, Nietzsche, Schopenhauer,
+Spinoza; sources in [eval/passages/SOURCES.md](eval/passages/SOURCES.md)), a versioned judge rubric, repair
+fixtures (one per validator rule), and the seeded-flaw set. Judges are two model families other than the
+renderer's. No manual grading is required.
+
+The app resolves the profile's model family to its newest model at startup and every 24 hours. When that model
+changes, Settings shows a notice; run the evaluation again. Set `pin` in `profile.toml` to freeze a model.
+
+## Tests
+
+`uv run pytest` runs offline: a fixture blocks every non-loopback connection. Model output comes from
+hand-authored synthetic recordings in `tests/fixtures/recordings/`, replayed by request hash. After changing a
+prompt or the request builders, run `uv run python -m tests.fixtures.rehash` to recompute the recording keys (a
+test fails with that hint when they are stale). Fixture PDFs are generated from public-domain texts with
+`uv run python -m tests.fixtures.make_pdfs <folder>`.
+
+## License note
+
+PDF handling uses [PyMuPDF](https://pymupdf.readthedocs.io/), which is licensed under the AGPL-3.0. That is fine
+for this personal, locally run tool. Revisit it before distributing the app (pypdfium2 is the fallback). The
+vendored fonts (Source Serif 4, Source Sans 3) are under the SIL Open Font License; see
+`src/philreader/static/fonts/`.
