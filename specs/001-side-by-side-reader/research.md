@@ -72,6 +72,26 @@ resolve every "NEEDS CLARIFICATION" item in the plan's Technical Context.
   form appears elsewhere in the document (in that case the hyphen is kept). Every join decision is
   logged in the extraction record. Only line-break hyphens are touched, and the author's words are
   never changed.
+- **Two-page spreads** (extractor 1.1.0): a sheet holds two book pages side by side when it is
+  landscape (width ≥ 1.1 × height), has an empty vertical band at least 2% of the width somewhere in
+  the middle 40–60% that at most 1 line in 100 crosses, has text on both sides (≥ 3 lines and ≥ 10%
+  of the characters each), and repeats a page number or header in both corners (top/bottom 10%).
+  Once one sheet is confirmed, other landscape sheets within 2% of its size whose text stays clear
+  of its gutter are split too (chapter openings, half-empty sheets). Sheets with only some of
+  these signals are read as single pages and listed in a `spread_uncertain` warning. The halves are
+  read as separate logical pages (left, then right); `page_index` stays the file page index and
+  the block style records `half`. Running elements, footnotes, margins and indents are computed
+  per half, and repeats are counted per sheet (the two copies on one sheet count once). Hyphens
+  and paragraphs join only between consecutive lines of the reading order, so across halves only
+  at the end of the left half.
+- **OCR scans**: lone numbers outside the text column (another edition's pagination in the margin)
+  are removed as `margin_number`, and lines of one or two punctuation specks as `ocr_noise`; both
+  are recorded like running elements. Without a rule, footnotes are the trailing block of small
+  type (≥ 0.8 pt below body; a damaged marker line between two small lines counts) that starts
+  below the top quarter and contains a marker; OCR look-alikes (`l`, `Z`, `S`, `s`, `~`) start a
+  note only on an indented line. A first note without a marker continues the previous page's last
+  note. Lines on the same baseline are one printed line, and a type-size change under 1.5 pt
+  starts a block only when the next line keeps the new size.
 - **No text layer**: if fewer than 20 extractable characters per page are found on more than 80% of
   pages, import stops with "This PDF has no extractable text (it may be a scan)", per US3-5.
 

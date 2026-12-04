@@ -12,6 +12,11 @@ Produces (all deterministic):
   at 37, footnotes below a rule in smaller type.
 - ``plain no numbers.pdf``: no bookmarks, labels, or printed page numbers (file-index fallback).
 - ``scan without text.pdf``: pages that hold only an image (no text layer).
+- ``two page spread.pdf``: two landscape sheets, each holding two portrait book pages side by side
+  (pp. 10|11, 12|13), like a scanned book. Each half has its own running header and page number,
+  indented paragraphs and footnotes in smaller type with no rule; a paragraph runs from the left
+  half into the right half with a line-end hyphen.
+- ``landscape single column.pdf``: landscape pages with one wide column (must not be split).
 """
 
 from __future__ import annotations
@@ -201,10 +206,155 @@ def scan(out: Path) -> Path:
     return path
 
 
+# --- landscape sheets ---------------------------------------------------------------------------
+
+SW, SH = 760.0, 612.0              # landscape sheet (two 380 x 612 pages side by side)
+S_BODY, S_LEAD, S_INDENT = 10.0, 13.0, 14.0
+S_NOTE, S_NOTE_LEAD, S_NOTE_INDENT = 8.0, 9.5, 8.0
+S_TOP, S_BOTTOM = 60.0, 576.0
+SPREAD_COLUMNS = ((52.0, 300.0), (408.0, 300.0))   # (x, width) of the left and right page's text
+
+# Notes per book page (slot), in order; they are typeset at the bottom in smaller type, no rule.
+SPREAD_NOTES = [
+    ["1 Meiklejohn renders Erkenntniss as cognition or knowledge.",
+     "2 The Introduction was much enlarged in the second edition of 1787; this text follows that edition."],
+    ["3 On the terms a priori and a posteriori see the opening of section II."],
+    [],
+    ["4 Translated by J. M. D. Meiklejohn."],
+]
+
+
+def wrap(text: str, width: float, size: float, indent: float = 0.0, hyphenate: bool = True) -> list[str]:
+    """Greedy line breaking, the same rule as ``Writer.paragraph`` (long lowercase words that
+    overflow are hyphenated in the middle)."""
+    words = text.split()
+    lines: list[str] = []
+    line: list[str] = []
+    while words:
+        avail = width - (indent if not lines else 0)
+        word = words[0]
+        if text_length(" ".join(line + [word]), size) <= avail:
+            line.append(words.pop(0))
+            continue
+        room = avail - text_length(" ".join(line) + " ", size) if line else avail
+        if hyphenate and word.isalpha() and word.islower() and len(word) >= 8:
+            cut = len(word) // 2
+            if text_length(word[:cut] + "-", size) <= room:
+                line.append(word[:cut] + "-")
+                words[0] = word[cut:]
+        lines.append(" ".join(line))
+        line = []
+    if line:
+        lines.append(" ".join(line))
+    return lines
+
+
+class Slot:
+    """One book page's text area on a sheet: body from the top, notes at the bottom."""
+
+    def __init__(self, doc: pymupdf.Document, pno: int, x: float, width: float, notes: list[str]):
+        # Page objects go stale when another page is added, so keep the number and load on use.
+        self.doc, self.pno, self.x, self.width = doc, pno, x, width
+        self.note_lines = [(t, S_NOTE_INDENT if i == 0 else 0.0) for n in notes
+                           for i, t in enumerate(wrap(n, width, S_NOTE, S_NOTE_INDENT, hyphenate=False))]
+        self.limit = S_BOTTOM - S_NOTE_LEAD * len(self.note_lines) - 12
+        self.y = S_TOP
+
+    def room(self) -> int:
+        return int((self.limit - self.y) // S_LEAD)
+
+    def line(self, text: str, indent: float) -> None:
+        put(self.doc[self.pno], (self.x + indent, self.y + S_BODY), text, BODY_FONT, S_BODY)
+        self.y += S_LEAD
+
+    def finish(self) -> None:
+        y = S_BOTTOM - S_NOTE_LEAD * len(self.note_lines)
+        for text, indent in self.note_lines:
+            put(self.doc[self.pno], (self.x + indent, y + S_NOTE), text, BODY_FONT, S_NOTE)
+            y += S_NOTE_LEAD
+
+
+class Flow:
+    def __init__(self, slots: list[Slot]):
+        self.slots = slots
+        self.k = 0
+
+    def paragraph(self, text: str, break_at_hyphen: bool = False) -> None:
+        lines = wrap(text, self.slots[self.k].width, S_BODY, S_INDENT)
+        if break_at_hyphen:
+            # End the current page on a hyphenated line of this paragraph.
+            room = self.slots[self.k].room()
+            cut = next((i for i in range(1, min(room, len(lines) - 1)) if lines[i].endswith("-")), None)
+            if cut is None:
+                raise RuntimeError("fixture layout: no hyphenated line to end the page on")
+            for i, t in enumerate(lines[:cut + 1]):
+                self.slots[self.k].line(t, S_INDENT if i == 0 else 0.0)
+            self.k += 1
+            lines, first = lines[cut + 1:], False
+        else:
+            first = True
+        for i, t in enumerate(lines):
+            if self.slots[self.k].room() < 1:
+                self.k += 1
+            self.slots[self.k].line(t, S_INDENT if first and i == 0 else 0.0)
+
+    def finish(self) -> None:
+        for s in self.slots:
+            s.finish()
+
+
+def spread(out: Path) -> Path:
+    doc = pymupdf.open()
+    slots = []
+    for sheet in range(2):
+        page = doc.new_page(width=SW, height=SH)
+        for half, (x, width) in enumerate(SPREAD_COLUMNS):
+            number = str(10 + 2 * sheet + half)
+            header = "THE CRITIQUE OF PURE REASON" if half == 0 else "INTRODUCTION"
+            if half == 0:
+                put(page, (x, 36), number, BODY_FONT, 8)
+                put(page, (x + 90, 36), header, BODY_FONT, 8)
+            else:
+                put(page, (x + 110, 36), header, BODY_FONT, 8)
+                put(page, (x + width - text_length(number, 8), 36), number, BODY_FONT, 8)
+            slots.append(Slot(doc, sheet, x, width, SPREAD_NOTES[2 * sheet + half]))
+    kant = paragraphs("kant_critique_introduction.txt")
+    flow = Flow(slots)
+    flow.paragraph(kant[1])
+    flow.paragraph(kant[2])
+    flow.paragraph(kant[3], break_at_hyphen=True)   # runs from p. 10 into p. 11 with a line-end hyphen
+    flow.paragraph(kant[4])
+    flow.k = 2                                      # p. 12 starts on the second sheet
+    flow.paragraph(kant[6])
+    flow.paragraph(kant[7])
+    flow.finish()
+    path = out / "two page spread.pdf"
+    doc.save(path)
+    return path
+
+
+def landscape_single(out: Path) -> Path:
+    """Landscape pages with one wide column, a running header and a page number: not a spread."""
+    doc = pymupdf.open()
+    slots = []
+    for n in range(2):
+        page = doc.new_page(width=SW, height=SH)
+        put(page, (SW / 2 - text_length("BEYOND GOOD AND EVIL", 8) / 2, 36), "BEYOND GOOD AND EVIL", BODY_FONT, 8)
+        put(page, (SW / 2 - 4, SH - 24), str(n + 1), BODY_FONT, 8)
+        slots.append(Slot(doc, n, 60.0, SW - 120.0, []))
+    flow = Flow(slots)
+    for p in paragraphs("nietzsche_bge_chapter1.txt")[1:5]:
+        flow.paragraph(p)
+    flow.finish()
+    path = out / "landscape single column.pdf"
+    doc.save(path)
+    return path
+
+
 def make_all(out: Path) -> dict[str, Path]:
     out.mkdir(parents=True, exist_ok=True)
     return {"bookmarks": with_bookmarks(out), "headings": without_bookmarks(out), "plain": plain(out),
-            "scan": scan(out)}
+            "scan": scan(out), "spread": spread(out), "landscape": landscape_single(out)}
 
 
 if __name__ == "__main__":

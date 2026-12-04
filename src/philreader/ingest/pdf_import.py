@@ -32,7 +32,8 @@ def import_pdf(db: Database, profile: Profile, *, originals_dir: Path, data: byt
     ex = pdf_extract.extract(data)  # raises NoTextLayer / NotAPdf before anything is written
     from philreader.ingest.pagelabels import assign_labels
 
-    numbering, labels, warnings = assign_labels(ex.pages, ex.removed_elements)
+    numbering, labels, label_warnings = assign_labels(ex.pages, ex.removed_elements)
+    warnings = [*ex.warnings, *label_warnings]
     title = ex.title or Path(filename).stem or "Untitled PDF"
     proposal = propose(ex.toc, ex.blocks, title)
     if proposal["inferred"] and proposal["source"] == "headings":

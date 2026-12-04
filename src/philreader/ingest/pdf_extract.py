@@ -2,6 +2,9 @@
 
 Block text is final once emitted (it becomes the immutable ``Block.text``). Per-line page
 positions are kept as page-break offsets for page locators (US6).
+
+A sheet that holds two book pages side by side (a scanned spread) is read as two logical pages,
+left half then right half. ``page_index`` everywhere stays the file page index.
 """
 
 from __future__ import annotations
@@ -14,12 +17,14 @@ from typing import Any
 import pymupdf
 
 from philreader.db.connection import new_id
-from philreader.ingest.cleanup import Line, body_metrics, build_blocks, classify_running, split_footnotes
+from philreader.ingest.cleanup import (Line, body_metrics, build_blocks, classify_running, detect_spreads, join_lines,
+                                       page_lefts, split_footnotes, split_sheet, starts_note)
 
-EXTRACTOR_VERSION = "philreader-extract 1.0.0"
+EXTRACTOR_VERSION = "philreader-extract 1.1.0"
 MIN_CHARS_PER_PAGE = 20
-_SPACES_RE = re.compile("[\u00a0\u2000-\u200a\u202f\u205f\u3000]")
+_SPACES_RE = re.compile("[  -   　]")
 NO_TEXT_SHARE = 0.80
+_ALL = (float("-inf"), float("inf"))
 
 
 class NoTextLayer(Exception):
@@ -75,17 +80,18 @@ def _page_lines(page: pymupdf.Page) -> list[Line]:
     return out
 
 
-def _rules(page: pymupdf.Page) -> list[float]:
+def _rules(page: pymupdf.Page, x_lo: float = _ALL[0], x_hi: float = _ALL[1]) -> list[float]:
+    """y of horizontal rules whose midpoint lies in ``[x_lo, x_hi)`` (one half of a spread)."""
     ys = []
     for d in page.get_drawings():
         for item in d["items"]:
             if item[0] == "l":
                 a, b = item[1], item[2]
-                if abs(a.y - b.y) < 1.5 and abs(a.x - b.x) > 30:
+                if abs(a.y - b.y) < 1.5 and abs(a.x - b.x) > 30 and x_lo <= (a.x + b.x) / 2 < x_hi:
                     ys.append((a.y + b.y) / 2)
             elif item[0] == "re":
                 r = item[1]
-                if r.height < 2 and r.width > 30:
+                if r.height < 2 and r.width > 30 and x_lo <= (r.x0 + r.x1) / 2 < x_hi:
                     ys.append((r.y0 + r.y1) / 2)
     return ys
 
@@ -107,49 +113,80 @@ def _toc(doc: pymupdf.Document) -> list[dict[str, Any]]:
 
 def extract(data: bytes) -> Extraction:
     doc = open_pdf(data)
-    raw_pages = [_page_lines(p) for p in doc]
-    chars = [sum(len(l.text) for l in lines) for lines in raw_pages]
+    sheets = [_page_lines(p) for p in doc]
+    chars = [sum(len(l.text) for l in lines) for lines in sheets]
     if sum(1 for c in chars if c < MIN_CHARS_PER_PAGE) > NO_TEXT_SHARE * len(chars):
         raise NoTextLayer()
 
     heights = [p.rect.height for p in doc]
-    kept, removed = classify_running(raw_pages, heights)
-    body_size, left = body_metrics(kept)
+    gutters, warnings = detect_spreads(sheets, [(p.rect.width, p.rect.height) for p in doc])
+
+    # Logical pages in reading order: a spread gives its left half, then its right half. Lines keep
+    # the file page index; ``Line.half`` tells the halves apart.
+    logical: list[list[Line]] = []
+    lp_sheet: list[int] = []
+    lp_xrange: list[tuple[float, float]] = []
+    for i, lines in enumerate(sheets):
+        g = gutters[i]
+        if g is None:
+            logical.append(lines)
+            lp_sheet.append(i)
+            lp_xrange.append(_ALL)
+        else:
+            left_half, right_half = split_sheet(lines, g)
+            logical += [left_half, right_half]
+            lp_sheet += [i, i]
+            lp_xrange += [(_ALL[0], g), (g, _ALL[1])]
+    lp_half = [0 if k == 0 or lp_sheet[k - 1] != lp_sheet[k] else 1 for k in range(len(logical))]
+
+    kept, removed = classify_running(logical, [heights[s] for s in lp_sheet], sheet_of=lp_sheet)
+    body_size, _ = body_metrics(kept)
+    lefts = page_lefts(kept, body_size)
     body_pages: list[list[Line]] = []
     notes_by_page: list[list[list[Line]]] = []
-    for i, lines in enumerate(kept):
-        body, notes = split_footnotes(lines, _rules(doc[i]), heights[i], body_size)
+    for k, lines in enumerate(kept):
+        s = lp_sheet[k]
+        body, notes = split_footnotes(lines, _rules(doc[s], *lp_xrange[k]), heights[s], body_size)
+        # A first note without a marker continues the last note of the previous logical page.
+        if notes and k > 0 and notes_by_page[k - 1] and not starts_note(notes[0][0].text):
+            notes_by_page[k - 1][-1].extend(notes.pop(0))
         body_pages.append(body)
         notes_by_page.append(notes)
     document_text = " ".join(l.text for p in body_pages for l in p)
-    raw_blocks = build_blocks(body_pages, body_size=body_size, left=left, document_text=document_text)
+    raw_blocks = build_blocks(body_pages, body_size=body_size, left=lefts, document_text=document_text)
 
-    # Interleave footnotes after the body block that is open at the end of their page.
-    from philreader.ingest.cleanup import join_lines
+    # Interleave footnotes after the body block that is open at the end of their logical page.
+    lp_index = {(lp_sheet[k], lp_half[k]): k for k in range(len(logical))}
+    split_sheets = {i for i, g in enumerate(gutters) if g is not None}
+
+    def lp_of(line: Line) -> int:
+        return lp_index[(line.page, line.half)]
 
     blocks: list[dict[str, Any]] = []
     joins: list[dict[str, Any]] = []
-    pending_notes: dict[int, list[list[Line]]] = {i: n for i, n in enumerate(notes_by_page) if n}
+    pending_notes: dict[int, list[list[Line]]] = {k: n for k, n in enumerate(notes_by_page) if n}
 
     def emit(kind: str, text: str, lines: list[Line], block_joins, page_breaks) -> None:
         bid = new_id()
+        style = {"size": lines[0].size, "bold": lines[0].bold, "x0": round(lines[0].x0, 1)}
+        if lines[0].page in split_sheets:
+            style["half"] = lines[0].half
         blocks.append({"id": bid, "kind": kind, "text": text, "page_index": lines[0].page, "y": round(lines[0].y0, 2),
-                       "page_breaks": page_breaks,
-                       "style": {"size": lines[0].size, "bold": lines[0].bold, "x0": round(lines[0].x0, 1)}})
+                       "page_breaks": page_breaks, "style": style})
         for j in block_joins:
             joins.append({"block_id": bid, **j})
 
-    def flush_notes(up_to_page: int) -> None:
-        for page in sorted(p for p in list(pending_notes) if p <= up_to_page):
-            for note in pending_notes.pop(page):
+    def flush_notes(up_to: int) -> None:
+        for k in sorted(p for p in list(pending_notes) if p <= up_to):
+            for note in pending_notes.pop(k):
                 text, nj, nb = join_lines(note, document_text)
                 emit("note", text, note, nj, nb)
 
     for rb in raw_blocks:
-        flush_notes(rb.page_index - 1)
+        flush_notes(lp_of(rb.lines[0]) - 1)
         emit(rb.kind, rb.text, rb.lines, rb.joins, rb.page_breaks)
-        flush_notes(rb.lines[-1].page - 1)
-    flush_notes(len(doc))
+        flush_notes(lp_of(rb.lines[-1]) - 1)
+    flush_notes(len(logical))
 
     pages = []
     for p in doc:
@@ -160,5 +197,5 @@ def extract(data: bytes) -> Extraction:
         pages.append({"file_index": p.number, "width": p.rect.width, "height": p.rect.height, "label": label})
     meta_title = (doc.metadata or {}).get("title") or ""
     return Extraction(blocks=blocks, pages=pages, toc=_toc(doc), removed_elements=removed, hyphenation_joins=joins,
-                      title=meta_title.strip(),
+                      warnings=warnings, title=meta_title.strip(),
                       extractor_version=f"{EXTRACTOR_VERSION} / pymupdf {pymupdf.VersionBind}")

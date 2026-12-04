@@ -41,6 +41,8 @@ def from_roman(s: str) -> int | None:
 def _candidates(removed: list[dict[str, Any]]) -> dict[int, list[tuple[str, int]]]:
     by_page: dict[int, list[tuple[str, int]]] = {}
     for r in removed:
+        if r.get("reason") not in (None, "page_number", "running_header_footer"):
+            continue  # margin numbers (another edition's pagination) and OCR specks are not page numbers
         for tok in _TOKEN_RE.findall(r["text"]):
             if tok.isdigit():
                 by_page.setdefault(r["page_index"], []).append(("arabic", int(tok)))
