@@ -1,7 +1,8 @@
 # Evaluation settings (research R15). Changing judges, gates, or the rubric changes the measuring
 # instrument: follow the profile change procedure and re-check the judge gates on the unchanged seeded set.
 
-judges = ["sonnet", "haiku"]       # model families; each resolves to its newest model (R8a). Never the renderer's family.
+judges = ["opus", "haiku"]         # model families; each resolves to its newest model (R8a). Never the renderer's family
+                                   # (the renderer is sonnet, so sonnet cannot judge its own output).
 judge_effort = "medium"
 
 [gates]
@@ -22,7 +23,7 @@ directory = "repair"               # deliberately invalid first outputs, one per
 [seed]
 count = 50
 directory = "seeded"
-generator_family = "sonnet"        # proposes edits; the app applies and checks them deterministically
+generator_family = "opus"          # proposes edits; the app applies and checks them deterministically
 
 [results]
 directory = "results"

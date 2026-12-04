@@ -14,7 +14,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from tests.conftest import RECORDINGS, ROOT, make_long_data_dir
+from tests.conftest import RECORDINGS, ROOT, make_long_data_dir, resolved_setting
 
 UI_TOKEN = "ui-test-token-abcdefghijklmnopqrstuvwxyz"
 
@@ -41,9 +41,7 @@ class LiveServer:
         self.state = self.app.state.pr
         from philreader.db.repo import settings as settings_repo
 
-        settings_repo.set(self.state.db, "resolved_model", {
-            "family": "opus", "resolved": "claude-opus-5-5",
-            "resolved_at": "2026-12-01T00:00:00.000000Z", "previous": None})
+        settings_repo.set(self.state.db, "resolved_model", resolved_setting())
         self.server = uvicorn.Server(uvicorn.Config(self.app, host="127.0.0.1", port=self.port,
                                                     log_level="warning", lifespan="on"))
         self.thread = threading.Thread(target=self.server.run, daemon=True)

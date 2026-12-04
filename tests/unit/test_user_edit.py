@@ -65,8 +65,9 @@ def test_term_occurrences_dropped_when_string_gone(db, profile):
     from philreader.ingest.text_import import import_text
     from philreader.render.prompts import UnitContext
 
-    settings_repo.set(db, "resolved_model", {"family": "opus", "resolved": "claude-opus-5-5",
-                                             "resolved_at": "2026-12-01T00:00:00.000000Z", "previous": None})
+    from tests.conftest import resolved_setting
+
+    settings_repo.set(db, "resolved_model", resolved_setting())
     from philreader.config import Config
     from tests.conftest import ROOT
 

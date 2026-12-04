@@ -10,7 +10,7 @@ from philreader.render.client import FakeModelClient
 from philreader.render.prompts import UnitContext, build_chunk_request, build_sentence_request
 from tests.conftest import RECORDINGS
 
-MODEL = "claude-opus-5-5"
+from tests.conftest import TEST_MODEL as MODEL, resolved_setting  # noqa: E402
 
 
 @pytest.fixture
@@ -24,8 +24,7 @@ async def rendered(config, tmp_path):
     from tests.fixtures.scenarios import import_scenario, load
 
     db = Database.open(config.db_path)
-    settings_repo.set(db, "resolved_model", {"family": "opus", "resolved": MODEL,
-                                             "resolved_at": "2026-12-01T00:00:00.000000Z", "previous": None})
+    settings_repo.set(db, "resolved_model", resolved_setting())
     client = FakeModelClient(RECORDINGS)
     state = AppState(config=config, db=db, client=client, token="t", pricing=load_pricing(config.profiles_dir))
 

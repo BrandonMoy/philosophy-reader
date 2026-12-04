@@ -10,7 +10,6 @@
       2,
       8
     ],
-    "model": "claude-opus-5-5",
     "actions": [
       {
         "action": "background",
@@ -23,7 +22,7 @@
       "step": {
         "kind": "preread"
       },
-      "request_hash": "9fa6d9d28bc341da43340ec671a890f7aa819bf15addd93e35e922f1ea3ccd8e",
+      "request_hash": "94b9e6179108220f7002c2baaf68c0aa442ef28bb5ba2b1ce7bfbc6507b81137",
       "response": {
         "outline": [
           {
@@ -100,7 +99,7 @@
           "c1.1"
         ]
       },
-      "request_hash": "ce216b1fc4edeb66996d3b55b61d260fcc9240af767c336867f44dae300acff6",
+      "request_hash": "31558cb551c74c1dc0d27a01184d8e80bccb1d020d5b89c1e3beded6539916d0",
       "response": {
         "chunks": [
           {
@@ -127,7 +126,7 @@
         ]
       },
       "note": "Reordered and many-to-many: r1 covers s2.1 and s2.3; s2.2 is covered by r2 and r3.",
-      "request_hash": "22eb0bdca32168c16feaf2929cb8deea920274265e971fee386bd0a8b4889722",
+      "request_hash": "99c389ce20690cd59ff2d14377e85b0e796ae193e25d08308703f1a542c1275c",
       "response": {
         "chunks": [
           {
@@ -169,7 +168,7 @@
         ]
       },
       "note": "Invalid on purpose: s3.4 is not covered, so the validator triggers one repair.",
-      "request_hash": "263eaa4a13d737f742470b863109bdb4867b6285c6c3400b1cb5563e98246a56",
+      "request_hash": "25a4b6ec9ab598e6b7f9fa391532eaa2a4502f4353753b0646cc8779d6179f9f",
       "response": {
         "chunks": [
           {
@@ -210,7 +209,7 @@
         ],
         "attempt": 2
       },
-      "request_hash": "74b2fcadfe1dd6c7e597dbc510e0d49fd7123aad84adf379950bd4d75a706a87",
+      "request_hash": "6feee7c9e5d55c9789b29bad07b3ccae2bae8c0bac9ab0cb03b7a226f10d27d5",
       "response": {
         "chunks": [
           {
@@ -257,7 +256,7 @@
           "c4.1"
         ]
       },
-      "request_hash": "4036187a71074aa9f3f2e30e0eae92353d163bd9d2f3364b66095bfd10588593",
+      "request_hash": "86da058f7796bb08bf5f54a6bb9907387a50817f8aacbda0662c4e5dc1ea0992",
       "response": {
         "chunks": [
           {
@@ -304,7 +303,7 @@
           "c4.2"
         ]
       },
-      "request_hash": "8a34e02f7c872ed3bd2f9ff7363eabd4621cda37910230f8aca5ff468fbfab3f",
+      "request_hash": "dfed4b605d116997fc012f9f40b8b42dc7ace3c7d746380cbb5a015ce0e34d88",
       "response": {
         "chunks": [
           {
@@ -351,7 +350,7 @@
           "c4.1"
         ]
       },
-      "request_hash": "f9c168b470501a919e552a0a971949ddcc785f81083e14a9c09eb04998997c89",
+      "request_hash": "f582f7306eb558d0d51830bd797ae406cf69f60b19f4208f1ba47024936931e4",
       "response": {
         "text": "David Hume (1711–1776) argued that we never perceive a necessary connection between a cause and its effect. We only see one kind of event regularly followed by another, and our idea of causal necessity comes from the habit of expecting the second after the first. Kant takes this as the strongest challenge to the claim that 'every change has a cause' is known independently of experience."
       }

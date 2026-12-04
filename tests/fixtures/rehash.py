@@ -64,7 +64,7 @@ class Env:
     unmatched: list[str] = field(default_factory=list)
 
 
-def make_env(tmp: Path, steps: list[dict[str, Any]], model: str = "claude-opus-5-5") -> Env:
+def make_env(tmp: Path, steps: list[dict[str, Any]], model: str | None = None) -> Env:
     from philreader.config import Config
     from philreader.db.connection import Database
     from philreader.db.repo import settings as settings_repo
@@ -76,8 +76,12 @@ def make_env(tmp: Path, steps: list[dict[str, Any]], model: str = "claude-opus-5
     config = Config(data_dir=tmp, profiles_dir=REPO_ROOT / "profiles")
     config.ensure_dirs()
     db = Database.open(config.db_path)
-    settings_repo.set(db, "resolved_model", {"family": "opus", "resolved": model,
-                                             "resolved_at": "2026-12-01T00:00:00.000000Z", "previous": None})
+    from tests.conftest import resolved_setting
+
+    setting = resolved_setting()
+    if model:
+        setting["resolved"] = model
+    settings_repo.set(db, "resolved_model", setting)
     client = FakeModelClient()
     env = Env(state=None, client=client, steps=steps)
 
@@ -104,7 +108,7 @@ async def replay(path: Path) -> tuple[dict[str, Any], list[str]]:
         return data, [f"{path.name}: no scenario runner registered for type {sc['type']!r}"]
     problems: list[str] = []
     with tempfile.TemporaryDirectory() as tmp:
-        env = make_env(Path(tmp), data["recordings"], sc.get("model", "claude-opus-5-5"))
+        env = make_env(Path(tmp), data["recordings"], sc.get("model"))
         try:
             await runner(env, sc)
         finally:

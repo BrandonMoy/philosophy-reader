@@ -13,7 +13,7 @@ def test_loads_philosophy_profile():
     assert p.id == "philosophy"
     assert p.version == "1.0.0"
     assert "educated generalist" in p.reader_baseline
-    assert p.model.family == "opus"
+    assert p.model.family in ("opus", "sonnet", "haiku")
     assert p.model.pin == ""
     assert p.model.fallbacks == "default"
     assert p.model.preread_effort == "low"

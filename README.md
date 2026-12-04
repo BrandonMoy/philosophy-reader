@@ -40,8 +40,8 @@ Other commands (see [contracts/cli.md](specs/001-side-by-side-reader/contracts/c
 | `uv run philreader paths` | Show where data is stored |
 | `uv run philreader clear-key` | Remove the stored key |
 | `uv run pytest` | Full offline test suite (unit, integration, Playwright UI); network is blocked |
-| `uv run philreader eval [--limit N] [--timing] [--yes]` | **Live, metered** evaluation run (see below) |
-| `uv run philreader eval seed` | **Live, metered**: create the seeded-flaw set that checks the judges |
+| `uv run philreader eval [--limit N] [--timing] [--yes]` | **Live, metered** evaluation run, about $14–26 the first time (see below) |
+| `uv run philreader eval seed` | **Live, metered**, once: create the seeded-flaw set that checks the judges (about $4–8) |
 | `uv run philreader record <scenario>` | **Live, metered**: replace a test scenario's synthetic responses with real ones |
 
 ## Data locations
@@ -76,6 +76,10 @@ browser or written to logs. The only outbound connection is HTTPS to `api.anthro
 
 ## Profiles, prompts, and the change procedure
 
+**Cost.** The profile renders with Sonnet (`family = "sonnet"` in `profile.toml`). A 20-page chapter costs
+about $0.80–1.45 (Opus would be about twice that). The app shows an estimate before every multi-paragraph
+render, and re-rendering unchanged text is free.
+
 Everything specific to philosophy lives in [profiles/philosophy/](profiles/philosophy/): `profile.toml` (model
 family, effort, chunking, presets, reader baseline), the prompt files in `prompts/`, and the segmenter's
 abbreviation list and evaluation cue lists. The code never branches on genre.
@@ -91,7 +95,7 @@ Prompts are code (Principle X). To change a prompt or the profile:
 The evaluation set ([eval/](eval/)) has 117 public-domain passages (Kant, Hegel, Nietzsche, Schopenhauer,
 Spinoza; sources in [eval/passages/SOURCES.md](eval/passages/SOURCES.md)), a versioned judge rubric, repair
 fixtures (one per validator rule), and the seeded-flaw set. Judges are two model families other than the
-renderer's. No manual grading is required.
+renderer's (Opus and Haiku while the renderer is Sonnet). No manual grading is required.
 
 The app resolves the profile's model family to its newest model at startup and every 24 hours. When that model
 changes, Settings shows a notice; run the evaluation again. Set `pin` in `profile.toml` to freeze a model.

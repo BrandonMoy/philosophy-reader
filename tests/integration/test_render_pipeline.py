@@ -1,5 +1,6 @@
 """Paste -> estimate -> render (FakeModelClient) -> read (US1, FR-007, FR-014, FR-034, SC-008)."""
 
+from tests.conftest import TEST_MODEL
 from tests.integration.helpers import (estimate, import_scenario, paid_calls, read_stream, render_and_wait,
                                        wait_rows)
 
@@ -79,7 +80,7 @@ def test_estimate_required_for_multi_chunk(app_client):
     assert est["chunks_total"] == 5 and est["chunks_cached"] == 0
     assert est["includes_preread"] is True
     assert 0 < est["est_usd_low"] < est["est_usd_high"]
-    assert est["model"] == "claude-opus-5-5"
+    assert est["model"] == TEST_MODEL
     app_client.app.state.pr.services["estimates"].expire(est["estimate_id"])
     r = app_client.post(f"/api/units/{unit_id}/render", json={"estimate_id": est["estimate_id"]})
     assert r.status_code == 409 and r.json()["error"]["code"] == "estimate_expired"

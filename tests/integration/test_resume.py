@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from philreader.db.repo import settings as settings_repo
 from philreader.render.client import FakeModelClient
 from philreader.server.app import create_app
-from tests.conftest import RECORDINGS, TEST_PORT, TEST_TOKEN
+from tests.conftest import RECORDINGS, TEST_PORT, TEST_TOKEN, resolved_setting
 from tests.integration.helpers import estimate, import_scenario, wait_rows
 
 BASE = f"http://127.0.0.1:{TEST_PORT}"
@@ -15,9 +15,7 @@ BASE = f"http://127.0.0.1:{TEST_PORT}"
 
 def make_client(config, fake):
     app = create_app(config, model_client=fake, session_token=TEST_TOKEN, resolve_models=False)
-    settings_repo.set(app.state.pr.db, "resolved_model", {
-        "family": "opus", "resolved": "claude-opus-5-5",
-        "resolved_at": "2026-12-01T00:00:00.000000Z", "previous": None})
+    settings_repo.set(app.state.pr.db, "resolved_model", resolved_setting())
     client = TestClient(app, base_url=BASE)
     client.headers.update({"X-PR-Token": TEST_TOKEN, "Origin": BASE})
     return client

@@ -50,15 +50,15 @@ def run(args) -> int:
         print(f"No scenario file {path}", file=sys.stderr)
         return 1
     data = json.loads(path.read_text(encoding="utf-8"))
-    print(f"Recording {path.name}: {len(data['recordings'])} model calls (live, metered; Opus-family rendering of a "
-          f"short excerpt usually costs well under $1).")
+    print(f"Recording {path.name}: {len(data['recordings'])} model calls (live, metered; rendering a short "
+          f"excerpt usually costs well under $1).")
     if not args.yes and input("Proceed? [y/N] ").strip().lower() not in ("y", "yes"):
         return 3
     client = RecordingClient(AnthropicClient())
 
     async def go():
         with tempfile.TemporaryDirectory() as tmp:
-            env = rehash.make_env(Path(tmp), [], data["scenario"].get("model", "claude-opus-5-5"))
+            env = rehash.make_env(Path(tmp), [], data["scenario"].get("model"))
             env.client.responders.clear()
             env.state.client = client
             await env.state.resolver().resolve()

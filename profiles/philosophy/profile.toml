@@ -6,7 +6,7 @@ name = "Continental philosophy (English translation)"
 description = "An educated generalist who has heard of Descartes and existentialism but knows no Kant, Hegel, or phenomenology."
 
 [model]
-family = "opus"                   # resolved at startup to the newest model in this family (research R8a)
+family = "sonnet"                   # resolved at startup to the newest model in this family (research R8a)
 pin = ""                          # optional exact model id; when set, it overrides `family`
 fallbacks = "default"             # server-side refusal fallback (research R8)
 preread_effort = "low"

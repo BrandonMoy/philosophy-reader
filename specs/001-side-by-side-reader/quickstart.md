@@ -84,7 +84,8 @@ uv run philreader eval seed               # once: creates the seeded-flaw set in
 uv run philreader eval --profile philosophy
 ```
 
-Expected: a cost estimate and confirmation (roughly $8–15 for a full run), then
+Expected: a cost estimate and confirmation (roughly $14–26 for a first full run with the Sonnet renderer;
+`eval seed` adds about $4–8 once; cached items are free later), then
 `eval/results/<date>-philosophy-<version>.json` and `.md` containing:
 - **judge gates**: each judge catches ≥ 90% of seeded flaws overall and ≥ 80% of each flaw type. If not, the
   run is marked judge-invalid and its score is not trusted;

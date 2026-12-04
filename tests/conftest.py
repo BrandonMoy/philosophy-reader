@@ -23,6 +23,23 @@ TEST_TOKEN = "test-session-token-0123456789abcdef"
 TEST_PORT = 8765
 
 
+def _profile_family() -> str:
+    import tomllib
+
+    data = tomllib.loads((ROOT / "profiles" / "philosophy" / "profile.toml").read_text(encoding="utf-8"))
+    return data["model"]["family"]
+
+
+# Tests render with the profile's model family (offline: the newest model of that family is "<family>-5-5").
+PROFILE_FAMILY = _profile_family()
+TEST_MODEL = f"claude-{PROFILE_FAMILY}-5-5"
+
+
+def resolved_setting() -> dict:
+    return {"family": PROFILE_FAMILY, "resolved": TEST_MODEL, "resolved_at": "2026-12-01T00:00:00.000000Z",
+            "previous": None}
+
+
 def _is_loopback(address) -> bool:
     if isinstance(address, tuple):
         host = address[0]
@@ -119,9 +136,7 @@ def app(config, fake_client):
 
     application = create_app(config, model_client=fake_client, session_token=TEST_TOKEN,
                              resolve_models=False)
-    settings_repo.set(application.state.pr.db, "resolved_model", {
-        "family": "opus", "resolved": "claude-opus-5-5",
-        "resolved_at": "2026-12-01T00:00:00.000000Z", "previous": None})
+    settings_repo.set(application.state.pr.db, "resolved_model", resolved_setting())
     return application
 
 

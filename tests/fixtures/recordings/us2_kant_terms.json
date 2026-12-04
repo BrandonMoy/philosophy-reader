@@ -8,7 +8,6 @@
       3,
       4
     ],
-    "model": "claude-opus-5-5",
     "actions": [
       {
         "action": "edit_glossary",
@@ -27,7 +26,7 @@
       "step": {
         "kind": "preread"
       },
-      "request_hash": "9cf147b1100273a431308be20f8d890e6760d81aff750242796bab58d05fa4f6",
+      "request_hash": "57fdc8c5221a19c13b87f1808caa5b36065ba22bc0017829ad38c6128bd5e72c",
       "response": {
         "outline": [
           {
@@ -86,7 +85,7 @@
           "c1.1"
         ]
       },
-      "request_hash": "11fed020992999773edaad55094fa849df5fca96e91f427271da2ed683998e02",
+      "request_hash": "50d90960643a03589949e4209b07b73448038ea691ec22c0576d941e6db2fe6d",
       "response": {
         "chunks": [
           {
@@ -169,7 +168,7 @@
           "c2.1"
         ]
       },
-      "request_hash": "602310d12dc1de8d7b6aeae89e8928ad294061234d79d85353994a54ada5279b",
+      "request_hash": "3e5b72314c99036aa8a45e3ab10c8ad4bc15a5cd44864f03e87ffc63298efce5",
       "response": {
         "chunks": [
           {
@@ -268,7 +267,7 @@
         "variant": 1
       },
       "note": "Regeneration after the reader edited 'à priori' to render as 'a priori'.",
-      "request_hash": "451963c5f06d94eccc179a0c986211fbc0e194749a47b3a391e9122d8b27a4a2",
+      "request_hash": "f5de1d3b82fd99fa3f09ad7362679cee173d134673d17f32a67304951559bff0",
       "response": {
         "chunks": [
           {

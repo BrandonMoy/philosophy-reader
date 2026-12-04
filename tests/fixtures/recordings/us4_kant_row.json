@@ -7,7 +7,6 @@
     "paragraphs": [
       9
     ],
-    "model": "claude-opus-5-5",
     "actions": [
       {
         "action": "regenerate",
@@ -40,7 +39,7 @@
       "step": {
         "kind": "preread"
       },
-      "request_hash": "a1d6315a2de99eb6342a362be2b595a970d613b1c6b2d5be99ee45f05b118b49",
+      "request_hash": "2d896eba7cfb289db1a9e51ed7a476f245ef78630671dc235c0403c59d7cd857",
       "response": {
         "outline": [
           {
@@ -68,7 +67,7 @@
           "c1.1"
         ]
       },
-      "request_hash": "d3bb83ed8fa7f84b4998d249b896d8459d7ed282f71bd86ae2113c9b691199cd",
+      "request_hash": "693b39e1d1704fb6af0de62a82f5ae6ca9e848546da92594c5b5941c5a5a8da4",
       "response": {
         "chunks": [
           {
@@ -116,7 +115,7 @@
         ],
         "preset": "simpler"
       },
-      "request_hash": "93c30d7b967f617a7bad1ac2ae0defe44aadd16cbfd515f19f2c96ea03666bdd",
+      "request_hash": "e087329ee68ff99751a1009428aecacc5c12cff6615351e040ba16a583131d6c",
       "response": {
         "chunks": [
           {
@@ -178,7 +177,7 @@
         ],
         "hint": "Use shorter sentences."
       },
-      "request_hash": "2af38fdc0dfd19277f5da944b084ff870242c3fe12e750905a30b5c0f0201c0d",
+      "request_hash": "71f221cb6280005abb1a82f3be3d2f4eaaab614700a2c99ea0da73c70906ad05",
       "response": {
         "chunks": [
           {
@@ -233,7 +232,7 @@
         ],
         "variant": 1
       },
-      "request_hash": "14f6dd45f428c251078683c908fe17bc309a3dc120b74b6c4ca52b2fc9fc40a2",
+      "request_hash": "c032984a412699b84e61c98d949bb66a9609870d33dd8360bec41d078f24efb0",
       "response": {
         "chunks": [
           {
@@ -281,7 +280,7 @@
         ],
         "sentence": "r2"
       },
-      "request_hash": "5bc2bcb1f755e8095e975e31bb1f579501c861b7f55f33d69714cbafac665efc",
+      "request_hash": "566bd2b7f2879f0d6519404033f9f99530172364eb31974ae4a8f2306277ab2d",
       "response": {
         "chunks": [
           {
@@ -309,7 +308,7 @@
         "preset": "more_literal"
       },
       "note": "The model declines (refusal stop reason).",
-      "request_hash": "f9653fc681c680ed1eb03af55f168ddb0989e7a40ab578a8d43fbd4a7fe39e11",
+      "request_hash": "0330aaa1319ce726c735aa2a24da14b31d48d3d4198a22c91507b2721068cb83",
       "error": {
         "kind": "refusal"
       },

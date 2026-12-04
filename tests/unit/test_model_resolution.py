@@ -5,6 +5,9 @@ import pytest
 from philreader.db.repo import settings as settings_repo
 from philreader.render.client import ModelError
 from philreader.render.models import ModelResolver, pick_newest
+from philreader.render.profiles import ModelSettings
+
+OPUS = ModelSettings(family="opus")
 
 MODELS = [
     {"id": "claude-opus-5", "created_at": "2026-02-01T00:00:00Z"},
@@ -34,9 +37,9 @@ class StubLister:
 
 
 async def test_resolve_stores_time_and_previous(db, profile):
-    r = ModelResolver(db, StubLister(MODELS[:1]), profile.model)
+    r = ModelResolver(db, StubLister(MODELS[:1]), OPUS)
     assert await r.resolve() == "claude-opus-5"
-    r2 = ModelResolver(db, StubLister(MODELS), profile.model)
+    r2 = ModelResolver(db, StubLister(MODELS), OPUS)
     assert await r2.resolve() == "claude-opus-5-5"
     info = settings_repo.get(db, "resolved_model")
     assert info["resolved"] == "claude-opus-5-5"
@@ -50,27 +53,27 @@ async def test_pin_bypasses_resolution(db, profile):
     from dataclasses import replace
 
     lister = StubLister(MODELS)
-    r = ModelResolver(db, lister, replace(profile.model, pin="claude-opus-4-8"))
+    r = ModelResolver(db, lister, replace(OPUS, pin="claude-opus-4-8"))
     assert await r.resolve() == "claude-opus-4-8"
     assert lister.calls == 0
     assert r.info()["pinned"] is True
 
 
 async def test_lookup_failure_keeps_last_resolved(db, profile):
-    await ModelResolver(db, StubLister(MODELS), profile.model).resolve()
-    r = ModelResolver(db, StubLister(fail=True), profile.model)
+    await ModelResolver(db, StubLister(MODELS), OPUS).resolve()
+    r = ModelResolver(db, StubLister(fail=True), OPUS)
     assert await r.resolve() == "claude-opus-5-5"
 
 
 async def test_no_network_first_run_returns_none(db, profile):
-    r = ModelResolver(db, StubLister(fail=True), profile.model)
+    r = ModelResolver(db, StubLister(fail=True), OPUS)
     assert await r.resolve() is None
     assert r.current() is None
 
 
 async def test_resolve_due_every_24h(db, profile):
     lister = StubLister(MODELS)
-    r = ModelResolver(db, lister, profile.model)
+    r = ModelResolver(db, lister, OPUS)
     await r.resolve()
     assert not r.due()
     info = settings_repo.get(db, "resolved_model")
@@ -80,8 +83,8 @@ async def test_resolve_due_every_24h(db, profile):
 
 
 async def test_invalid_request_retries_once_on_previous_and_marks_incompatible(db, profile):
-    await ModelResolver(db, StubLister(MODELS[:1]), profile.model).resolve()
-    r = ModelResolver(db, StubLister(MODELS), profile.model)
+    await ModelResolver(db, StubLister(MODELS[:1]), OPUS).resolve()
+    r = ModelResolver(db, StubLister(MODELS), OPUS)
     await r.resolve()
     seen = []
 
@@ -100,7 +103,7 @@ async def test_invalid_request_retries_once_on_previous_and_marks_incompatible(d
 
 
 async def test_other_errors_are_not_retried(db, profile):
-    r = ModelResolver(db, StubLister(MODELS), profile.model)
+    r = ModelResolver(db, StubLister(MODELS), OPUS)
     await r.resolve()
 
     async def call(model):

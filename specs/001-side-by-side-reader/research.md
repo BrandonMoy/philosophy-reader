@@ -168,8 +168,11 @@ resolve every "NEEDS CLARIFICATION" item in the plan's Technical Context.
     most capable general model is the safer starting point. Sonnet costs about half as much, and Haiku
     far less. Whether either holds the SC-003 bar (≥ 95% clean) is a question for the evaluation set,
     and the owner then decides. Changing `family` in the profile is the only edit needed.
-    Rough Opus cost for a 20-page chapter (~15k tokens, ~40 chunks, chapter prefix cached): about
-    $1–2. A 20-chapter book costs roughly $25–35. Sonnet costs about half that. These are estimates to be checked against the call log.
+    **Owner decision (2026-12-03): the profile now uses `family = "sonnet"`**, to be confirmed by the
+    first evaluation run. Estimated cost of a 20-page chapter (~15k tokens, ~40 chunks, chapter prefix
+    cached), from the app's own estimator (±30%): Sonnet 5.5 about $0.80–1.45 (a 20-chapter book about
+    $16–29); Opus 5.5 about $1.55–2.90 (a book about $31–58). These are estimates to be checked against
+    the call log.
   - **Thinking/effort**: adaptive thinking (Opus 5.5 can't disable it). Profile defaults are
     `effort: "medium"` for rendering and `effort: "low"` for the pre-read, so the first row appears
     quickly (SC-010). They are tuned through the evaluation set, not guessed.
@@ -362,9 +365,10 @@ a set of deliberately flawed renderings checks the judges themselves.
 ### R15.2 Two judges, neither of them the rendering model
 
 - Each rendering is graded by **two judges from different model families than the renderer**.
-  This avoids a model grading its own output, which tends to be lenient. Defaults in
-  `eval/config.toml`: `judges = ["sonnet", "haiku"]`, each resolved to the newest model of its family
-  as in R8a. The runner refuses to start if a judge family matches the rendering family.
+  This avoids a model grading its own output, which tends to be lenient. `eval/config.toml` names the
+  judge families, each resolved to the newest model of its family as in R8a. With the Sonnet renderer
+  they are `judges = ["opus", "haiku"]` (with an Opus renderer they would be Sonnet and Haiku). The
+  runner refuses to start if a judge family matches the rendering family.
 - **Rubric** (`eval/rubric.md`, versioned): pass/fail on each of *added claim, omitted claim,
   strengthened or weakened claim, dropped hedge or negation, added example/analogy/evaluation,
   glossary term replaced by an everyday word*. A fail must quote the source and rendering spans. Judges
@@ -411,8 +415,11 @@ a set of deliberately flawed renderings checks the judges themselves.
   versions, the resolved renderer and judge models, the rubric version, scores, gates, flagged passages, and cost.
 - **Pass criteria** for a prompt, profile, or model change (Principle X): judge gates pass **and** clean
   share ≥ 95% (SC-003). The Markdown report compares against the previous results file.
-- **Rough cost per full run**: about $8–15 (renderer on ~120 passages with cached chapter prefixes,
-  plus two judges on ~170 items; Haiku-family judging is cheap). `--limit` runs a quick subset. The command shows
+- **Rough cost per full run** (the runner's own estimate, ±30%): about $14–26 with the Sonnet renderer
+  and Opus + Haiku judges (rendering ~$9, judging ~$11 for 117 passages plus 73 repair, sentence, and
+  seeded items). With an Opus renderer and Sonnet + Haiku judges it would be about $16–30. One-time
+  seeding (`eval seed`, 50 flaws) adds about $4–8 with the Sonnet renderer and an Opus edit generator.
+  Cached items are free on later runs. `--limit` runs a quick subset. The command shows
   an estimate and asks for confirmation (Principle VII).
 
 ### R15.5 Reader comprehension (SC-007): optional self-check

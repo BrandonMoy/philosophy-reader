@@ -7,7 +7,7 @@ import shutil
 from philreader.evaluation import judges as J
 from philreader.evaluation.runner import EvalContext, make_state, run_eval
 from philreader.render.client import FakeModelClient
-from tests.conftest import ROOT
+from tests.conftest import PROFILE_FAMILY, ROOT, TEST_MODEL
 
 EVAL = ROOT / "eval"
 
@@ -86,7 +86,7 @@ def test_runner_end_to_end_offline(tmp_path, data_dir):
     version, body = J.load_rubric(eval_dir / "rubric.md")
     logs = []
     ctx = EvalContext(state=state, config=J and __import__("tomllib").loads((eval_dir / "config.toml").read_text()),
-                      eval_dir=eval_dir, judges=["sonnet", "haiku"], rubric_version=version, rubric_body=body,
+                      eval_dir=eval_dir, judges=list(__import__("tomllib").loads((eval_dir / "config.toml").read_text())["judges"]), rubric_version=version, rubric_body=body,
                       log=logs.append)
     import asyncio
 
@@ -101,15 +101,15 @@ def test_runner_end_to_end_offline(tmp_path, data_dir):
     assert summary["shares"] == {"initial": 1.0, "sentence": 1.0, "repaired": 1.0}
     assert summary["counts"] == {"initial": 3, "sentence": 3, "repaired": 1}
     assert summary["gates"]["passed"] is True
-    assert summary["catch_rates"]["sonnet"]["overall"] == 1.0
-    assert summary["models"]["renderer"] == "claude-opus-5-5"
-    assert set(summary["models"]["judges"]) == {"sonnet", "haiku"}
+    assert summary["catch_rates"][ctx.judges[0]]["overall"] == 1.0
+    assert summary["models"]["renderer"] == TEST_MODEL
+    assert PROFILE_FAMILY not in summary["models"]["judges"] and len(summary["models"]["judges"]) == 2
     assert results[0].name.endswith("-philosophy-1.0.0.json")
     md = results[0].with_name(results[0].name[:-5] + ".md").read_text(encoding="utf-8")
     assert "Judge gates" in md and "PASSED" in md
     # Judges never see each other's verdicts and are never the renderer's family.
     judge_reqs = [r for r in client.requests if r.purpose == "eval_judge"]
-    assert {r.model_resolved for r in judge_reqs} == {"claude-sonnet-5-5", "claude-haiku-5-5"}
+    assert {r.model_resolved for r in judge_reqs} == {f"claude-{j}-5-5" for j in summary["models"]["judges"]}
     assert all('"criteria"' not in r.messages[0]["content"][0]["text"] for r in judge_reqs)
     # A second run is served from the cache: no new requests.
     n = len(client.requests)
@@ -126,7 +126,7 @@ def test_refuses_judge_equal_to_renderer(tmp_path, data_dir):
     import pytest
 
     state = make_state(FakeModelClient(), "philosophy", data_dir=data_dir)
-    ctx = EvalContext(state=state, config={}, eval_dir=EVAL, judges=["opus", "haiku"])
+    ctx = EvalContext(state=state, config={}, eval_dir=EVAL, judges=[PROFILE_FAMILY, "haiku" if PROFILE_FAMILY != "haiku" else "opus"])
     with pytest.raises(ValueError):
         asyncio.run(run_eval(ctx, limit=1, timing=False, yes=True))
     state.db.close()
