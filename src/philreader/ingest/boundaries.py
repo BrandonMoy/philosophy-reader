@@ -40,9 +40,9 @@ def create_units(db: Database, profile: Profile, *, document_id: str, boundary_s
 
     cfg = ChunkingConfig.from_profile(profile.chunking)
     unit_ids: list[str] = []
+    # Blocks before the first boundary (title page, contents) belong to no unit; they stay in the
+    # extraction record, and the reader can add a boundary to include them.
     ranges = list(zip(starts, starts[1:] + [len(xblocks)]))
-    # Leading blocks before the first boundary belong to the first unit.
-    ranges[0] = (0, ranges[0][1])
     with db.tx():
         for seq, ((lo, hi), b) in enumerate(zip(ranges, boundaries)):
             body = [x for x in xblocks[lo:hi] if x["kind"] != "note"]

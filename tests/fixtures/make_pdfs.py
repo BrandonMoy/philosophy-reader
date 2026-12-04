@@ -10,6 +10,7 @@ Produces (all deterministic):
 - ``Phänomenologie des Geistes.pdf``: no bookmarks and no page labels; "Chapter n" / "§ n"
   headings in larger bold type, running headers and footers with printed page numbers that start
   at 37, footnotes below a rule in smaller type.
+- ``plain no numbers.pdf``: no bookmarks, labels, or printed page numbers (file-index fallback).
 - ``scan without text.pdf``: pages that hold only an image (no text layer).
 """
 
@@ -176,6 +177,18 @@ def without_bookmarks(out: Path) -> Path:
     return path
 
 
+def plain(out: Path) -> Path:
+    """No bookmarks, no page labels, and no printed page numbers (page-number fallback)."""
+    doc = pymupdf.open()
+    w = Writer(doc, "BEYOND GOOD AND EVIL", footer_start=None)
+    for p in paragraphs("nietzsche_bge_chapter1.txt")[1:4]:
+        w.paragraph(p)
+    w.finish_page()
+    path = out / "plain no numbers.pdf"
+    doc.save(path)
+    return path
+
+
 def scan(out: Path) -> Path:
     doc = pymupdf.open()
     pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 60, 80), False)
@@ -190,7 +203,8 @@ def scan(out: Path) -> Path:
 
 def make_all(out: Path) -> dict[str, Path]:
     out.mkdir(parents=True, exist_ok=True)
-    return {"bookmarks": with_bookmarks(out), "headings": without_bookmarks(out), "scan": scan(out)}
+    return {"bookmarks": with_bookmarks(out), "headings": without_bookmarks(out), "plain": plain(out),
+            "scan": scan(out)}
 
 
 if __name__ == "__main__":

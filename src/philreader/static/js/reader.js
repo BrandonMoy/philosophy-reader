@@ -339,6 +339,7 @@ export async function renderReader(unitId) {
     import("./row-menu.js").catch(() => null),
     import("./focus.js").catch(() => null),
     import("./views.js").catch(() => null),
+    import("./pages.js").catch(() => null),
   ]);
   const data = await api.get(`/api/units/${unitId}`);
   reader.unit = data.unit;

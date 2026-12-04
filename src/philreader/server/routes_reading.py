@@ -33,8 +33,12 @@ def row_payload(state: AppState, uc: UnitContext, chunk: dict[str, Any], preread
         for t in shown["terms"]:
             t["s_start"] -= start
             t["s_end"] -= start
+    block_locs = locators.get(block["id"], [])
+    at_start = [loc for loc in block_locs if loc["offset"] <= start]
+    page = at_start[-1] if at_start else None
     return {
         "chunk_id": chunk["id"],
+        "page": None if page is None else {"file_index": page["file_index"], "display": page["display"]},
         "block_id": block["id"],
         "block_kind": block["kind"],
         "block_label": label,
@@ -48,8 +52,8 @@ def row_payload(state: AppState, uc: UnitContext, chunk: dict[str, Any], preread
             "text": block["text"][start:end],
             "sentences": [{"id": s["id"], "label": s["label"], "start": s["start"] - start, "end": s["end"] - start}
                           for s in uc.chunk_sentences(chunk["id"])],
-            "locators": [{**loc, "offset": loc["offset"] - start} for loc in locators.get(block["id"], [])
-                         if start <= loc["offset"] < end or (loc["offset"] == 0 and chunk["seq"] == 0)],
+            "locators": [{**loc, "offset": loc["offset"] - start} for loc in block_locs
+                         if start <= loc["offset"] < end],
         },
         "status": chunk["status"],
         "failure_reason": chunk["failure_reason"],
