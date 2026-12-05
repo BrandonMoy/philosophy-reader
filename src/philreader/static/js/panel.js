@@ -13,7 +13,7 @@ let gState = { row: -1, index: -1 };
 export function openPanel(kind, id, build) {
   const p = panel();
   clear(p);
-  p.append(el("button", { type: "button", class: "panel-close", "aria-label": "Close panel (Esc)", onclick: closePanel }, "× Close"));
+  p.append(el("button", { type: "button", class: "panel-close", "aria-label": "Close panel (Esc)", title: "Close (Esc)", onclick: closePanel }, "×"));
   build(p);
   p.hidden = false;
   showing = { kind, id };

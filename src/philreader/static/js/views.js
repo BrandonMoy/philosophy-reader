@@ -10,7 +10,7 @@ import { el, toast } from "./dom.js";
 import { register } from "./keyboard.js";
 import { app, saveSettings } from "./main.js";
 import { openPanel } from "./panel.js";
-import { buildMarginCell, currentRow, extensions, reader, redrawRow, toggleOverlay } from "./reader.js";
+import { buildMarginCell, currentRow, extensions, reader, redrawRow, toggleOverlay, toolbarToggle, updateToolbar } from "./reader.js";
 import { sentenceCursor } from "./row-menu.js";
 
 const sentenceView = () => app.settings && app.settings.view_mode === "sentence";
@@ -73,6 +73,7 @@ function buildSentenceRows(row, idx, wrapper) {
 async function toggleView() {
   await saveSettings({ view_mode: sentenceView() ? "paragraph" : "sentence" });
   for (let i = 0; i < reader.rows.length; i++) redrawRow(i);
+  updateToolbar();
 }
 
 // ---------- J/K sentence stepping (keyboard equivalent of hover) ----------
@@ -96,6 +97,9 @@ function stepSentence(delta) {
 
 extensions.push({
   buildRow: buildSentenceRows,
+  decorateToolbar(bar) {
+    bar.append(toolbarToggle("Sentence view", "v", sentenceView(), toggleView));
+  },
   decorateMarginCell(row, idx, cell) {
     if (!row.background || !row.background.available) return;
     const b = el("button", { type: "button", class: "bg-marker", title: `Background: ${row.background.topic} (b)`,

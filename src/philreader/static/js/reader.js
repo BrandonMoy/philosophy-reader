@@ -3,8 +3,8 @@
 
 import { api, streamEvents } from "./api.js";
 import { highlightElement, indexRow, installHover } from "./alignment-hover.js";
-import { clear, el, formatUsd, status, toast } from "./dom.js";
-import { closeTopDialog, register, unregisterScope } from "./keyboard.js";
+import { clear, el, formatUsd, progressBar, status, toast } from "./dom.js";
+import { closeTopDialog, register, toggleHelp, unregisterScope } from "./keyboard.js";
 import { app, saveSettings } from "./main.js";
 
 const SCOPE = "reader";
@@ -234,7 +234,8 @@ function showEstimateDialog(est, onConfirm) {
     : `${formatUsd(est.est_usd_low)} – ${formatUsd(est.est_usd_high)}`;
   const dlg = el("div", { class: "dialog", role: "dialog", "aria-label": "Confirm rendering cost", id: "estimate-dialog" },
     el("h2", null, "Render this chapter?"),
-    el("p", null, `Estimated cost: ${range}`),
+    el("div", { class: "panel-label" }, "Estimated cost"),
+    el("p", { class: "estimate" }, range),
     el("p", { class: "muted" },
       `${est.chunks_total} rows, ${est.chunks_cached} already rendered (free)`,
       est.includes_preread ? "; includes the chapter pre-read" : "",
@@ -276,14 +277,25 @@ function updateToolbar() {
   const streaming = !!reader.stream;
   if (ready < total) {
     const interrupted = !streaming && busy;
-    const label = ready === 0 && !interrupted ? "Render chapter" : interrupted ? "Resume rendering" : "Render remaining rows";
+    const label = streaming ? "Rendering…" : ready === 0 && !interrupted ? "Render chapter" : interrupted ? "Resume rendering" : "Render remaining rows";
     const btn = el("button", { class: "primary", type: "button", id: "render-button", onclick: () => startRender(interrupted) }, label);
     if (streaming) btn.disabled = true;
     bar.append(btn);
   }
-  bar.append(el("span", { class: "muted" }, ` ${ready}/${total} rows rendered`));
+  bar.append(el("span", { class: "progress-wrap" }, progressBar(ready, total, "Rows rendered"),
+    el("span", null, `${ready}/${total} rows rendered`)));
+  bar.append(el("span", { class: "spacer" }));
   for (const ext of extensions) if (ext.decorateToolbar) ext.decorateToolbar(bar);
+  bar.append(el("span", { class: "sep", "aria-hidden": "true" }),
+    el("button", { type: "button", class: "toggle", title: "Keyboard shortcuts", onclick: toggleHelp }, "Shortcuts", el("kbd", null, "?")));
 }
+
+// A toolbar toggle button (aria-pressed) with its keyboard shortcut shown.
+export function toolbarToggle(label, key, pressed, onClick) {
+  return el("button", { type: "button", class: "toggle", "aria-pressed": pressed ? "true" : "false",
+    title: `${label} (${key})`, onclick: async () => { await onClick(); updateToolbar(); } }, label, el("kbd", null, key));
+}
+export { updateToolbar };
 
 // ---------- navigation ----------
 
@@ -358,12 +370,13 @@ export async function renderReader(unitId) {
   const view = clear(document.getElementById("view"));
 
   const header = el("div", { class: "unit-header" },
-    el("div", { class: "muted" }, el("a", { href: "#/library" }, data.unit.document_title)),
+    el("nav", { class: "crumbs", "aria-label": "Breadcrumb" }, el("a", { href: "#/library" }, "Library"),
+      el("span", { "aria-hidden": "true" }, "›"), el("a", { href: "#/library" }, data.unit.document_title)),
     el("h1", null, data.unit.title),
-    el("div", { class: "unit-toolbar", id: "unit-toolbar" }));
-  const nav = el("div", { class: "unit-nav muted" });
-  if (data.unit.prev_unit_id) nav.append(el("a", { href: `#/units/${data.unit.prev_unit_id}` }, "← Previous unit"), " ");
-  if (data.unit.next_unit_id) nav.append(el("a", { href: `#/units/${data.unit.next_unit_id}` }, "Next unit →"));
+    el("div", { class: "unit-toolbar", id: "unit-toolbar", role: "toolbar", "aria-label": "Chapter tools" }));
+  const nav = el("div", { class: "unit-nav" });
+  if (data.unit.prev_unit_id) nav.append(el("a", { class: "prev", href: `#/units/${data.unit.prev_unit_id}` }, "← Previous unit"));
+  if (data.unit.next_unit_id) nav.append(el("a", { class: "next", href: `#/units/${data.unit.next_unit_id}` }, "Next unit →"));
   header.append(nav);
   for (const ext of extensions) if (ext.decorateHeader) ext.decorateHeader(header, data);
 

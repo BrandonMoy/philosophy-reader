@@ -47,6 +47,16 @@ export function isTextInput(target) {
   return tag === "input" || tag === "textarea" || tag === "select" || target.isContentEditable;
 }
 
+// A thin progress bar; the fill width goes through the CSSOM (the CSP forbids style attributes).
+export function progressBar(done, total, label) {
+  const frac = total ? Math.max(0, Math.min(1, done / total)) : 0;
+  const bar = el("span", { class: `progress${total && done >= total ? " done" : ""}`, role: "progressbar",
+    "aria-valuemin": "0", "aria-valuemax": String(total || 0), "aria-valuenow": String(done || 0),
+    "aria-label": label || "Progress" }, el("span"));
+  bar.style.setProperty("--p", String(frac));
+  return bar;
+}
+
 export function formatUsd(v) {
   if (v === null || v === undefined) return "–";
   return "$" + Number(v).toFixed(v < 0.1 ? 3 : 2);

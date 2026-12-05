@@ -60,7 +60,15 @@ export function installKeyboard() {
   });
 }
 
-function toggleHelp() {
+const KEY_LABELS = { Escape: "Esc", Space: "Space" };
+
+function keyOrder(a, b) {
+  // Letters first (lower before upper), then digits, then symbols.
+  const rank = (k) => (/^[a-z]$/.test(k) ? 0 : /^[A-Z]$/.test(k) ? 1 : /^[0-9]$/.test(k) ? 2 : k.length > 1 ? 3 : 4);
+  return rank(a.key) - rank(b.key) || a.key.localeCompare(b.key);
+}
+
+export function toggleHelp() {
   const existing = document.getElementById("keyboard-help");
   if (existing) {
     existing.remove();
@@ -72,25 +80,36 @@ function toggleHelp() {
   dlg.setAttribute("role", "dialog");
   dlg.setAttribute("aria-label", "Keyboard help");
   const h = document.createElement("h2");
-  h.textContent = "Keyboard";
+  h.textContent = "Keyboard shortcuts";
   dlg.append(h);
-  const table = document.createElement("table");
-  for (const { key, description } of listBindings().sort((a, b) => a.key.localeCompare(b.key))) {
-    const tr = document.createElement("tr");
-    const k = document.createElement("td");
-    const kbd = document.createElement("kbd");
-    kbd.textContent = key;
-    k.append(kbd);
-    const d = document.createElement("td");
-    d.textContent = description;
-    tr.append(k, d);
-    table.append(tr);
+  const all = listBindings().sort(keyOrder);
+  const grid = document.createElement("div");
+  grid.className = "kbd-grid";
+  const half = Math.ceil(all.length / 2);
+  for (const part of [all.slice(0, half), all.slice(half)]) {
+    const table = document.createElement("table");
+    for (const { key, description } of part) {
+      const tr = document.createElement("tr");
+      const k = document.createElement("td");
+      const kbd = document.createElement("kbd");
+      kbd.textContent = KEY_LABELS[key] || key;
+      k.append(kbd);
+      const d = document.createElement("td");
+      d.textContent = description;
+      tr.append(k, d);
+      table.append(tr);
+    }
+    grid.append(table);
   }
-  dlg.append(table);
+  dlg.append(grid);
+  const actions = document.createElement("div");
+  actions.className = "actions";
   const close = document.createElement("button");
+  close.type = "button";
   close.textContent = "Close (Esc)";
   close.addEventListener("click", () => dlg.remove());
-  dlg.append(close);
+  actions.append(close);
+  dlg.append(actions);
   document.getElementById("dialog-root").append(dlg);
   close.focus();
 }

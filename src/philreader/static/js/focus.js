@@ -6,7 +6,7 @@ import { api } from "./api.js";
 import { el, toast } from "./dom.js";
 import { register, setInterceptor } from "./keyboard.js";
 import { app, saveSettings } from "./main.js";
-import { currentRow, extensions, reader, redrawRow } from "./reader.js";
+import { currentRow, extensions, reader, redrawRow, toolbarToggle, updateToolbar } from "./reader.js";
 
 const revealed = new Set();      // chunk ids revealed in this focus session
 const pendingBefore = new Map(); // chunk id -> before answer (awaiting the after answer)
@@ -74,11 +74,15 @@ async function toggleFocus() {
   pendingBefore.clear();
   await saveSettings({ focus_mode: !focusOn() });
   for (let i = 0; i < reader.rows.length; i++) redrawRow(i);
+  updateToolbar();
 }
 
 extensions.push({
   replaceRenderingCell,
   decorateRenderingCell,
+  decorateToolbar(bar) {
+    bar.append(toolbarToggle("Focus mode", "f", focusOn(), toggleFocus));
+  },
   registerKeys(scope) {
     register("f", "Toggle focus mode (hide renderings)", toggleFocus, scope);
     register("Space", "Reveal current row (focus mode)", () => {

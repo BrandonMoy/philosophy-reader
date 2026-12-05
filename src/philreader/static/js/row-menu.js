@@ -169,7 +169,7 @@ function decorateMarginCell(row, idx, cell) {
   };
   menu.append(btn("regenerate", "Regenerate", openRegenerate, "Regenerate (r)"));
   if (row.shown_version) {
-    menu.append(btn("regen-sentence", "Sentence", regenerateSentence, "Regenerate current sentence (s)"),
+    menu.append(btn("regen-sentence", "Redo sentence", regenerateSentence, "Regenerate current sentence (s)"),
       btn("edit", "Edit", openEditor, "Edit (e)"), btn("copy", "Copy", copyRow, "Copy with AI note (c)"));
   }
   cell.append(menu);

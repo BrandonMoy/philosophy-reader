@@ -122,11 +122,15 @@ export async function renderBoundaries(documentId) {
     }
   });
 
-  view.append(
+  const page = el("div", { class: "page-wide" },
+    el("nav", { class: "crumbs", "aria-label": "Breadcrumb" }, el("a", { href: "#/library" }, "Library"),
+      el("span", { "aria-hidden": "true" }, "›"), el("span", null, doc.document.title)),
     el("h1", null, `Chapter boundaries: ${doc.document.title}`),
-    el("p", { class: "muted" }, `Proposed from ${prop.source === "bookmarks" ? "the PDF's bookmarks" : prop.source === "headings" ? "heading cues" : "nothing (single unit)"}. `
+    el("p", { class: "lede" }, `Proposed from ${prop.source === "bookmarks" ? "the PDF's bookmarks" : prop.source === "headings" ? "heading cues" : "nothing (single unit)"}. `
       + "Rename, move, add, or remove boundaries, then confirm. Rendering is possible only after confirmation."),
-    notice, list, el("div", { class: "actions" }, confirmBtn), el("h2", null, "Pages"), grid);
+    notice, list, el("div", { class: "boundaries-actions" }, confirmBtn),
+    el("h2", null, "Pages"), el("p", { class: "card-sub" }, "Use “Add boundary here” on the page where a chapter starts."), grid);
+  view.append(page);
   drawList();
   drawMarkers();
 

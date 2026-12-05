@@ -11,13 +11,17 @@
 </head>
 <body>
   <header class="app-bar">
-    <a class="app-title" href="#/library">Philosophy Reader</a>
+    <a class="app-title" href="#/library"><span class="app-mark" aria-hidden="true">φ</span><span class="app-name">Philosophy Reader</span></a>
     <nav class="app-nav" aria-label="Main">
-      <a href="#/library">Library</a>
-      <a href="#/import">Import</a>
-      <a href="#/settings">Settings</a>
+      <a href="#/library" data-nav="library">Library</a>
+      <a href="#/import" data-nav="import">Import</a>
+      <a href="#/settings" data-nav="settings">Settings</a>
     </nav>
     <span id="app-status" class="app-status" role="status" aria-live="polite"></span>
+    <div class="app-actions">
+      <button type="button" id="theme-toggle" class="icon-button" aria-label="Switch to dark theme" title="Switch theme">◐</button>
+      <button type="button" id="help-button" class="icon-button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+    </div>
   </header>
   <div class="app-body">
     <main id="view" tabindex="-1"></main>
