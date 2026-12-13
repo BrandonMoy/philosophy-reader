@@ -283,7 +283,7 @@ resolve every "NEEDS CLARIFICATION" item in the plan's Technical Context.
      source sentence. The validator resolves both to character offsets;
   6. user-edited glossary entries: if an entry's surface form occurs in the chunk, the rendering
      contains the entry's `rendered_as` form (FR-011, SC-004).
-- **Failure handling**: on a first failure, one automatic repair request is sent with the
+- **Failure handling**: on a first failure, one automatic output-repair request (purpose `render_repair`; not source correction) is sent with the
   validator's error list appended (recorded as its own model call). On a second failure the chunk is
   marked `failed` with a plain-language reason and a retry action. An unvalidated output is never
   stored as a rendering version. It is kept only in the call log (US4-2, edge cases).

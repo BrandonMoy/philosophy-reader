@@ -95,10 +95,68 @@ def test_repository_update_statements_are_allowed():
     found = 0
     for path in REPO_DIR.glob("*.py"):
         src = path.read_text(encoding="utf-8")
-        assert "DELETE FROM" not in src.upper().replace("\n", " "), f"DELETE in {path.name}"
         for table, sets in pattern.findall(src):
             found += 1
             assert table in ALLOWED_UPDATES, f"{path.name} updates {table}"
             cols = {s.split("=")[0].strip() for s in sets.split(",")}
             assert cols <= ALLOWED_UPDATES[table], f"{path.name} updates {table}.{cols}"
     assert found > 0
+
+
+# --- Whole-document deletion (constitution 1.1.0, Principle IV exception) -------------------------
+
+PACKAGE_DIR = REPO_DIR.parent.parent
+
+
+def test_delete_appears_only_in_delete_document():
+    """The one DELETE path: documents.delete_document. Nothing else in the package deletes rows."""
+    import ast
+
+    for path in PACKAGE_DIR.rglob("*.py"):
+        src = path.read_text(encoding="utf-8")
+        if "DELETE FROM" not in src.upper():
+            continue
+        assert path.name == "documents.py" and path.parent == REPO_DIR, f"DELETE in {path}"
+        tree = ast.parse(src)
+        holders = [n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)
+                   and "DELETE FROM" in ast.get_source_segment(src, n).upper()]
+        assert holders == ["delete_document"], holders
+
+
+def test_delete_document_removes_every_row_and_releases_guard(db):
+    from philreader.db.repo import documents as docs_repo
+
+    ids = _seed(db)
+    call_rows = db.conn.execute("SELECT COUNT(*) FROM model_calls").fetchone()[0]
+    counts = docs_repo.delete_document(db, ids["document_id"])
+    assert counts["documents"] == 1
+    for table in IMMUTABLE_TABLES + ["documents", "chunks", "render_jobs", "preread_versions"]:
+        assert db.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0, table
+    # The call log survives; the guard is gone, so deletes are refused again.
+    assert db.conn.execute("SELECT COUNT(*) FROM model_calls").fetchone()[0] == call_rows > 0
+    assert db.conn.execute("SELECT COUNT(*) FROM deletion_guard").fetchone()[0] == 0
+    with pytest.raises(sqlite3.DatabaseError, match="immutable"):
+        db.conn.execute("DELETE FROM model_calls")
+
+
+def test_delete_document_leaves_other_documents(db):
+    from philreader.db.repo import documents as docs_repo
+
+    a = _seed(db)
+    b = _seed(db)
+    docs_repo.delete_document(db, a["document_id"])
+    assert db.conn.execute("SELECT id FROM documents").fetchall()[0][0] == b["document_id"]
+    for table, key in (("rendering_versions", "rendering_version_id"), ("glossary_entries", "entry_id"),
+                       ("pages", "page_id"), ("extracted_blocks", "xblock_id"), ("self_checks", "self_check_id")):
+        assert db.conn.execute(f"SELECT COUNT(*) FROM {table} WHERE id = ?", (b[key],)).fetchone()[0] == 1, table
+
+
+def test_failed_delete_rolls_back_guard(db, monkeypatch):
+    from philreader.db.repo import documents as docs_repo
+
+    ids = _seed(db)
+    monkeypatch.setattr(docs_repo, "_DELETES", docs_repo._DELETES + [("no_such_table", "1")])
+    with pytest.raises(sqlite3.OperationalError):
+        docs_repo.delete_document(db, ids["document_id"])
+    assert db.conn.execute("SELECT COUNT(*) FROM deletion_guard").fetchone()[0] == 0
+    assert db.conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0] == 1

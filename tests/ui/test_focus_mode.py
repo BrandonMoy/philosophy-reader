@@ -36,7 +36,7 @@ def test_focus_hides_and_reveals_one_row(page, kant_unit):
     page.keyboard.press("f")
     wait_until(page, "document.querySelectorAll('.reveal-placeholder').length === 5")
     assert page.locator(".cell.rendering .sentence").count() == 0
-    assert page.locator(".cell.rendering .role-note").count() == 0
+    assert page.locator(".row-note .role-note").count() == 0
     assert page.locator(".cell.source .sentence").count() > 0  # the source is always visible
     for src, ren, mar, *_ in row_tops(page):
         assert abs(src - ren) < 0.5
@@ -45,7 +45,7 @@ def test_focus_hides_and_reveals_one_row(page, kant_unit):
     wait_until(page, "document.querySelectorAll('.reveal-placeholder').length === 4")
     row2 = page.locator('.cell.rendering[data-row="1"]')
     assert row2.locator(".sentence").count() == 3
-    assert row2.locator(".role-note").count() == 1
+    assert page.locator('.row-note[data-row="1"] .role-note').count() == 1
     assert page.locator('.cell.rendering[data-row="0"] .reveal-placeholder').count() == 1
     page.locator('.cell.rendering[data-row="3"] .reveal-placeholder').click()   # by mouse
     wait_until(page, "document.querySelectorAll('.reveal-placeholder').length === 3")

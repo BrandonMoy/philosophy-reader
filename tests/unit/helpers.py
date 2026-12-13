@@ -11,7 +11,8 @@ def seed_minimal(db) -> dict:
         "sentence_id", "chunk_id", "call_id", "preread_id", "rendering_version_id", "rsent_id",
         "entry_id", "entry_version_id", "term_id", "bg_id", "job_id", "self_check_id", "locator_id")}
     c.execute("BEGIN")
-    c.execute("INSERT INTO documents VALUES (?, 'T', 'text', ?, NULL, 'none', ?, 'philosophy')",
+    c.execute("""INSERT INTO documents (id, title, kind, original_sha256, original_path, page_numbering,
+                     imported_at, profile_id) VALUES (?, 'T', 'text', ?, NULL, 'none', ?, 'philosophy')""",
               (ids["document_id"], "sha-" + ids["document_id"], ts))
     c.execute("INSERT INTO extraction_records VALUES (?, ?, 'v', ?, 'raw', '[]', '[]', '[]')",
               (ids["extraction_id"], ids["document_id"], ts))

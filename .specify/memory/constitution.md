@@ -1,58 +1,44 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: (unfilled template) → 1.0.0
-Bump rationale: Initial ratification; all placeholders replaced with project governance.
+Version change: 1.1.1 → 2.0.0
+Bump rationale: MAJOR. Principle I is redefined: the old rule (extra content only when a
+separately specified feature enables it, presented as distinct) becomes a standing rule that
+interpretive content may exist only in separate layers that are anchored, visually distinct,
+and labeled as interpretation. Principles II, III, and XII gain requirements that existing
+designs may not meet. No other principle is changed.
 
-Modified principles (template placeholder → new title):
-  [PRINCIPLE_1_NAME] → I. Fidelity over Fluency
-  [PRINCIPLE_2_NAME] → II. The Source Is Immutable and Authoritative
-  [PRINCIPLE_3_NAME] → III. Traceability
-  [PRINCIPLE_4_NAME] → IV. Nothing Derived Is Destroyed
-  [PRINCIPLE_5_NAME] → V. Terms Are First-Class
+Rationale for the amendment: testing on Being and Time §12 showed (a) renderings silently
+repaired OCR errors in the source, so the reader could not tell correction from guesswork;
+(b) readers need help with ambiguity and with how a sentence fits its paragraph, section, and
+book, which the prior text either forbade or confined to an "Explain" mode cut from the MVP.
+Note: the 1.1.1 text held no explicit "Explain mode" exception and no paragraph-level alignment
+exception; the amendment replaces the generic "separately specified feature" clause and keeps
+the chunk-level alignment rule (contiguous, complete chunks; many-to-many within a chunk),
+which is not a paragraph-level exception.
 
-Added principles:
-  VI. Local-First and Private
-  VII. Cost-Aware by Design
-  VIII. Simplicity
-  IX. General Core, Specific Profiles
-  X. Prompts Are Code
-  XI. Test-First for Deterministic Logic
-  XII. Reading Comes First
-  XIII. Windows-Native
-  XIV. Security of Secrets and Local Interfaces
+Modified principles:
+  I. Fidelity over Fluency — rendering is always a faithful paraphrase; interpretive content
+     only in separate layers anchored to source sentences, visually distinct, labeled as
+     interpretation, never presented as what the text says.
+  II. The Source Is Immutable and Authoritative — added the derived "repaired source" layer
+      for damaged extractions; rendering never repairs source text implicitly.
+  III. Traceability — every note and interpretive layer records its source sentence span and
+       the same provenance as renderings.
+  XII. Reading Comes First — controls/metadata on hover or focus only; single-sentence focus.
+  (The earlier uncommitted 1.1.0 / 1.1.1 changes to IV and VI are retained unchanged.)
 
-Added sections:
-  [SECTION_2_NAME] → Scope and Platform Constraints
-  [SECTION_3_NAME] → Development Workflow and Quality Gates
-  Governance (filled)
+Added / removed sections: none
 
-Removed sections: none
-
-Templates reviewed:
-  ✅ .specify/templates/plan-template.md — has "Constitution Check" and "Complexity Tracking"
-     sections referenced by Principle VIII and Governance; gates are derived from this file
-     at plan time, no edit required.
-  ✅ .specify/templates/spec-template.md — no constitution-specific references; no edit required.
-  ✅ .specify/templates/tasks-template.md — test-first ordering compatible with Principle XI;
-     no edit required.
-  ✅ .specify/templates/checklist-template.md — generic; no edit required.
-
-Pre-commit revisions folded into 1.0.0 (not yet committed, so no bump):
-  - Preamble: application form is a local, single-user web application on Windows 11.
-  - VI: fixtures/eval sets prefer public-domain texts; UI loads no outside resources.
-  - VIII: infrastructure limit phrased for a single-user local web application.
-  - X: Check aligned with VI's public-domain preference.
-  - XI: "against fixtures" dropped; added iterate-until-passing guidance.
-  - XIV: key held server-side only; local server protections (loopback, Host allow-list,
-    Origin check, per-session token, no permissive cross-origin headers) made mandatory.
-  - III: contiguity, completeness, and source order apply at the chunk level; within a chunk,
-    sentence alignment may be many-to-many with reordering, provided every source sentence is
-    covered and no alignment crosses a chunk boundary (from spec 001 clarification).
+Templates reviewed (none holds principle text; gates derive from this file at plan time):
+  ✅ .specify/templates/plan-template.md — no edit.
+  ✅ .specify/templates/spec-template.md — no edit.
+  ✅ .specify/templates/tasks-template.md — no edit.
+  ✅ .specify/templates/checklist-template.md — no edit.
+  ⚠ specs/001-side-by-side-reader/plan.md — Constitution Check rows I, II, III, XII must be
+     re-run against 2.0.0 (see the spec conflict list in the amendment summary).
 
 Deferred TODOs: none.
-
-NOTE: This report is scratch material for reviewing the amendment; remove it before committing.
 -->
 
 # Philosophy Reader Constitution
@@ -70,13 +56,17 @@ behavior and design, not the choice of languages, frameworks, libraries, or vend
 - A rendering MUST NOT assert more, less, or something different than its source passage.
 - Qualifications, hedges, negations, conditionals, and scope limiters in the source MUST be
   preserved in the rendering.
-- Renderings MUST NOT add examples, analogies, critique, evaluation, or opinion. Such content
-  MAY appear only when a separately specified feature explicitly enables it, and it MUST then be
-  presented as distinct from the rendering itself.
+- The rendering itself is always a faithful paraphrase: it MUST NOT add examples, analogies,
+  critique, evaluation, or opinion, and no mode, register, or setting may relax this.
+- Interpretive content (context at paragraph, section, or book level; competing readings;
+  examples; notes on disputed scholarship) is permitted only in separate layers that are
+  (a) anchored to specific source sentences, (b) visually distinct from the rendering, and
+  (c) labeled as interpretation. Interpretive layers MUST NOT be presented as what the text says.
 - Where readability and fidelity conflict, fidelity wins.
 
 *Check*: The plan identifies how fidelity is enforced (prompt rules, profile settings) and how
-it is evaluated (evaluation-set criteria covering added/omitted claims and dropped hedges).
+it is evaluated (evaluation-set criteria covering added/omitted claims and dropped hedges), and
+shows that every interpretive surface is anchored, visually distinct, and labeled.
 
 *Rationale*: A plain-English rendering that misstates the text is worse than no rendering; the
 reader cannot detect the error without already understanding the source.
@@ -89,9 +79,14 @@ reader cannot detect the error without already understanding the source.
   rendering in place of its source.
 - All AI-generated content (renderings, glossary suggestions, summaries) MUST be visibly
   labeled as AI-generated wherever it is displayed or exported.
+- When extracted text is damaged (e.g., a poor OCR layer), corrections form a derived
+  "repaired source" layer. The original extraction MUST be retained and viewable; every
+  correction MUST be visible as a marked change; uncertain corrections MUST be flagged rather
+  than guessed. Rendering MUST NOT repair source text implicitly.
 
 *Check*: The plan shows no write path to stored source text, every reading view includes the
-source, and every AI-content surface carries a label.
+source, every AI-content surface carries a label, and any correction of extracted text lives in
+a repaired-source layer with marked, flaggable changes.
 
 *Rationale*: The author's words are the object of study; the rendering is a reading aid.
 
@@ -106,9 +101,12 @@ source, and every AI-content surface carries a label.
 - Alignment MUST be validated automatically before a rendering is stored.
 - Every AI output MUST record: model identifier, prompt version, rendering profile and its
   version, generation parameters, and content hashes of all inputs.
+- Every note and every interpretive layer MUST record the source sentence span it refers to,
+  with the same provenance as renderings (model, prompt version, inputs by hash).
 
 *Check*: The data model contains an alignment structure and a provenance record per AI output;
-the plan includes an alignment validator with failure handling.
+notes and interpretive layers carry a source sentence span and the same provenance; the plan
+includes an alignment validator with failure handling.
 
 *Rationale*: The reader must always be able to see exactly which words a rendering explains,
 and any output must be explainable after the fact.
@@ -120,13 +118,23 @@ and any output must be explainable after the fact.
 - Every derived artifact MUST be regenerable from the source plus its recorded inputs
   (Principle III).
 - Extraction MUST be reproducible from the original imported file and a recorded extractor
-  version; the original file (or its hash and a retained copy) MUST be kept.
+  version; the original file (or its hash and a retained copy) MUST be kept for as long as the
+  document exists.
+- Sole exception: the reader MAY permanently delete a whole document. Deletion MUST be an
+  explicit action on that one document, confirmed by the reader after being told it cannot be
+  undone. It removes the document, its retained original, and everything derived from it, and
+  nothing else. No automatic process, regeneration, re-extraction, or edit may delete data.
+- The model-call log (provenance, usage, cost, and the response cache) is not part of a
+  document and survives its deletion, so re-importing the same text is not paid for twice
+  (Principle VII).
 
 *Check*: The data model uses append-only versions for derived data; extraction records an
-extractor version and source-file hash.
+extractor version and source-file hash; the storage layer refuses deletes outside the single
+document-deletion path.
 
 *Rationale*: Prompts and models change; earlier readings must remain comparable and
-recoverable.
+recoverable. The library is the reader's own, though, and a document they no longer want
+(or imported by mistake) is theirs to remove entirely.
 
 ### V. Terms Are First-Class
 
@@ -155,7 +163,7 @@ destroy meaning.
 - Secrets MUST be stored in the operating system's credential store, never in files,
   configuration, the database, environment dumps, or logs.
 - User-supplied texts may be under copyright: they MUST NOT be committed to the repository,
-  bundled with the application, or shared. Test fixtures and evaluation sets should prefer public-domain texts.
+  bundled with the application, or shared. Test fixtures and evaluation sets MUST prefer public-domain texts.
 - Previously rendered content MUST remain readable with no network connection.
 - The user interface MUST load no outside resources: all fonts, scripts, styles, and images
   MUST be served by the application itself. No third-party scripts, analytics, or remote assets.
@@ -249,9 +257,12 @@ costly, and nondeterministic.
 - Text size MUST be user-adjustable, and text/background contrast MUST meet at least WCAG AA.
 - Any feature that adds visual noise to the text (highlights, inline glosses, markers) MUST be
   toggleable.
+- Controls and metadata MUST appear on hover or focus, not permanently on every paragraph.
+- The interface MUST support focusing a single sentence with its surroundings de-emphasized.
 
-*Check*: The spec or plan lists keyboard bindings, the size control, the contrast target, and
-the toggle for each text-overlay feature.
+*Check*: The spec or plan lists keyboard bindings, the size control, the contrast target, the
+toggle for each text-overlay feature, which controls and metadata are revealed only on hover or
+focus, and the single-sentence focus interaction.
 
 *Rationale*: The product exists to support hours of concentrated reading.
 
@@ -332,4 +343,4 @@ primary defense against other websites reaching it.
 - Compliance is reviewed at plan review (Constitution Check) and at code review (quality gates
   above).
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-02 | **Last Amended**: 2026-12-02
+**Version**: 2.0.0 | **Ratified**: 2026-12-02 | **Last Amended**: 2026-12-13

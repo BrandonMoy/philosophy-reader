@@ -24,6 +24,12 @@ export async function renderBoundaries(documentId) {
   }
 
   const notice = el("div", { class: "notices" });
+  if (prop.reextracted) {
+    notice.append(el("p", { class: "notice reextracted-notice" },
+      prop.source === "user"
+        ? "The PDF was re-extracted. Your confirmed chapter boundaries were carried over to the new text; check them, then confirm to read the new extraction. Until then the chapters open as they were."
+        : "The PDF was re-extracted. These boundaries are a fresh proposal; confirm them to read the new extraction. Until then the chapters open as they were."));
+  }
   if (prop.inferred && !prop.confirmed) {
     notice.append(el("p", { class: "notice inferred-notice" },
       prop.source === "headings"

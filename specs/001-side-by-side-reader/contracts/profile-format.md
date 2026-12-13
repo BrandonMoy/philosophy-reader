@@ -16,7 +16,7 @@ profiles/
         ├── preread.md
         ├── render.md
         ├── render_sentence.md
-        ├── render_repair.md
+        ├── render_repair.md      # output repair: retry after malformed model output (not source correction)
         └── background.md
 ```
 

@@ -28,9 +28,11 @@ API keys never appear in any response.
 |---|---|---|
 | `POST /api/documents/pdf` | `multipart/form-data` `file` | `201 {document}`, or `422 {code: "no_text_layer"}` |
 | `POST /api/documents/text` | `{title, text}` | `201 {document, reading_unit_id}`: paragraphs split on blank lines; one unit unless `boundaries` (block indices) given |
-| `GET /api/documents` | | `[{id, title, kind, imported_at, units_rendered, units_total}]` |
-| `GET /api/documents/{id}` | | `{document, extraction_warnings[], page_numbering, boundary_status: "proposed"|"confirmed"}` |
-| `GET /api/documents/{id}/boundaries/proposal` | | `{source: "bookmarks"|"headings"|"none", inferred: bool, boundaries: [{block_start_id, page_index, title, level}]}` |
+| `GET /api/documents` | | `[{id, title, kind, imported_at, units_rendered, units_total, extractor_version, boundary_status}]` |
+| `GET /api/documents/{id}` | | `{document, extraction_warnings[], extractor_version, page_numbering, boundary_status: "proposed"|"confirmed"}`; `proposed` also after a re-extraction until its boundaries are confirmed |
+| `DELETE /api/documents/{id}` | | `200 {id, deleted: true, rows: {table: count}}`: permanently deletes the document, its retained original and page-image cache, and every row derived from it (constitution 1.1.0, IV). The model-call log is kept, so a re-import reuses cached responses. `409 {code: "rendering_active"}` while a chapter renders |
+| `POST /api/documents/{id}/reextract` | | `200 {changed, extractor_version, previous_version, carried_forward}`: PDFs only (`422 not_a_pdf`). Runs the current extractor over the retained original and appends an extraction record and a proposed BoundarySet (confirmed boundaries carried forward onto the new blocks, `source: "user"`); no-op (`changed: false`) when the blocks are identical. Pages and labels are kept. `409 original_missing` if the original is gone or its hash differs |
+| `GET /api/documents/{id}/boundaries/proposal` | | `{source: "bookmarks"|"headings"|"user"|"none", inferred: bool, boundaries: [{block_start_id, page_index, title, level}], confirmed, reextracted: bool}`; after a re-extraction `confirmed` is null and `reextracted` true |
 | `PUT /api/documents/{id}/boundaries` | `{boundaries: [{block_start_id, title, level}]}` | `200 {reading_units: [{id, title, seq, parent_id}]}`: creates a confirmed BoundarySet |
 | `GET /api/documents/{id}/pages/{file_index}/thumbnail` | | `image/png` (~150 px wide) |
 | `GET /api/documents/{id}/pages/{file_index}/image` | `?dpi=150` | `image/png` |

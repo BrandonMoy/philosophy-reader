@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import shutil
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from philreader.config import long_path
 from philreader.db.connection import loads
 from philreader.db.repo import documents as docs_repo
 from philreader.db.repo import units as units_repo
@@ -52,16 +55,62 @@ def post_text(body: TextImport, state: AppState = Depends(get_state)):
             "reading_unit_ids": res.reading_unit_ids, "existing": res.existing}
 
 
+def boundary_status(state: AppState, document_id: str, units: list) -> str:
+    """'confirmed' once units exist, unless a re-extraction has superseded the confirmed boundaries."""
+    if not units:
+        return "proposed"
+    confirmed = docs_repo.latest_boundary_set(state.db, document_id, status="confirmed")
+    return "proposed" if confirmed_is_stale(state.db, document_id, confirmed) else "confirmed"
+
+
 @router.get("/documents")
 def list_documents(state: AppState = Depends(get_state)):
     out = []
     for d in docs_repo.list_documents(state.db):
         units = unit_summaries(state, d["id"])
+        ext = docs_repo.latest_extraction(state.db, d["id"])
         out.append({**document_dict(d),
                     "units_rendered": sum(1 for u in units if u["chunks_total"] and u["chunks_ready"] == u["chunks_total"]),
                     "units_total": len(units), "units": units,
-                    "boundary_status": "confirmed" if units else "proposed"})
+                    "extractor_version": ext["extractor_version"] if ext else None,
+                    "boundary_status": boundary_status(state, d["id"], units)})
     return out
+
+
+@router.delete("/documents/{document_id}")
+def delete_document(document_id: str, state: AppState = Depends(get_state)):
+    """Permanently delete a document, its retained original, and everything derived from it.
+
+    The call log is kept (constitution IV), so re-importing the same file reuses cached renderings.
+    """
+    doc = require_document(state, document_id)
+    jobs = state.services.get("jobs")
+    unit_ids = [r["id"] for r in state.db.all("SELECT id FROM reading_units WHERE document_id = ?", (document_id,))]
+    if jobs is not None and any(jobs.is_active(u) for u in unit_ids):
+        raise ApiError(409, "rendering_active", "A chapter of this document is rendering. Pause it first.")
+    counts = docs_repo.delete_document(state.db, document_id)
+    # Files go after the commit: a failed delete leaves the rows and the files together.
+    if doc["original_path"]:
+        long_path(state.config.data_dir / Path(doc["original_path"])).unlink(missing_ok=True)
+    shutil.rmtree(long_path(state.config.pages_dir / document_id), ignore_errors=True)
+    return {"id": document_id, "deleted": True, "rows": counts}
+
+
+@router.post("/documents/{document_id}/reextract")
+def reextract(document_id: str, state: AppState = Depends(get_state)):
+    doc = require_document(state, document_id)
+    if doc["kind"] != "pdf":
+        raise ApiError(422, "not_a_pdf", "Only imported PDFs can be re-extracted.")
+    try:
+        res = reextract_pdf(state.db, data_dir=state.config.data_dir, document_id=document_id)
+    except OriginalMissing as exc:
+        raise ApiError(409, "original_missing", str(exc)) from exc
+    except (pdf_extract.NoTextLayer, pdf_extract.NotAPdf) as exc:
+        raise ApiError(422, "extraction_failed", exc.message) from exc
+    except ValueError as exc:
+        raise ApiError(409, "reextract_conflict", str(exc)) from exc
+    return {"changed": res.changed, "extractor_version": res.extractor_version,
+            "previous_version": res.previous_version, "carried_forward": res.carried_forward}
 
 
 @router.get("/documents/{document_id}")
@@ -72,7 +121,8 @@ def get_document(document_id: str, state: AppState = Depends(get_state)):
     ext = docs_repo.latest_extraction(state.db, document_id)
     units = unit_summaries(state, document_id)
     return {"document": document_dict(d), "extraction_warnings": loads(ext["warnings"], []) if ext else [],
-            "page_numbering": d["page_numbering"], "boundary_status": "confirmed" if units else "proposed",
+            "extractor_version": ext["extractor_version"] if ext else None,
+            "page_numbering": d["page_numbering"], "boundary_status": boundary_status(state, document_id, units),
             "units": units}
 
 
@@ -83,7 +133,14 @@ from fastapi.responses import Response  # noqa: E402
 
 from philreader.ingest import pdf_extract  # noqa: E402
 from philreader.ingest import pages as pages_mod  # noqa: E402
-from philreader.ingest.pdf_import import confirm_boundaries, document_blocks, import_pdf  # noqa: E402
+from philreader.ingest.pdf_import import (  # noqa: E402
+    OriginalMissing,
+    confirm_boundaries,
+    confirmed_is_stale,
+    document_blocks,
+    import_pdf,
+    reextract_pdf,
+)
 
 MAX_PDF_BYTES = 300 * 1024 * 1024
 
@@ -126,14 +183,20 @@ def get_proposal(document_id: str, state: AppState = Depends(get_state)):
     require_document(state, document_id)
     proposed = docs_repo.latest_boundary_set(state.db, document_id, status="proposed")
     confirmed = docs_repo.latest_boundary_set(state.db, document_id, status="confirmed")
+    # After a re-extraction the confirmed boundaries point at the old blocks; the newer proposal
+    # (carried forward from them where possible) is what the reader checks and re-confirms.
+    reextracted = confirmed_is_stale(state.db, document_id, confirmed)
+    if reextracted:
+        confirmed = None
     bs = proposed or confirmed
     if bs is None:
-        return {"source": "none", "inferred": False, "boundaries": [], "confirmed": None}
+        return {"source": "none", "inferred": False, "boundaries": [], "confirmed": None, "reextracted": False}
     pages = {b["id"]: b["page_index"] for b in document_blocks(state.db, document_id)}
     def with_pages(rows):
         return [{**b, "page_index": pages.get(b["block_start_id"])} for b in rows]
     return {"source": bs["source"], "inferred": bool(bs["inferred"]), "boundaries": with_pages(loads(bs["boundaries"])),
-            "confirmed": with_pages(loads(confirmed["boundaries"])) if confirmed else None}
+            "confirmed": with_pages(loads(confirmed["boundaries"])) if confirmed else None,
+            "reextracted": reextracted}
 
 
 @router.put("/documents/{document_id}/boundaries")

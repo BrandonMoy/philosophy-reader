@@ -17,6 +17,11 @@ specific to philosophy comes from the rendering profile (files in the repository
   INSERT only, and the latest version is found by `created_at`/`seq`. **Pointer** columns
   (e.g. `shown_version_id`) record the user's selection. They change which version is shown and never
   destroy anything (Principle IV).
+- **Deletion** (constitution 1.1.0): the only DELETE path is `documents.delete_document`, which
+  removes one document and every row derived from it in one transaction (the retained original and
+  page-image cache are removed after commit). Database triggers refuse DELETE on every table unless
+  a `deletion_guard` row exists, and only that function writes one, inside its transaction.
+  `model_calls` is never deleted: the call log, its costs, and the response cache outlive documents.
 - Timestamps are ISO-8601 UTC text.
 
 ## Entity–relationship overview
@@ -312,6 +317,10 @@ source sentences.
 **Cache rule (FR-035)**: before a request, look up `request_hash` with `status = ok`. On a hit, reuse
 the response and insert no new paid call (a zero-cost `cache_hit` log row records the reuse). The
 **provenance** of every AI output (FR-017, Principle III) is the linked ModelCall row.
+
+`render_repair` means *output repair*: one retry after the model returned output that failed schema or
+alignment validation. It is unrelated to the constitution's "repaired source" layer (Principle II),
+which corrects damaged extracted text and will be a separate entity.
 
 ### RenderJob
 

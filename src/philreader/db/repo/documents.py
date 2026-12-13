@@ -31,6 +31,56 @@ def list_documents(db: Database):
     return db.all("SELECT * FROM documents ORDER BY imported_at DESC, id DESC")
 
 
+# Children before parents. Each statement narrows by the document through subqueries over rows
+# that are deleted later, so the order matters. model_calls are deliberately absent (Principle IV).
+_U = "SELECT id FROM reading_units WHERE document_id = :d"
+_B = f"SELECT id FROM blocks WHERE reading_unit_id IN ({_U})"
+_C = f"SELECT id FROM chunks WHERE block_id IN ({_B})"
+_RV = f"SELECT id FROM rendering_versions WHERE chunk_id IN ({_C})"
+_GE = "SELECT id FROM glossary_entries WHERE document_id = :d"
+_DELETES = [
+    ("alignments", f"""rendered_sentence_id IN (SELECT id FROM rendered_sentences
+                       WHERE rendering_version_id IN ({_RV}))"""),
+    ("term_occurrences", f"rendering_version_id IN ({_RV}) OR entry_id IN ({_GE})"),
+    ("background_notes", f"chunk_id IN ({_C}) OR entry_id IN ({_GE})"),
+    ("self_checks", f"chunk_id IN ({_C})"),
+    ("rendered_sentences", f"rendering_version_id IN ({_RV})"),
+    ("rendering_versions", f"chunk_id IN ({_C})"),
+    ("chunks", f"block_id IN ({_B})"),
+    ("locators", f"block_id IN ({_B})"),
+    ("source_sentences", f"block_id IN ({_B})"),
+    ("blocks", f"reading_unit_id IN ({_U})"),
+    ("preread_versions", f"reading_unit_id IN ({_U})"),
+    ("render_jobs", f"reading_unit_id IN ({_U})"),
+    ("reading_units", "document_id = :d"),
+    ("glossary_entry_versions", f"entry_id IN ({_GE})"),
+    ("glossary_entries", "document_id = :d"),
+    ("boundary_sets", "document_id = :d"),
+    ("extracted_blocks", "extraction_id IN (SELECT id FROM extraction_records WHERE document_id = :d)"),
+    ("extraction_records", "document_id = :d"),
+    ("pages", "document_id = :d"),
+    ("documents", "id = :d"),
+]
+
+
+def delete_document(db: Database, doc_id: str) -> dict[str, int]:
+    """Permanently delete one document and everything derived from it (constitution IV exception).
+
+    The only DELETE path in the application: the delete triggers refuse every DELETE unless a
+    deletion_guard row exists, and this function holds one only inside its own transaction.
+    Returns the number of rows deleted per table.
+    """
+    counts: dict[str, int] = {}
+    with db.tx() as conn:
+        # chunks.shown_version_id and rendering_versions.chunk_id point at each other.
+        conn.execute("PRAGMA defer_foreign_keys = ON")
+        conn.execute("INSERT INTO deletion_guard (document_id) VALUES (?)", (doc_id,))
+        for table, where in _DELETES:
+            counts[table] = conn.execute(f"DELETE FROM {table} WHERE {where}", {"d": doc_id}).rowcount
+        conn.execute("DELETE FROM deletion_guard WHERE document_id = ?", (doc_id,))
+    return counts
+
+
 def set_title(db: Database, doc_id: str, title: str) -> None:
     with db.tx() as conn:
         conn.execute("UPDATE documents SET title = ? WHERE id = ?", (title, doc_id))

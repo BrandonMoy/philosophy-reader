@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "philreader/repair-output/1",
+  "title": "Source repair output (model → app)",
+  "description": "Structured output for repair calls (purpose 'repair'). The model names sentences by label and quotes the exact damaged text; it never returns offsets. The app finds 'original' inside the named sentence (exactly one match, or the 'occurrence' index), then runs the deterministic validator (research R6) before anything is stored. Proposals that fail validation are dropped or stored as uncertain; nothing the model returns is rendered as markup.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["proposals"],
+  "properties": {
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sentence", "original", "kind", "confidence"],
+        "properties": {
+          "sentence": { "type": "string", "description": "Sentence label from the prompt, e.g. 's12.3'." },
+          "original": { "type": "string", "minLength": 1, "description": "Exact damaged text as it appears in that sentence." },
+          "occurrence": { "type": "integer", "minimum": 1, "description": "Which match of 'original' in the sentence (1-based). Required only when it occurs more than once." },
+          "replacement": { "type": "string", "description": "Corrected text. Required when confidence is 'confident'. Omit for an uncertain span." },
+          "suggestion": { "type": "string", "description": "Optional best guess for an uncertain span. Shown to the reader, never applied." },
+          "kind": { "type": "string", "enum": ["misread", "run_together", "split_word", "stray_symbol", "other"] },
+          "confidence": { "type": "string", "enum": ["confident", "uncertain"] },
+          "note": { "type": "string", "maxLength": 200, "description": "Short plain-language reason." }
+        }
+      }
+    }
+  }
+}

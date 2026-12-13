@@ -62,7 +62,7 @@ def test_single_scroll_container(page, kant_unit):
 def test_header_label_and_role_notes(page, kant_unit):
     open_unit(page, kant_unit)
     assert page.locator(".grid-head.rendering").text_content().strip() == "Plain-English rendering — AI-generated"
-    notes = page.locator(".cell.rendering .role-note")
+    notes = page.locator(".row-note .role-note")
     assert notes.count() == 5
     assert notes.first.inner_text() == "Section heading"
     # The split paragraph's second row shows the continued cue.

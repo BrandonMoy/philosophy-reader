@@ -84,11 +84,13 @@ export function buildRenderingCell(row, idx) {
       if (replaced) return cell;
     }
   }
-  if (row.role_note && row.split_index === 0) {
-    cell.append(el("span", { class: "role-note", title: "AI-generated role note" }, row.role_note));
-  } else if (row.split_index > 0) {
-    cell.append(el("span", { class: "continues" }, "¶ continues"));
-    if (row.role_note) cell.append(el("span", { class: "role-note", title: "AI-generated role note" }, row.role_note));
+  // The role note (and "¶ continues" cue) is not part of the cell: it goes on its own line spanning
+  // the source and rendering columns, so both texts start on the same line beneath it.
+  if (row.role_note || row.split_index > 0) {
+    const line = el("div", { class: `row-note${row.split_index > 0 ? " has-continues" : ""}`, "data-row": idx });
+    if (row.split_index > 0) line.append(el("span", { class: "continues" }, "¶ continues"));
+    if (row.role_note) line.append(el("span", { class: "role-note", title: "AI-generated role note" }, row.role_note));
+    cell.noteLine = line;
   }
   const chip = statusChip(row);
   if (chip) cell.append(chip, " ");
@@ -133,6 +135,7 @@ function buildRow(row, idx) {
   const margin = buildMarginCell(row, idx);
   const source = buildSourceCell(row, idx);
   const rendering = buildRenderingCell(row, idx);
+  if (rendering.noteLine) wrapper.append(rendering.noteLine);
   wrapper.append(margin, source, rendering);
   reader.cells[idx] = { row, wrapper, margin, source, rendering };
   indexRow(source, rendering, row.shown_version);

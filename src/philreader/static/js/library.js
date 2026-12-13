@@ -1,12 +1,80 @@
 // Library: documents with their reading units and rendering progress.
 
 import { api } from "./api.js";
-import { clear, el, progressBar } from "./dom.js";
+import { clear, el, progressBar, toast } from "./dom.js";
 
 function unitState(u) {
   if (u.chunks_total && u.chunks_ready === u.chunks_total) return "rendered";
   if (u.chunks_ready) return `${u.chunks_ready}/${u.chunks_total} rows rendered`;
   return "not rendered";
+}
+
+// A small confirmation dialog in #dialog-root. Resolves true when the action is confirmed.
+function confirmDialog({ title, body, action, danger }) {
+  return new Promise((resolve) => {
+    const root = document.getElementById("dialog-root");
+    const ok = el("button", { class: danger ? "danger" : "primary", type: "button" }, action);
+    const cancel = el("button", { type: "button" }, "Cancel");
+    const dlg = el("div", { class: "dialog", role: "dialog", "aria-label": title, id: "library-dialog" },
+      el("h2", null, title), ...body.map((p) => el("p", { class: "muted" }, p)),
+      el("div", { class: "actions" }, cancel, ok));
+    const done = (value) => { dlg.remove(); document.removeEventListener("keydown", onKey, true); resolve(value); };
+    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); done(false); } };
+    cancel.addEventListener("click", () => done(false));
+    ok.addEventListener("click", () => done(true));
+    document.addEventListener("keydown", onKey, true);
+    root.append(dlg);
+    cancel.focus();
+  });
+}
+
+async function deleteDocument(d) {
+  const ok = await confirmDialog({
+    title: `Delete “${d.title}”?`,
+    body: [
+      "This permanently deletes the document, its stored original, every chapter, rendering, edit, glossary entry and background note. It cannot be undone.",
+      "The model call log and cost history are kept, so importing the same file again reuses earlier renderings at no cost.",
+    ],
+    action: "Delete permanently", danger: true,
+  });
+  if (!ok) return;
+  try {
+    await api.del(`/api/documents/${d.id}`);
+    toast(`Deleted “${d.title}”.`);
+    await renderLibrary();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function reextractDocument(d, button) {
+  const confirmed = d.boundary_status === "confirmed";
+  const ok = await confirmDialog({
+    title: `Re-extract “${d.title}”?`,
+    body: [
+      "Runs the current text extractor over the original PDF again. The earlier extraction, chapters and renderings are kept.",
+      confirmed
+        ? "Your confirmed chapter boundaries are carried over to the new text; check and confirm them to read the new extraction. Rows whose text did not change reuse their cached renderings at no cost."
+        : "You then confirm the chapter boundaries as after an import.",
+    ],
+    action: "Re-extract",
+  });
+  if (!ok) return;
+  button.disabled = true;
+  button.textContent = "Re-extracting…";
+  try {
+    const res = await api.post(`/api/documents/${d.id}/reextract`);
+    if (!res.changed) {
+      toast("The extractor produced the same text as before; nothing changed.");
+      await renderLibrary();
+      return;
+    }
+    window.location.hash = `#/documents/${d.id}/boundaries`;
+  } catch (e) {
+    toast(e.message);
+    button.disabled = false;
+    button.textContent = "Re-extract";
+  }
 }
 
 export async function renderLibrary() {
@@ -38,14 +106,25 @@ export async function renderLibrary() {
         el("span", { class: "state" }, unitState(u))));
     }
     const meta = `${d.kind === "pdf" ? "PDF" : "Pasted text"} · ${d.units_rendered}/${d.units_total} units rendered`;
+    const actions = el("div", { class: "doc-actions" });
     const head = el("div", { class: "doc-head" },
       el("span", { class: "doc-kind", "aria-hidden": "true" }, d.kind === "pdf" ? "PDF" : "TXT"),
-      el("div", { class: "doc-title" }, el("strong", null, d.title), el("span", { class: "doc-meta" }, meta)));
+      el("div", { class: "doc-title" }, el("strong", null, d.title),
+        el("span", { class: "doc-meta", title: d.extractor_version || "" }, meta)),
+      actions);
     if (d.kind === "pdf") {
       const confirmed = d.boundary_status === "confirmed";
-      head.append(el("a", { class: `button${confirmed ? "" : " primary"}`, href: `#/documents/${d.id}/boundaries` },
+      actions.append(el("a", { class: `button${confirmed ? "" : " primary"}`, href: `#/documents/${d.id}/boundaries` },
         confirmed ? "Edit chapter boundaries" : "Confirm chapter boundaries"));
+      const reextract = el("button", { type: "button", class: "ghost reextract", "data-doc": d.id,
+        "aria-label": `Re-extract ${d.title}`, title: "Run the text extractor over the original PDF again" }, "Re-extract");
+      reextract.addEventListener("click", () => reextractDocument(d, reextract));
+      actions.append(reextract);
     }
+    const remove = el("button", { type: "button", class: "ghost danger delete-doc", "data-doc": d.id,
+      "aria-label": `Delete ${d.title}`, title: "Delete this document permanently" }, "Delete");
+    remove.addEventListener("click", () => deleteDocument(d));
+    actions.append(remove);
     const li = el("li", null, head);
     if (d.units.length) li.append(units);
     list.append(li);
