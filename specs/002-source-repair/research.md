@@ -201,7 +201,7 @@ so the spec's success criteria can be met; they are not final.
 
 ## R9. Rendering must not repair text without a recorded, marked reading
 
-- **Amended (owner's decision, 003 R12)**: paragraph renderings (`render.md`) may read clearly damaged text as intended if each reading is reported for recording and marking by 003; `render_sentence.md` keeps "as written" until 003 changes it. Stored text is unchanged and repair-pass corrections apply first. Until 003 builds the recording, `render.md` carries the rule below.
+- **Amended (owner's decision, 003 R12)**: paragraph and single-sentence renderings may read clearly damaged text as intended if each reading is reported for recording and marking by 003. Stored text is unchanged and repair-pass corrections apply first. Until 003 builds the recording, `render.md` and `render_sentence.md` carry the rule below.
 - **Decision**: add a rule to `profiles/philosophy/prompts/render.md` (and `render_sentence.md`):
   "The source may contain extraction damage. Render it as written. Do not correct spelling, repair
   words, or guess a damaged word; if a passage is unintelligible, restate only what is intelligible and keep

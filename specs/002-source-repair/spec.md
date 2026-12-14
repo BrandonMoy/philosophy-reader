@@ -101,7 +101,7 @@ In the reader, corrected spans are subtly marked, hovering one shows the origina
 
 ### User Story 5 - Rendering uses the repaired source and never repairs text without a recorded, marked reading (Priority: P1)
 
-When a repaired source exists, renderings are made from it. The rendering step does not correct the text on its own: a paragraph rendering may read clearly damaged text as intended only when each such reading is recorded and visibly marked (feature 003, research R12); single-sentence rendering renders as written. Accepting or rejecting a correction marks the renderings that depend on it as stale.
+When a repaired source exists, renderings are made from it. The rendering step does not correct the text on its own: a rendering, of a paragraph or of a single sentence, may read clearly damaged text as intended only when each such reading is recorded and visibly marked (feature 003, research R12). Accepting or rejecting a correction marks the renderings that depend on it as stale.
 
 **Why this priority**: It closes the gap that caused the amendment: renderings that quietly fix source errors.
 
@@ -110,7 +110,7 @@ When a repaired source exists, renderings are made from it. The rendering step d
 **Acceptance Scenarios**:
 
 1. **Given** a document with a repaired source, **When** a paragraph is rendered, **Then** the rendering's recorded inputs identify the repaired source version used.
-2. **Given** a paragraph whose extraction is damaged and has no repaired source, **When** it is rendered, **Then** the instructions to the model forbid fixing the text, and uncertain or damaged text stays visible in the source column.
+2. **Given** a paragraph whose extraction is damaged and has no repaired source, **When** it is rendered, **Then** the instructions to the model forbid fixing the text without reporting it, and uncertain or damaged text stays visible in the source column.
 3. **Given** a rendering that depends on a correction, **When** the reader rejects or edits that correction (or accepts one that changes the text in use, such as a suggestion for an uncertain span), **Then** that rendering (and only renderings covering that span) is marked stale. Accepting an applied correction changes only its status and does not mark anything stale.
 
 ---
@@ -182,7 +182,7 @@ Paragraphs show the printed page number (read from headers and footers before th
 - **FR-013**: In the reader, corrected spans MUST be subtly marked, uncertain spans MUST be visibly marked in a different way, hovering or focusing a corrected span MUST show its original, and a toggle MUST show the original extraction. The marks MUST be toggleable (Principle XII).
 - **FR-014**: All corrections MUST be individually viewable alongside their original. Any correction text produced by a model MUST be labeled AI-generated (Principle II).
 - **FR-015**: When a repaired source exists, renderings MUST be made from it, and each rendering's provenance MUST identify the repaired-source version used. The version is identified by a hash of the exact (effective) source text the rendering was made from, so any change to a correction in force yields a different version.
-- **FR-016**: The rendering step MUST NOT repair source text without a recorded, marked reading. Stored source text is never changed, and corrections from the repair pass apply first. A paragraph rendering MAY read damage left in the effective text as intended, provided each reading is recorded and visibly marked (the recording and marking are built by feature 003, R12); until then, and for single-sentence rendering, damaged text is rendered as written and stays visible as extracted.
+- **FR-016**: The rendering step MUST NOT repair source text without a recorded, marked reading. Stored source text is never changed, and corrections from the repair pass apply first. A paragraph or single-sentence rendering MAY read damage left in the effective text as intended, provided each reading is recorded and visibly marked (the recording and marking are built by feature 003, R12); until then, damaged text is rendered as written. The damaged text always stays visible in the source column as extracted.
 - **FR-016a**: A paragraph that contains an uncertain span MUST still be rendered. Its rendering MUST carry an unobtrusive "covers uncertain source" flag that lists the uncertain spans (shown on hover or focus, per Principle XII). Resolving the span by a decision that changes the text in use (accepting a suggestion or editing) MUST mark that rendering stale; leaving the span as is only clears the flag and MUST NOT mark it stale.
 - **FR-016b**: Reading MUST never be blocked by review. Import, repair, rendering, and reading MUST proceed without the reader accepting, rejecting, or editing any correction or uncertain span; review is always optional and every review prompt MUST be dismissible and non-modal.
 - **FR-017**: Rejecting or editing a correction, or accepting one that changes the text in use, MUST mark every rendering that covers the affected span as stale, and MUST NOT mark others. Accepting an applied correction changes only its status.

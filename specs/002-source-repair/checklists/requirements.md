@@ -42,3 +42,4 @@
 - Amendment (owner's decision, feature 003 R12): FR-016, SC-007, US5, T052/T053/T056 now read "never without a recorded, marked reading"; the recording and marking of readings belong to 003, and `render_sentence.md` stays "as written".
 - Key change: next/previous correction is `}` / `{` because `[` / `]` already step through rendering versions.
 - Known limitations: quality-scoring thresholds are provisional until recalibrated on real books; damage under about 2% of words reads as clean.
+- Second amendment (owner's decision): single-sentence renderings may also report readings, under the same recording and marking; FR-016, US5, and research R9 updated. This replaces the "stays as written" note above once feature 003 is built.
