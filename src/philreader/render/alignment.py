@@ -15,7 +15,7 @@ from typing import Any
 class SourceSentenceRef:
     id: str
     label: str
-    start: int  # offsets into the block text
+    start: int  # offsets into the context's block_text
     end: int
 
 
@@ -26,6 +26,13 @@ class ChunkContext:
     block_text: str
     sentences: list[SourceSentenceRef]
     surrounding_text: str = ""  # chunk + preceding blocks' source, for term relevance
+    offset_map: Any = None      # set when block_text is the corrected text (repair OffsetMap)
+
+    def original_span(self, start: int, end: int) -> tuple[int, int]:
+        """Offsets in block_text -> offsets in the stored, never-changed block text."""
+        if self.offset_map is None:
+            return start, end
+        return self.offset_map.to_original(start), self.offset_map.to_original(end, end=True)
 
     @property
     def text(self) -> str:

@@ -4,7 +4,7 @@
 import { api } from "./api.js";
 import { clear, el, toast } from "./dom.js";
 import { register } from "./keyboard.js";
-import { extensions, reader, toggleOverlay } from "./reader.js";
+import { extensions, reader, showingOriginal, toggleOverlay } from "./reader.js";
 
 const panel = () => document.getElementById("side-panel");
 let showing = null; // {kind, id}
@@ -58,14 +58,19 @@ function textPosition(root, offset) {
   return null;
 }
 
-// Highlights source text [s_start, s_end) (chunk-relative) inside the given row's source cell.
-export function highlightSource(rowIdx, sentenceId, sStart, sEnd, scroll = true) {
+// Highlights a term occurrence inside the given row's source cell. Offsets are chunk-relative and differ
+// between the corrected text and the original-extraction view.
+export function highlightSource(rowIdx, term, scroll = true) {
   clearSourceHighlight();
   const cells = reader.cells[rowIdx];
   if (!cells) return null;
   const row = reader.rows[rowIdx];
-  const sent = row.source.sentences.find((s) => s.id === sentenceId);
-  const span = cells.source.querySelector(`.sentence[data-sid="${sentenceId}"]`);
+  const original = showingOriginal() && row.source.original_text !== undefined;
+  const sentences = original ? row.source.original_sentences : row.source.sentences;
+  const sStart = original ? term.orig_s_start : term.s_start;
+  const sEnd = original ? term.orig_s_end : term.s_end;
+  const sent = sentences.find((s) => s.id === term.source_sentence_id);
+  const span = cells.source.querySelector(`.sentence[data-sid="${term.source_sentence_id}"]`);
   if (!sent || !span) return null;
   const a = textPosition(span, sStart - sent.start);
   const b = textPosition(span, sEnd - sent.start);
@@ -107,7 +112,7 @@ export async function openEntry(entryId, occurrence) {
 function showOccurrence(o) {
   const i = rowIndexOf(o.chunk_id);
   if (i < 0) return;
-  highlightSource(i, o.source_sentence_id, o.s_start, o.s_end);
+  highlightSource(i, o);
 }
 
 function buildEntry(p, d) {
@@ -121,7 +126,7 @@ function buildEntry(p, d) {
     const i = rowIndexOf(o.chunk_id);
     const label = `${o.page_display ? `p. ${o.page_display} · ` : ""}row ${i + 1}`;
     occ.append(el("li", null, el("button", { type: "button", class: "link occurrence",
-      onclick: () => { highlightSource(i, o.source_sentence_id, o.s_start, o.s_end); } }, label)));
+      onclick: () => { highlightSource(i, o); } }, label)));
   }
   p.append(el("h3", null, `Occurrences (${d.occurrences.length} rendered, ${d.source_matches.length} in the source)`), occ);
 

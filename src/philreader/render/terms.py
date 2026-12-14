@@ -90,10 +90,11 @@ def resolve_terms(ctx, glossary: dict[str, dict[str, Any]], raw_terms: list[Any]
         s_span = (s_free or s_spans)[0]
         taken.append(r_span)
         s_taken.append(s_span)
+        s_start, s_end = ctx.original_span(src.start + s_span[0], src.start + s_span[1])
         out.append({
             "entry_id": entry["entry_id"], "entry_version_id": entry["version_id"],
             "sentence_index": rid_index[rid], "r_start": r_span[0], "r_end": r_span[1],
-            "source_sentence_id": src.id, "s_start": src.start + s_span[0], "s_end": src.start + s_span[1],
+            "source_sentence_id": src.id, "s_start": s_start, "s_end": s_end,
         })
     return errors, out
 

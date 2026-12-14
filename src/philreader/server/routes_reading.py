@@ -13,7 +13,7 @@ from philreader.db.repo import renderings as renderings_repo
 from philreader.db.repo import units as units_repo
 from philreader.render.events import END
 from philreader.render.prompts import UnitContext
-from philreader.repair.effective import effective_block, effective_span
+from philreader.repair.effective import effective_block, effective_span, localize_terms
 from philreader.db.connection import sha256_nfc
 from philreader.server.app import ApiError, AppState, get_state
 
@@ -63,10 +63,7 @@ def row_payload(state: AppState, uc: UnitContext, chunk: dict[str, Any], preread
     if shown is not None and stale:
         shown["terms"] = []           # source offsets no longer match the text it was made from (research R8)
     if shown is not None:
-        # Term source offsets are block offsets; the UI works chunk-relative, in effective coordinates.
-        for t in shown["terms"]:
-            t["s_start"] = m.to_effective(t["s_start"]) - a
-            t["s_end"] = m.to_effective(t["s_end"], end=True) - a
+        localize_terms(eb, shown["terms"], start, end)
     block_locs = locators.get(block["id"], [])
     at_start = [loc for loc in block_locs if loc["offset"] <= start]
     page = at_start[-1] if at_start else None

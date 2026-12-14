@@ -3,6 +3,8 @@
 
 from philreader.db.connection import sha256_nfc
 from philreader.db.repo import corrections as corr
+from philreader.render.alignment import validate_rendering
+from philreader.render.prompts import UnitContext
 from philreader.repair.effective import effective_chunk_text
 import re
 
@@ -117,3 +119,25 @@ def test_a_rendering_without_a_recorded_hash_is_compared_with_the_original_chunk
         conn.execute("UPDATE rendering_versions SET source_text_sha256 = NULL")
     data = app_client.get(f"/api/units/{unit_id}").json()
     assert data["stale_count"] == 0 and all(r["stale"] is False for r in data["rows"])
+
+
+def test_term_quotes_from_corrected_text_pass_alignment_and_store_original_offsets(app_client, app, fake_client):
+    """The model quotes the text it was sent (corrected); stored offsets stay in the original's coordinates."""
+    doc_id, unit_id, _ = repaired_and_rendered(app_client, app, fake_client)
+    db = app.state.pr.db
+    uc = UnitContext.load(db, unit_id)
+    original = db.one("SELECT text FROM blocks WHERE id = ?", (block_of(app, doc_id),))["text"]
+    block = uc.blocks[0]
+    sent = next(s for s in uc.sentences[block["id"]] if "human being" in uc.sentence_text(block, s))
+    ctx = next(uc.context(ch["id"]) for ch in uc.chunks
+               if any(s["id"] == sent["id"] for s in uc.chunk_sentences(ch["id"])))
+    ref = next(s for s in ctx.sentences if s.id == sent["id"])
+    glossary = {"g1": {"entry_id": "e", "version_id": "v", "origin": "user", "term": "human", "rendered_as": "person",
+                       "surface_forms": ["human"]}}
+    output = {"sentences": [{"id": "r1", "text": "A person.", "covers": [s.label for s in ctx.sentences]}],
+              "terms": [{"entry": "g1", "rendered_sentence": "r1", "rendered": "person",
+                         "source_sentence": ref.label, "source": "human"}]}
+    result = validate_rendering(ctx, glossary, output)
+    assert result.ok, result.errors
+    term = result.terms[0]
+    assert original[term["s_start"]:term["s_end"]] == "hurnan"       # the corrected word's place in the original

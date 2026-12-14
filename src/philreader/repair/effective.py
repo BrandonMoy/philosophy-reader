@@ -188,6 +188,28 @@ def effective_span(eb: EffectiveBlock, start: int, end: int) -> tuple[int, int]:
     return eb.offset_map.to_effective(start), eb.offset_map.to_effective(end, end=True)
 
 
+def localize_terms(eb: EffectiveBlock, terms: list[dict[str, Any]], start: int, end: int) -> None:
+    """Stored term offsets are positions in the original block; the reading view works chunk-relative.
+
+    ``start``/``end`` are the chunk's original span. ``s_start``/``s_end`` become positions in the corrected
+    chunk text; ``orig_s_start``/``orig_s_end`` serve the original-extraction view."""
+    base, _ = effective_span(eb, start, end)
+    for t in terms:
+        a, b = t["s_start"], t["s_end"]
+        t["orig_s_start"], t["orig_s_end"] = a - start, b - start
+        t["s_start"] = eb.offset_map.to_effective(a) - base
+        t["s_end"] = eb.offset_map.to_effective(b, end=True) - base
+
+
+def chunk_original_span(db: Database, chunk_id: str) -> tuple[str, int, int]:
+    """``(block_id, start, end)`` of a chunk in the original block text."""
+    chunk = db.one("SELECT block_id, first_sentence_seq, last_sentence_seq FROM chunks WHERE id = ?", (chunk_id,))
+    if chunk is None:
+        raise KeyError(chunk_id)
+    spans = sentence_spans(db, chunk["block_id"])
+    return chunk["block_id"], spans[chunk["first_sentence_seq"]][0], spans[chunk["last_sentence_seq"]][1]
+
+
 def effective_sentence_text(db: Database, block_id: str, seq: int) -> str:
     eb = effective_block(db, block_id)
     s, e = sentence_spans(db, block_id)[seq]

@@ -152,15 +152,16 @@ def grading_item(ctx: EvalContext, item_id: str, unit_id: str, chunk_ids: list[s
         v = renderings_repo.version_detail(db, vid)
         sents = uc.chunk_sentences(cid)
         labels = {s["id"]: s["label"] for s in sents}
-        for s in sents:
-            source.append({"id": s["id"], "label": s["label"], "text": chunk["block_text"][s["start"]:s["end"]]})
+        block = uc.block(chunk["block_id"])
+        for s in sents:                                      # the graders see what the renderer saw
+            source.append({"id": s["id"], "label": s["label"], "text": uc.sentence_text(block, s)})
         for s in v["sentences"]:
             rendering.append({"id": f"{uc.chunk_label(cid)}.{len(rendering) + 1}", "text": s["text"],
                               "covers": s["covers"], "covers_labels": [labels[c] for c in s["covers"]]})
         for t in v["terms"]:
             glossary_used[t["entry_version_id"]] = True
     entries = [e for e in glossary.relevant_entries(db, uc.unit["document_id"], [s["text"] for s in source])]
-    ctx_text = "\n\n".join(b["text"] for b in uc.blocks if b["id"] not in {uc.chunk(c)["block_id"] for c in chunk_ids})
+    ctx_text = "\n\n".join(uc.block_text(b) for b in uc.blocks if b["id"] not in {uc.chunk(c)["block_id"] for c in chunk_ids})
     return {"id": item_id, "source": source, "rendering": rendering, "context": ctx_text[:6000],
             "glossary": [{"term": e["term"], "rendered_as": e["rendered_as"], "gloss": e["gloss"],
                           "surface_forms": e["surface_forms"]} for e in entries]}

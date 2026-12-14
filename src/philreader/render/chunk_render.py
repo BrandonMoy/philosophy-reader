@@ -31,10 +31,9 @@ class BatchResult:
 
 def relative_detail(uc: UnitContext, chunk_id: str, detail: dict[str, Any]) -> dict[str, Any]:
     """Term source offsets are stored as block offsets; the reading view works chunk-relative."""
-    start, _ = uc.chunk_span(chunk_id)
-    for t in detail["terms"]:
-        t["s_start"] -= start
-        t["s_end"] -= start
+    from philreader.repair.effective import effective_block, localize_terms
+
+    localize_terms(effective_block(uc.db, uc.chunk(chunk_id)["block_id"]), detail["terms"], *uc.chunk_span(chunk_id))
     return detail
 
 

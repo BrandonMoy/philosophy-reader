@@ -114,7 +114,7 @@ paragraph). The response for a single chunk includes `est_usd` for display.
 | Method & path | Request | Response |
 |---|---|---|
 | `GET /api/documents/{id}/glossary` | | `[{entry_id, term, gloss, rendered_as, surface_forms, origin, state, occurrence_count}]` |
-| `GET /api/glossary/{entry_id}` | | Entry + `versions[]` + `occurrences: [{chunk_id, rendered_sentence_id, r_start, r_end, source_sentence_id, s_start, s_end, page_display}]` |
+| `GET /api/glossary/{entry_id}` | | Entry + `versions[]` + `occurrences: [{chunk_id, rendered_sentence_id, r_start, r_end, source_sentence_id, s_start, s_end, orig_s_start, orig_s_end, page_display}]`; `s_*` are chunk-relative in the corrected text, `orig_s_*` in the original extraction |
 | `POST /api/documents/{id}/glossary` | `{term, gloss, rendered_as?, surface_forms?}` | `201`: origin `user` |
 | `PATCH /api/glossary/{entry_id}` | Any of `{term, gloss, rendered_as, surface_forms}` | `200`: new version, origin `user` |
 | `DELETE /api/glossary/{entry_id}` | | `200`: `removed` tombstone version (nothing deleted) |

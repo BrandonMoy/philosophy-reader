@@ -228,14 +228,10 @@ def get_version(chunk_id: str, version_id: str, state: AppState = Depends(get_st
 
 def chunk_relative(state: AppState, chunk_id: str, detail: dict) -> dict:
     """Term source offsets are stored as block offsets; the reading view works chunk-relative."""
-    from philreader.render.prompts import UnitContext
-    from philreader.db.repo import chunks as chunks_repo
+    from philreader.repair.effective import chunk_original_span, effective_block, localize_terms
 
-    chunk = chunks_repo.get_chunk(state.db, chunk_id)
-    start, _ = UnitContext.load(state.db, chunk["reading_unit_id"]).chunk_span(chunk_id)
-    for t in detail["terms"]:
-        t["s_start"] -= start
-        t["s_end"] -= start
+    block_id, start, end = chunk_original_span(state.db, chunk_id)
+    localize_terms(effective_block(state.db, block_id), detail["terms"], start, end)
     return detail
 
 

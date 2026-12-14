@@ -12,6 +12,8 @@ from philreader.db.repo import glossary as repo
 from philreader.db.repo import units as units_repo
 from philreader.glossary import service
 from philreader.render.terms import find_surface_forms
+from philreader.repair.effective import (chunk_original_span, effective_block, effective_span,
+                                         localize_terms)
 from philreader.server.app import ApiError, AppState, get_state
 
 router = APIRouter(prefix="/api")
@@ -78,10 +80,13 @@ def get_entry(entry_id: str, state: AppState = Depends(get_state)):
     occurrences = []
     for o in repo.occurrences(state.db, entry_id):
         block = state.db.one("SELECT block_id FROM source_sentences WHERE id = ?", (o["source_sentence_id"],))
+        _, start, end = chunk_original_span(state.db, o["chunk_id"])
+        offsets = {"s_start": o["s_start"], "s_end": o["s_end"]}
+        localize_terms(effective_block(state.db, block["block_id"]), [offsets], start, end)
         occurrences.append({
             "chunk_id": o["chunk_id"], "rendering_version_id": o["rendering_version_id"],
             "rendered_sentence_id": o["rendered_sentence_id"], "r_start": o["r_start"], "r_end": o["r_end"],
-            "source_sentence_id": o["source_sentence_id"], "s_start": o["s_start"], "s_end": o["s_end"],
+            "source_sentence_id": o["source_sentence_id"], **offsets,
             "page_display": page_display_for(state, block["block_id"], o["s_start"]),
         })
     # Deterministic surface-form scan of the source (where the term occurs, rendered or not).
@@ -91,11 +96,14 @@ def get_entry(entry_id: str, state: AppState = Depends(get_state)):
         for u in units_repo.units_for_set(state.db, bs["id"]):
             for s in units_repo.sentences_for_unit(state.db, u["id"]):
                 block = units_repo.get_block(state.db, s["block_id"])
-                text = block["text"][s["start"]:s["end"]]
-                for a, b in find_surface_forms(cur["surface_forms"], text):
+                eb = effective_block(state.db, block["id"])      # search the corrected text ...
+                first, last = effective_span(eb, s["start"], s["end"])
+                for a, b in find_surface_forms(cur["surface_forms"], eb.text[first:last]):
+                    a = eb.offset_map.to_original(first + a)          # ... and report original positions
+                    b = eb.offset_map.to_original(first + b, end=True)
                     matches.append({"unit_id": u["id"], "source_sentence_id": s["id"], "label": s["label"],
-                                    "s_start": s["start"] + a, "s_end": s["start"] + b,
-                                    "page_display": page_display_for(state, s["block_id"], s["start"] + a)})
+                                    "s_start": a, "s_end": b,
+                                    "page_display": page_display_for(state, s["block_id"], a)})
     return {
         "entry_id": entry_id, "document_id": entry["document_id"], "key": entry["key"],
         "term": cur["term"], "gloss": cur["gloss"], "rendered_as": cur["rendered_as"],

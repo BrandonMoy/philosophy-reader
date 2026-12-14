@@ -88,7 +88,7 @@ class UnitContext:
         return ss[0]["start"], ss[-1]["end"]
 
     # Requests are built from the effective text: the original plus the corrections in force (FR-014).
-    # Alignment and term offsets stay in original coordinates (the reader maps them for display).
+    # Alignment checks quotes against that same text; stored term offsets stay in original coordinates.
     def _effective(self, block_id: str):
         if block_id not in self._eff:
             from philreader.repair.effective import effective_block
@@ -138,12 +138,19 @@ class UnitContext:
 
     def context(self, chunk_id: str) -> ChunkContext:
         c = self._by_chunk[chunk_id]
-        refs = [SourceSentenceRef(s["id"], s["label"], s["start"], s["end"]) for s in self.chunk_sentences(chunk_id)]
         block = self._by_block[c["block_id"]]
+        text, offset_map, spans = block["text"], None, [(s["start"], s["end"]) for s in self.chunk_sentences(chunk_id)]
+        if self.db is not None:
+            from philreader.repair.effective import effective_span
+            eb = self._effective(block["id"])
+            text, offset_map = eb.text, eb.offset_map
+            spans = [effective_span(eb, a, b) for a, b in spans]
+        refs = [SourceSentenceRef(s["id"], s["label"], a, b)
+                for s, (a, b) in zip(self.chunk_sentences(chunk_id), spans)]
         preceding = self.preceding_blocks(chunk_id, 2)
         surrounding = "\n\n".join([self.block_text(b) for b in preceding] + [self.block_text(block)])
-        return ChunkContext(chunk_id=chunk_id, label=self.chunk_label(chunk_id), block_text=block["text"],
-                            sentences=refs, surrounding_text=surrounding)
+        return ChunkContext(chunk_id=chunk_id, label=self.chunk_label(chunk_id), block_text=text,
+                            sentences=refs, surrounding_text=surrounding, offset_map=offset_map)
 
     def preceding_blocks(self, chunk_id: str, n: int) -> list[dict[str, Any]]:
         c = self._by_chunk[chunk_id]
