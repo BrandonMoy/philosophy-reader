@@ -1,0 +1,50 @@
+# Public domain: Kant, Critique of Pure Reason, Introduction, translated by J. M. D. Meiklejohn (1855).
+id: kant-pure-knowledge
+title: Knowledge independent of experience
+glossary:
+- term: à priori
+  gloss: known independently of experience
+  kind: foreign
+  surface_forms:
+  - à priori
+- term: à posteriori
+  gloss: known from experience
+  kind: foreign
+  surface_forms:
+  - à posteriori
+- term: empirical knowledge
+  gloss: knowledge that has its source in experience
+  confusable_with:
+  - pure knowledge
+paragraphs:
+- text: >-
+    But, though all our knowledge begins with experience, it by no means follows that all arises out of experience.
+    For, on the contrary, it is quite possible that our empirical knowledge is a compound of that which we receive
+    through impressions, and that which the faculty of cognition supplies from itself (sensuous impressions giving
+    merely the occasion), an addition which we cannot distinguish from the original element given by sense, till
+    long practice has made us attentive to, and skilful in separating it. It is, therefore, a question which requires
+    close investigation, and not to be answered at first sight, whether there exists a knowledge altogether independent
+    of experience, and even of all sensuous impressions? Knowledge of this kind is called à priori, in contradistinction
+    to empirical knowledge, which has its sources à posteriori, that is, in experience.
+  must_preserve:
+  - id: begins-not-arises
+    claim: That all knowledge begins with experience does not imply that all of it arises out of experience.
+  - id: compound
+    claim: It is quite possible that empirical knowledge is a compound of what comes through impressions and what
+      the faculty of cognition supplies from itself.
+  - id: needs-practice
+    claim: The addition made by cognition cannot be told apart from what the senses give until long practice has
+      made us skilful in separating it.
+  - id: open-question
+    claim: Whether there is knowledge wholly independent of experience needs close investigation and cannot be answered
+      at first sight.
+  required_terms:
+  - empirical knowledge
+  required_glosses:
+  - à priori
+  - à posteriori
+  forbidden_substitutions:
+  - source: cognition
+    forbidden: consciousness
+  - source: empirical
+    forbidden: experiential

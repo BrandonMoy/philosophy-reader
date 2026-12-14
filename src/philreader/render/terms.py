@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from functools import lru_cache
 from typing import Any
+
+log = logging.getLogger("philreader.render")
+MAX_GLOSS = 200
 
 
 @lru_cache(maxsize=4096)
@@ -99,7 +103,8 @@ def resolve_terms(ctx, glossary: dict[str, dict[str, Any]], raw_terms: list[Any]
     return errors, out
 
 
-def check_required_terms(ctx, glossary: dict[str, dict[str, Any]], resolved: list[dict[str, Any]]) -> list[str]:
+def check_required_terms(ctx, glossary: dict[str, dict[str, Any]], resolved: list[dict[str, Any]],
+                         ordinary: frozenset[str] = frozenset()) -> list[str]:
     """Rule 6: a user-edited entry whose surface form occurs in the chunk must appear in its
     ``rendered_as`` form in the rendering (FR-011, SC-004)."""
     errors = []
@@ -108,8 +113,76 @@ def check_required_terms(ctx, glossary: dict[str, dict[str, Any]], resolved: lis
     for lab, e in glossary.items():
         if e.get("origin") != "user":
             continue
+        if e.get("kind") == "special_sense" and lab in ordinary:
+            continue  # declared as used in its ordinary sense (specs/003 research R3)
         if any(surface_form_occurs(f, chunk_text) for f in e.get("surface_forms") or [e["term"]]):
             if e["rendered_as"] not in rendering:
                 errors.append(f"{ctx.label}: the reader's (user-edited) glossary entry {lab} \"{e['term']}\" must be "
                               f"rendered as \"{e['rendered_as']}\", which does not appear in the rendering")
     return errors
+
+
+# --- annotations (specs/003): what the model says about a rendering, beyond sentences and terms --------------
+
+# output array -> (annotation kind, the field holding its text)
+ANNOTATION_FIELDS = {"glosses": ("gloss", "gloss"), "readings": ("reading", "read_as"),
+                     "ambiguities": ("ambiguity", "note")}
+
+
+def _place(ctx, item: Any, field_name: str, resolved: list[dict[str, Any]],
+           rid_index: dict[str, int]) -> tuple[str, dict[str, Any] | None, str | None]:
+    """``(problem, annotation fields, source sentence id)``; the problem is empty when the item resolves."""
+    if not isinstance(item, dict):
+        return "not an object", None, None
+    by_label = {s.label: s for s in ctx.sentences}
+    src = by_label.get(str(item.get("source_sentence")))
+    sid = src.id if src else None
+    rid = str(item.get("rendered_sentence", ""))
+    source, rendered, text = item.get("source"), item.get("rendered"), item.get(field_name)
+    if src is None:
+        return "unknown source sentence", None, sid
+    if not isinstance(source, str) or not source or source not in ctx.sentence_text(src):
+        return "the source text is not in the source sentence", None, sid
+    if rid not in rid_index or src.id not in resolved[rid_index[rid]]["covers"]:
+        return "the rendered sentence does not restate that source sentence", None, sid
+    r_text = resolved[rid_index[rid]]["text"]
+    if not isinstance(rendered, str) or not rendered or rendered not in r_text:
+        return "the rendered text is not in the rendered sentence", None, sid
+    if not isinstance(text, str) or not text.strip() or len(text.strip()) > MAX_GLOSS:
+        return f"'{field_name}' is empty or longer than {MAX_GLOSS} characters", None, sid
+    start = r_text.index(rendered)
+    return "", {"source_sentence_id": src.id, "sentence_index": rid_index[rid], "r_start": start,
+                "r_end": start + len(rendered), "word": source, "gloss": text.strip()}, sid
+
+
+def resolve_annotations(ctx, glossary: dict[str, dict[str, Any]], output: dict[str, Any],
+                        resolved: list[dict[str, Any]],
+                        rid_index: dict[str, int]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """``(annotations, unplaced readings)``. Nothing here can fail alignment: what does not resolve is dropped
+    and logged, and a dropped reading is returned so the reading check can flag it."""
+    out: list[dict[str, Any]] = []
+    unplaced: list[dict[str, Any]] = []
+
+    def array(name: str) -> list[Any]:
+        value = output.get(name)
+        return value if isinstance(value, list) else []
+
+    for name, (kind, field_name) in ANNOTATION_FIELDS.items():
+        for n, item in enumerate(array(name)):
+            problem, fields, sid = _place(ctx, item, field_name, resolved, rid_index)
+            if fields is not None:
+                out.append({"kind": kind, **fields})
+                continue
+            log.info("%s: dropped %s #%d: %s", ctx.label, kind, n + 1, problem)
+            if kind == "reading" and isinstance(item, dict) and isinstance(item.get("source"), str):
+                unplaced.append({"source": item["source"][:MAX_GLOSS], "source_sentence_id": sid})
+    for lab in array("ordinary_sense"):
+        entry = glossary.get(str(lab))
+        if entry is None:
+            log.info("%s: dropped ordinary_sense for unknown entry %r", ctx.label, lab)
+            continue
+        out.append({"kind": "ordinary_sense", "entry_id": entry["entry_id"], "entry_version_id": entry["version_id"]})
+    for word in array("not_foreign"):
+        if isinstance(word, str) and word.strip() and len(word) <= MAX_GLOSS:
+            out.append({"kind": "not_foreign", "word": word.strip()})
+    return out, unplaced

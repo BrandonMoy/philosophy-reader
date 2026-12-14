@@ -106,7 +106,9 @@ async def test_sentence_request_builder(rendered):
     v = renderings_repo.version_detail(state.db, vid)
     sr = build_sentence_request(state.profile(), MODEL, uc, cid, pre, [], v, v["sentences"][2]["id"])
     req = sr.request
-    assert req.system == state.profile().system_prompt("render_sentence")
+    from philreader.render.prompts import output_system
+
+    assert req.system == output_system(state.profile(), "render_sentence")
     text = req.messages[0]["content"][1]["text"]
     assert "[r3]" in text and "s1.3" in text
     assert req.messages[0]["content"][0]["cache_control"] == {"type": "ephemeral"}

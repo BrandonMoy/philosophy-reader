@@ -44,6 +44,8 @@ _DELETES = [
     ("term_occurrences", f"rendering_version_id IN ({_RV}) OR entry_id IN ({_GE})"),
     ("background_notes", f"chunk_id IN ({_C}) OR entry_id IN ({_GE})"),
     ("self_checks", f"chunk_id IN ({_C})"),
+    ("rendering_quality", f"rendering_version_id IN ({_RV})"),
+    ("rendering_annotations", f"rendering_version_id IN ({_RV})"),
     ("rendered_sentences", f"rendering_version_id IN ({_RV})"),
     ("rendering_versions", f"chunk_id IN ({_C})"),
     ("chunks", f"block_id IN ({_B})"),
@@ -123,9 +125,10 @@ def insert_extracted_blocks(db: Database, extraction_id: str, blocks: list[dict[
             bid = b.get("id") or new_id()
             conn.execute(
                 """INSERT INTO extracted_blocks (id, extraction_id, seq, kind, text, page_index, y,
-                       page_breaks, style) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                       page_breaks, style, italics) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (bid, extraction_id, seq, b.get("kind", "paragraph"), b["text"], b.get("page_index"),
-                 b.get("y"), dumps(b.get("page_breaks", [])), dumps(b.get("style", {}))),
+                 b.get("y"), dumps(b.get("page_breaks", [])), dumps(b.get("style", {})),
+                 dumps(b.get("italics", []))),
             )
             ids.append(bid)
     return ids
@@ -134,7 +137,8 @@ def insert_extracted_blocks(db: Database, extraction_id: str, blocks: list[dict[
 def extracted_blocks(db: Database, extraction_id: str) -> list[dict[str, Any]]:
     rows = db.all("SELECT * FROM extracted_blocks WHERE extraction_id = ? ORDER BY seq", (extraction_id,))
     return [
-        {**dict(r), "page_breaks": loads(r["page_breaks"], []), "style": loads(r["style"], {})}
+        {**dict(r), "page_breaks": loads(r["page_breaks"], []), "style": loads(r["style"], {}),
+         "italics": loads(r["italics"], [])}
         for r in rows
     ]
 

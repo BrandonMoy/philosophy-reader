@@ -89,3 +89,26 @@ def test_term_occurrences_dropped_when_string_gone(db, profile):
     assert len(d["terms"]) == 3  # r1's occurrence is gone; r4's moved
     t4 = next(t for t in d["terms"] if t["rendered_sentence_id"] == d["sentences"][3]["id"])
     assert d["sentences"][3]["text"][t4["r_start"]:t4["r_end"]] == "à priori"
+
+
+def test_annotations_move_with_the_words_or_are_dropped(db):
+    from philreader.db.repo import quality_checks as quality_repo
+    from philreader.db.repo import renderings as renderings_repo
+    from philreader.render.edits import create_user_version
+    from tests.unit.helpers import seed_minimal
+
+    ids = seed_minimal(db)
+    base = renderings_repo.insert_rendering_version(
+        db, chunk_id=ids["chunk_id"], author="ai", request={"kind": "initial"},
+        sentences=[{"text": "We say colo here and will go.", "covers": [ids["sentence_id"]]}],
+        preread_version_id=None, provenance_call_id=ids["call_id"], annotations=[
+            {"kind": "gloss", "source_sentence_id": ids["sentence_id"], "sentence_index": 0, "r_start": 7,
+             "r_end": 11, "word": "colo", "gloss": "g"},
+            {"kind": "reading", "source_sentence_id": ids["sentence_id"], "sentence_index": 0, "r_start": 21,
+             "r_end": 25, "word": "wiH", "gloss": "will"},
+            {"kind": "not_foreign", "word": "bei"}])
+    new = create_user_version(db, ids["chunk_id"], base["id"], [
+        {"rendered_sentence_id": base["sentence_ids"][0], "text": "Here we say colo and shall go."}])
+    got = quality_repo.annotations(db, new["id"])
+    assert [a["kind"] for a in got] == ["gloss", "not_foreign"]
+    assert (got[0]["r_start"], got[0]["r_end"]) == (12, 16)

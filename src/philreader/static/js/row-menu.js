@@ -2,6 +2,7 @@
 // version arrows, sentence-by-sentence edit, copy with the AI note. Every action appends a version.
 
 import { api } from "./api.js";
+import { openResults } from "./checks.js";
 import { clear, el, toast } from "./dom.js";
 import { register } from "./keyboard.js";
 import { currentRow, extensions, openStream, reader, redrawRow } from "./reader.js";
@@ -172,7 +173,8 @@ function decorateMarginCell(row, idx, cell) {
   menu.append(btn("regenerate", "Regenerate", openRegenerate, "Regenerate (r)"));
   if (row.shown_version) {
     menu.append(btn("regen-sentence", "Redo sentence", regenerateSentence, "Regenerate current sentence (s)"),
-      btn("edit", "Edit", openEditor, "Edit (e)"), btn("copy", "Copy", copyRow, "Copy with AI note (c)"));
+      btn("edit", "Edit", openEditor, "Edit (e)"), btn("copy", "Copy", copyRow, "Copy with AI note (c)"),
+      btn("check-results", "Check results", openResults, "Check results (i)"));
   }
   cell.append(menu);
 }

@@ -72,7 +72,8 @@ class ReextractResult:
 
 
 def _block_signature(blocks: list[dict[str, Any]]) -> list[tuple]:
-    return [(b.get("kind", "paragraph"), b["text"], b.get("page_index")) for b in blocks]
+    return [(b.get("kind", "paragraph"), b["text"], b.get("page_index"), tuple(b.get("italics") or ()))
+            for b in blocks]
 
 
 def _norm(text: str) -> str:

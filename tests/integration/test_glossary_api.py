@@ -129,3 +129,18 @@ def test_glossary_changed_event(app_client):
     events = read_stream(app_client, unit_id)
     changed = [e for e in events if e["type"] == "glossary_changed"]
     assert changed and len(changed[0]["entry_ids"]) == 3
+
+
+def test_kind_and_confusable_with_round_trip(app_client):
+    doc = app_client.post("/api/documents/text", json={"title": "K", "text": "The world is wide."}).json()
+    doc_id = doc["document"]["id"]
+    r = app_client.post(f"/api/documents/{doc_id}/glossary",
+                        json={"term": "world", "gloss": "g", "kind": "special_sense", "confusable_with": ["earth"]})
+    assert r.status_code == 201, r.text
+    entry = app_client.get(f"/api/documents/{doc_id}/glossary").json()[0]
+    assert entry["kind"] == "special_sense" and entry["confusable_with"] == ["earth"]
+    app_client.patch(f"/api/glossary/{entry['entry_id']}", json={"kind": "foreign"})
+    detail = app_client.get(f"/api/glossary/{entry['entry_id']}").json()
+    assert detail["kind"] == "foreign" and detail["confusable_with"] == ["earth"]
+    for bad in ({"kind": "nonsense"}, {"confusable_with": ["x" * 81]}):
+        assert app_client.patch(f"/api/glossary/{entry['entry_id']}", json=bad).status_code == 422

@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from philreader.db.connection import Database, dumps, loads, new_id, now_iso
+from philreader.db.repo import quality_checks as quality_repo
 
 
 # --- pre-read ---------------------------------------------------------------------------------
@@ -72,7 +73,8 @@ def insert_rendering_version(db: Database, *, chunk_id: str, author: str, reques
                              sentences: list[dict[str, Any]], preread_version_id: str | None,
                              provenance_call_id: str | None, based_on_version_id: str | None = None,
                              terms: list[dict[str, Any]] | None = None,
-                             source_text_sha256: str | None = None) -> dict[str, Any]:
+                             source_text_sha256: str | None = None,
+                             annotations: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Insert one validated version in a single transaction.
 
     ``sentences``: ``[{text, author, covers: [source_sentence_id, ...]}]`` in display order.
@@ -111,6 +113,8 @@ def insert_rendering_version(db: Database, *, chunk_id: str, author: str, reques
                 (new_id(), version_id, t["entry_id"], t["entry_version_id"], sentence_ids[t["sentence_index"]],
                  t["r_start"], t["r_end"], t["source_sentence_id"], t["s_start"], t["s_end"]),
             )
+        if annotations:
+            quality_repo.insert_annotations(db, version_id, annotations, sentence_ids)
     return {"id": version_id, "seq": seq, "sentence_ids": sentence_ids, "text": text}
 
 

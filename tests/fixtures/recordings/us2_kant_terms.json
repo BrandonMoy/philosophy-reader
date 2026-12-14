@@ -26,7 +26,7 @@
       "step": {
         "kind": "preread"
       },
-      "request_hash": "b38f3461e65973de715a6006d4b5e273ef75cc1b0305e0d7d13781c37fa037ef",
+      "request_hash": "04ee5e5d9747bb121e7193fd6a051fe11598d09c105a324753faeb1f002925f0",
       "response": {
         "outline": [
           {
@@ -85,7 +85,7 @@
           "c1.1"
         ]
       },
-      "request_hash": "9bf66585f98bbdb2ae9f5d0056084b7b1584c5761b097585e39d6af3801fb52c",
+      "request_hash": "d9a90da8a2444d1198fb903b27686ec3a210c8007c0d6d7ab74f11ff36c36449",
       "response": {
         "chunks": [
           {
@@ -168,7 +168,7 @@
           "c2.1"
         ]
       },
-      "request_hash": "7cbd127c3edc105fce71b0dab91070e0d100afbe948830dab8bb3450f8f65e9f",
+      "request_hash": "9ba6c8a3fc737db0c16973567c1aa30bf95f1a4907e1e3e2e3112fc8c908a78d",
       "response": {
         "chunks": [
           {
@@ -267,7 +267,7 @@
         "variant": 1
       },
       "note": "Regeneration after the reader edited 'à priori' to render as 'a priori'.",
-      "request_hash": "d0cc900977bf2f407e7bb9ebb8b0b629397e5b74e79199d18b823a8c8ba96824",
+      "request_hash": "6a3a7bfa40f5a132597f59f4f61aefb12659ae11dd6b7ba2126ffa3f69879689",
       "response": {
         "chunks": [
           {

@@ -92,6 +92,8 @@ function rowIndexOf(chunkId) {
   return reader.rows.findIndex((r) => r.chunk_id === chunkId);
 }
 
+const KINDS = [["term", "Term"], ["special_sense", "Special sense"], ["foreign", "Foreign word"]];
+
 function originBadge(e) {
   if (e.state === "removed") return el("span", { class: "badge" }, "Removed");
   return el("span", { class: "badge" }, e.origin === "user" ? "Edited by you" : "AI-suggested");
@@ -120,6 +122,9 @@ function buildEntry(p, d) {
   p.append(el("h2", null, d.term), originBadge(d));
   p.append(el("p", null, d.gloss || el("span", { class: "muted" }, "(no gloss)")));
   p.append(el("p", { class: "muted" }, `Rendered as “${d.rendered_as}” · source spellings: ${d.surface_forms.join(", ")}`));
+  const kind = (KINDS.find(([value]) => value === d.kind) || KINDS[0])[1];
+  p.append(el("p", { class: "muted" }, `Kind: ${kind}`,
+    d.confusable_with.length ? ` · Must not be replaced by: ${d.confusable_with.join(", ")}` : ""));
   const occ = el("ul", { class: "occurrences" });
   const shownHere = d.occurrences.filter((o) => rowIndexOf(o.chunk_id) >= 0);
   for (const o of shownHere) {
@@ -159,15 +164,20 @@ function buildEditForm(p, d) {
     el("label", null, "Gloss", el("textarea", { name: "gloss" }, d.gloss)),
     el("label", null, "Source spellings (comma-separated)",
       el("input", { name: "surface_forms", value: d.surface_forms.join(", ") })),
+    el("label", null, "Kind", el("select", { name: "kind" },
+      KINDS.map(([value, label]) => el("option", { value, selected: d.kind === value }, label)))),
+    el("label", null, "Must not be replaced by (comma-separated)",
+      el("input", { name: "confusable_with", value: d.confusable_with.join(", ") })),
     el("div", { class: "actions" }, el("button", { type: "submit", class: "primary" }, "Save"),
       el("button", { type: "button", class: "cancel-edit" }, "Cancel")));
   form.querySelector(".cancel-edit").addEventListener("click", () => openEntry(d.entry_id));
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
+    const words = (name) => String(fd.get(name) || "").split(",").map((s) => s.trim()).filter(Boolean);
     const body = {
       term: fd.get("term"), rendered_as: fd.get("rendered_as"), gloss: fd.get("gloss"),
-      surface_forms: String(fd.get("surface_forms") || "").split(",").map((s) => s.trim()).filter(Boolean),
+      surface_forms: words("surface_forms"), kind: fd.get("kind"), confusable_with: words("confusable_with"),
     };
     try {
       await api.patch(`/api/glossary/${d.entry_id}`, body);

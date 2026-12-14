@@ -101,3 +101,20 @@ def test_user_entries_excludes_ai_and_removed(db, profile):
     eid = glossary.create_entry(db, d, term="entity", gloss="g")
     glossary.remove_entry(db, eid)
     assert glossary.user_entries(db, d) == []
+
+
+def test_kind_and_confusable_with_are_the_readers_once_edited(db):
+    from philreader.db.repo import documents as docs_repo
+    from philreader.glossary import service
+
+    doc = docs_repo.insert_document(db, title="K", kind="text", original_sha256="k", original_path=None,
+                                    page_numbering="none", profile_id="philosophy")
+    cand = {"term": "world", "surface_forms": ["world"], "rendered_as": "world", "gloss": "g", "kind": "special_sense"}
+    eid, = service.merge_candidates(db, doc, [cand], None)
+    assert service.active_entries(db, doc)[0]["kind"] == "special_sense"
+    service.edit_entry(db, eid, kind="term", confusable_with=[" earth ", ""])
+    assert service.merge_candidates(db, doc, [cand], None) == []
+    entry = service.active_entries(db, doc)[0]
+    assert entry["kind"] == "term" and entry["confusable_with"] == ["earth"]
+    service.edit_entry(db, eid, gloss="new")
+    assert service.active_entries(db, doc)[0]["confusable_with"] == ["earth"]

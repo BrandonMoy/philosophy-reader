@@ -24,6 +24,7 @@ from philreader.db.repo import renderings as renderings_repo
 from philreader.evaluation import judges as J
 from philreader.evaluation.seed import EDIT_SCHEMA, apply_edit, build_seed_request, check_edit, load_seeded, write_seeded
 from philreader.evaluation.signals import compute_signals, flag_passage
+from philreader.glossary.protected import find_forms
 from philreader.render.alignment import validate_batch
 from philreader.render.cache import InvalidOutput, execute
 from philreader.render.client import ModelClient, ModelError
@@ -123,16 +124,21 @@ async def render_passage(ctx: EvalContext, p: dict[str, Any], timing: dict | Non
     if timing is not None and "t" in first:
         timing.setdefault("first_row_seconds", []).append(round(first["t"] - t0, 2))
     return {"passage": p, "unit_id": unit_id, "chunk_ids": targets,
-            "initial_versions": {c: initial_version(ctx.state.db, c) for c in targets}}
+            "initial_versions": {c: initial_version(ctx.state.db, c) for c in targets}}  # as shown, not as first tried
 
 
 def initial_version(db, chunk_id: str) -> str | None:
-    """The first AI rendering of a chunk (what 'initial' grades), independent of later regenerations."""
+    """What the reader was shown for a chunk's initial rendering (what 'initial' grades), independent of later
+    regenerations: the quality retry of the first attempt when there is one, since the attempt it replaced was
+    rejected (specs/003 research R9)."""
     from philreader.db.connection import loads
 
-    for v in renderings_repo.versions_for_chunk(db, chunk_id):
+    versions = renderings_repo.versions_for_chunk(db, chunk_id)
+    for v in versions:
         if v["author"] == "ai" and loads(v["request"], {}).get("kind") == "initial":
-            return v["id"]
+            retry = next((r["id"] for r in versions if r["based_on_version_id"] == v["id"]
+                          and loads(r["request"], {}).get("kind") == "quality_retry"), None)
+            return retry or v["id"]
     return None
 
 
@@ -265,6 +271,68 @@ async def repair_item(ctx: EvalContext, rep: dict[str, Any], passages: dict[str,
     return summarize_item(ctx, item, await judge(ctx, item), "repaired")
 
 
+# --- damaged text ---------------------------------------------------------------------------------
+
+def load_damaged(eval_dir: Path) -> list[dict[str, Any]]:
+    """Public-domain passages with damage left in the text, each listing its damaged words (specs/002 SC-007)."""
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((eval_dir / "damaged").glob("*.json"))]
+
+
+def changed_words(db, version_id: str, words: list[str]) -> list[int]:
+    """Positions of the damaged words the version neither keeps as written nor reports a reading for."""
+    from philreader.db.repo import quality_checks as quality_repo
+
+    version = renderings_repo.version_detail(db, version_id)
+    rendering = " ".join(s["text"] for s in version["sentences"])
+    read = [a["word"] for a in quality_repo.annotations(db, version_id) if a["kind"] == "reading"]
+    return [i for i, word in enumerate(words)
+            if not find_forms([word], rendering) and not any(word in r or r in word for r in read)]
+
+
+async def run_damaged(ctx: EvalContext, cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Render each case and one regenerated sentence of it; a silently changed damaged word fails."""
+    from philreader.ingest.text_import import import_text
+    from philreader.render.chunk_render import regenerate_sentence, render_batch
+
+    db = ctx.state.db
+    results = []
+    for case in cases:
+        unit_id = import_text(db, ctx.state.profile(), title=f"damaged {case['id']}",
+                              text=case["text"]).reading_unit_ids[0]
+        ready: set[str] = set()
+        try:
+            pre = await ensure_preread(ctx, unit_id)
+            uc = UnitContext.load(db, unit_id)
+            for batch in uc.plan_batches(ctx.state.profile(), [c["id"] for c in uc.chunks]):
+                ready |= set((await render_batch(ctx.state, uc, batch, pre, emit=lambda ev: None,
+                                                 purpose="eval_render")).ready)
+        except ModelError as err:
+            ctx.log(f"{case['id']}: {err.message}")
+        uc = UnitContext.load(db, unit_id)
+        ids = [c["id"] for c in uc.chunks]
+        if len(ready) < len(ids):
+            results.append({"id": case["id"], "changed": list(range(len(case["damaged"]))), "rendered": False})
+            continue
+
+        def shown() -> str:
+            # Damaged words are looked for across the whole passage, so its rows are judged together.
+            fresh = UnitContext.load(db, unit_id)
+            missing = None
+            for cid in ids:
+                found = set(changed_words(db, fresh.chunk(cid)["shown_version_id"], case["damaged"]))
+                missing = found if missing is None else missing & found
+            return sorted(missing or ())
+
+        results.append({"id": case["id"], "changed": shown(), "rendered": True})
+        first = renderings_repo.version_detail(db, uc.chunk(ids[0])["shown_version_id"])
+        res = await regenerate_sentence(ctx.state, ids[0], first["sentences"][0]["id"], emit=lambda ev: None,
+                                        purpose="eval_render")
+        results.append({"id": f"{case['id']}:sentence",
+                        "changed": shown() if res.ready else list(range(len(case["damaged"]))),
+                        "rendered": bool(res.ready)})
+    return results
+
+
 # --- estimate ------------------------------------------------------------------------------------
 
 def estimate_run(ctx: EvalContext, passages: list[dict[str, Any]], seeded: list[dict[str, Any]],
@@ -346,6 +414,11 @@ def markdown_report(s: dict[str, Any]) -> str:
               f"Outcome: **{s['outcome']}**", ""]
     if s.get("timing"):
         lines += ["## Timing (SC-010)", "", f"Time to first streamed row: {s['timing']}", ""]
+    damaged = s.get("damaged") or {"results": [], "altered": []}
+    if damaged["results"]:
+        lines += ["## Damaged text", "", f"{len(damaged['altered'])} of {len(damaged['results'])} renderings changed a "
+                  "damaged word without recording a reading" + (f": {', '.join(damaged['altered'])}" if damaged["altered"]
+                                                              else "") + ".", ""]
     flagged = [r for r in s["results"] if r["flagged"]]
     lines += [f"## Flagged ({len(flagged)})", "", "Optional review. Each shows both judges' failed criteria and the "
               "deterministic signals.", ""]
@@ -380,6 +453,8 @@ def _confirm(prompt: str, yes: bool, ask: Callable[[str], str]) -> bool:
 
 async def run_eval(ctx: EvalContext, *, limit: int | None, timing: bool, yes: bool,
                    ask: Callable[[str], str] = input) -> int:
+    from philreader.ingest.text_import import import_text
+
     profile = ctx.state.profile()
     J.check_judge_families(profile.model.family, ctx.judges)
     ctx.started_at = now_iso()
@@ -390,11 +465,17 @@ async def run_eval(ctx: EvalContext, *, limit: int | None, timing: bool, yes: bo
                for p in sorted((ctx.eval_dir / ctx.config.get("repair", {}).get("directory", "repair")).glob("*.json"))]
     by_id = {p["id"]: p for p in load_passages(ctx.eval_dir)}
     n_sentence = min(int(ctx.config.get("sentence_regeneration", {}).get("sample", 12)), len(passages))
+    damaged = load_damaged(ctx.eval_dir)
     if not seeded:
         ctx.log("No seeded flaws found; run `philreader eval seed` first (judge gates cannot be computed).")
     est = estimate_run(ctx, passages, seeded, len(repairs), n_sentence)
+    for case in damaged:
+        usd = unit_estimate(ctx.state, import_text(ctx.state.db, profile, title=f"damaged {case['id']}",
+                                                   text=case["text"]).reading_unit_ids[0])["est_usd_high"]
+        est = {**est, "low": round(est["low"] + usd / 2, 2), "high": round(est["high"] + usd * 1.5, 2)}
     ctx.log(f"Evaluation of profile {profile.id} {profile.version}: {len(passages)} passages, {len(seeded)} seeded "
-            f"flaws, {len(repairs)} repair fixtures, {n_sentence} sentence regenerations.")
+            f"flaws, {len(repairs)} repair fixtures, {n_sentence} sentence regenerations, {len(damaged)} damaged-text "
+            f"cases.")
     ctx.log(f"Renderer {ctx.state.resolver().current()}; judges {ctx.judge_models}.")
     ctx.log(f"Estimated cost: ${est['low']:.2f} – ${est['high']:.2f} (cached items are free).")
     if not _confirm("Proceed? [y/N] ", yes, ask):
@@ -433,6 +514,9 @@ async def run_eval(ctx: EvalContext, *, limit: int | None, timing: bool, yes: bo
         if res:
             results.append(res)
 
+    damaged_results = await run_damaged(ctx, damaged)
+    altered = [r["id"] for r in damaged_results if r["changed"]]
+
     seeded_results = []
     for s in seeded:
         verdicts = await judge(ctx, s["item"])
@@ -444,11 +528,13 @@ async def run_eval(ctx: EvalContext, *, limit: int | None, timing: bool, yes: bo
     shares = J.clean_shares(results)
     threshold = gates_cfg.get("clean_share", 0.95)
     code = J.run_exit_code(judges_valid=gates["passed"], shares=shares, threshold=threshold)
+    if code == 0 and altered:
+        code = 5
     cost = calls_repo.spent_since(ctx.state.db, ctx.started_at)
     summary = {
         "date": datetime.now(UTC).strftime("%Y-%m-%d"),
         "profile": {"id": profile.id, "version": profile.version},
-        "prompts": {pid: profile.prompt(pid).version for pid in ("preread", "render", "render_repair",
+        "prompts": {pid: profile.prompt(pid).version for pid in ("preread", "render_philosophy", "render_output", "render_feedback", "render_repair",
                                                                  "render_sentence", "background")
                     if (profile.root / "prompts" / f"{pid}.md").exists()},
         "rubric_version": ctx.rubric_version,
@@ -462,6 +548,7 @@ async def run_eval(ctx: EvalContext, *, limit: int | None, timing: bool, yes: bo
         "timing": (timing_data or {}).get("first_row_seconds") if timing else None,
         "results": [{k: v for k, v in r.items() if k != "item"} for r in results],
         "seeded_results": seeded_results,
+        "damaged": {"results": damaged_results, "altered": altered},
     }
     json_path, md_path = write_results(ctx, summary)
     ctx.log(f"Wrote {json_path} and {md_path}. Outcome: {summary['outcome']}.")

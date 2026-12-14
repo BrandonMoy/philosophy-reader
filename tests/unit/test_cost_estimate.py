@@ -69,3 +69,28 @@ def test_estimate_store_expiry():
     assert store.check(est_id, "unit1") == "expired"
     assert store.get(est_id)["x"] == 1
     assert store.expires_at(est_id) == 1000.0 + 600
+
+
+def test_estimates_include_the_retry_allowance():
+    """specs/003 research R7: each request may be retried once; mid assumes half are, high assumes all."""
+    plain = estimate_cost(inputs(), PRICE, ratio=3.6)
+    with_retry = estimate_cost(inputs(retry_feedback_chars=360), PRICE, ratio=3.6)
+    # Per retry: the prefix read from cache; volatile block, prior output, and feedback; the output again.
+    one = (11000 * 0.2 + (1000 + 1.3 * 500 + 100) * 4.0 + (1.3 * 500 + 1000) * 20.0) / 1e6
+    base = plain["est_usd_mid"]
+    assert with_retry["est_usd_mid"] == pytest.approx(base + 0.5 * 3 * one, rel=1e-6)
+    assert with_retry["est_usd_low"] == pytest.approx(base * 0.7, rel=1e-6)
+    assert with_retry["est_usd_high"] == pytest.approx((base + 3 * one) * 1.3, rel=1e-6)
+
+
+def test_unit_and_single_row_estimates_allow_for_the_retry(app_client, app):
+    from philreader.render.cost import unit_estimate
+    from philreader.server.routes_rendering import single_chunk_estimate
+    from philreader.db.repo import chunks as chunks_repo
+
+    state = app.state.pr
+    doc = app_client.post("/api/documents/text", json={"title": "T", "text": "One claim stands here."}).json()
+    unit = unit_estimate(state, doc["reading_unit_id"])
+    assert unit["est_usd_high"] > unit["est_usd_mid"] * 1.3
+    chunk = chunks_repo.chunks_for_unit(state.db, doc["reading_unit_id"])[0]
+    assert single_chunk_estimate(state, chunk) > 0

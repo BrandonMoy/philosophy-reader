@@ -8,10 +8,13 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
+from philreader.checks.run import Checker, catch_up
+from philreader.checks.view import add_view_fields
 from philreader.db.repo import documents as docs_repo
 from philreader.db.repo import renderings as renderings_repo
 from philreader.db.repo import units as units_repo
 from philreader.render.events import END
+from philreader.render import rerender
 from philreader.render.prompts import UnitContext
 from philreader.repair.effective import effective_block, effective_span, localize_terms
 from philreader.db.connection import sha256_nfc
@@ -47,7 +50,7 @@ def is_stale(chunk: dict[str, Any], shown: dict[str, Any] | None, eb, start: int
 
 
 def row_payload(state: AppState, uc: UnitContext, chunk: dict[str, Any], preread: dict[str, Any] | None,
-                locators: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+                locators: dict[str, list[dict[str, Any]]], checker: Checker, seen: set[str]) -> dict[str, Any]:
     block = uc.block(chunk["block_id"])
     siblings = uc.block_chunks(chunk["block_id"])
     start, end = uc.chunk_span(chunk["id"])
@@ -60,6 +63,8 @@ def row_payload(state: AppState, uc: UnitContext, chunk: dict[str, Any], preread
     a, b = effective_span(eb, start, end)
     m = eb.offset_map
     stale = is_stale(chunk, shown, eb, start, end)
+    if shown is not None:
+        add_view_fields(state, uc, chunk["id"], shown, seen=seen, checker=checker)
     if shown is not None and stale:
         shown["terms"] = []           # source offsets no longer match the text it was made from (research R8)
     if shown is not None:
@@ -122,7 +127,11 @@ def unit_payload(state: AppState, unit_id: str) -> dict[str, Any]:
     siblings = [u["id"] for u in units_repo.units_for_set(state.db, uc.unit["boundary_set_id"])]
     idx = siblings.index(unit_id)
     jobs = state.services.get("jobs")
-    rows = [row_payload(state, uc, c, preread, locators) for c in uc.chunks]
+    catch_up(state, uc)  # stored renderings without results are checked now, with no model call (FR-019)
+    checker = Checker(state, uc)
+    seen: dict[str, set[str]] = {}  # per paragraph: what an earlier row already glosses
+    rows = [row_payload(state, uc, c, preread, locators, checker, seen.setdefault(c["block_id"], set()))
+            for c in uc.chunks]
     return {
         "unit": {"id": unit_id, "title": uc.unit["title"], "document_id": doc["id"], "document_title": doc["title"],
                  "document_kind": doc["kind"], "page_numbering": doc["page_numbering"],
@@ -133,6 +142,7 @@ def unit_payload(state: AppState, unit_id: str) -> dict[str, Any]:
         "active": bool(jobs and jobs.is_active(unit_id)),
         "rows": rows,
         "stale_count": sum(1 for r in rows if r["stale"]),
+        "failed_count": len(rerender.eligible(state, uc)),
     }
 
 

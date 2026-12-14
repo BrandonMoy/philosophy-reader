@@ -28,6 +28,7 @@ def version_dict(row) -> dict[str, Any] | None:
         return None
     d = dict(row)
     d["surface_forms"] = loads(d["surface_forms"], [])
+    d["confusable_with"] = loads(d["confusable_with"], [])
     return d
 
 
@@ -46,16 +47,18 @@ def get_version(db: Database, version_id: str) -> dict[str, Any] | None:
 
 
 def insert_version(db: Database, *, entry_id: str, term: str, surface_forms: list[str], rendered_as: str,
-                   gloss: str, origin: str, state: str = "active", source_call_id: str | None = None) -> str:
+                   gloss: str, origin: str, state: str = "active", source_call_id: str | None = None,
+                   kind: str = "term", confusable_with: list[str] | None = None) -> str:
     vid = new_id()
     with db.tx() as conn:
         row = conn.execute("SELECT COALESCE(MAX(seq), 0) AS m FROM glossary_entry_versions WHERE entry_id = ?",
                            (entry_id,)).fetchone()
         conn.execute(
             """INSERT INTO glossary_entry_versions (id, entry_id, seq, term, surface_forms, rendered_as, gloss,
-                   origin, state, source_call_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   origin, state, source_call_id, created_at, kind, confusable_with)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (vid, entry_id, int(row["m"]) + 1, term, dumps(surface_forms), rendered_as, gloss, origin, state,
-             source_call_id, now_iso()),
+             source_call_id, now_iso(), kind, dumps(confusable_with or [])),
         )
     return vid
 

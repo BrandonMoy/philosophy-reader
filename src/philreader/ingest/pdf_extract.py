@@ -20,7 +20,7 @@ from philreader.db.connection import new_id
 from philreader.ingest.cleanup import (Line, body_metrics, build_blocks, classify_running, detect_spreads, join_lines,
                                        page_lefts, split_footnotes, split_sheet, starts_note)
 
-EXTRACTOR_VERSION = "philreader-extract 1.3.0"
+EXTRACTOR_VERSION = "philreader-extract 1.4.0"
 MIN_CHARS_PER_PAGE = 20
 _SPACES_RE = re.compile("[  -   　]")
 NO_TEXT_SHARE = 0.80
@@ -58,16 +58,73 @@ def open_pdf(data: bytes) -> pymupdf.Document:
     return doc
 
 
+def _clean_text(text: str) -> str:
+    """Unicode space separators (e.g. U+00A0 from a font's space glyph) become plain spaces; whitespace only,
+    never words. A visible U+00AD (soft hyphen) glyph is a hyphen; NFC maps e.g. U+037E to ";"."""
+    return unicodedata.normalize("NFC", _SPACES_RE.sub(" ", text).replace("\u00ad", "-")).strip()
+
+
+def _is_italic(span: dict[str, Any]) -> bool:
+    return bool(span["flags"] & 2) or "Italic" in span["font"] or "Oblique" in span["font"]
+
+
+def _italic_runs(spans: list[dict[str, Any]]) -> tuple[tuple[str, ...], bool, bool]:
+    """The line's italic runs, and whether the line starts and ends inside one. Blank spans do not break a run."""
+    runs: list[list[Any]] = []          # [italic, text]
+    for s in spans:
+        italic = _is_italic(s)
+        if runs and (runs[-1][0] == italic or not s["text"].strip()):
+            runs[-1][1] += s["text"]
+        elif s["text"].strip():
+            runs.append([italic, s["text"]])
+    if not runs:
+        return (), False, False
+    return tuple(_clean_text(t) for i, t in runs if i), runs[0][0], runs[-1][0]
+
+
+_EDGES = " .,;:!?()[]{}\"'\u2018\u2019\u201c\u201d\u2014\u2013-*\u2020\u2021"
+
+
+def italic_phrases(lines: list[Line], text: str) -> list[str]:
+    """The italic phrases of a block as they read in its final text: a run broken across lines is joined, and a
+    footnote marker taken out of the text is taken off the phrase."""
+    runs: list[list[str]] = []          # one list of pieces per phrase
+    open_run = False
+    for line in lines:
+        for n, piece in enumerate(line.italics):
+            if n == 0 and open_run and line.italic_start:
+                runs[-1].append(piece)
+            else:
+                runs.append([piece])
+        open_run = line.italic_end
+    out: list[str] = []
+    for pieces in runs:
+        joined = [pieces[0]]
+        for piece in pieces[1:]:
+            forms = []
+            for head in joined:
+                if head.endswith("-"):
+                    forms += [head[:-1] + piece, head + piece]
+                else:
+                    forms.append(f"{head} {piece}")
+            joined = forms
+        for form in joined:
+            phrase = form.strip(_EDGES)
+            if phrase not in text:
+                phrase = re.sub(r"[\d*\u2020\u2021]+$", "", phrase).strip(_EDGES)
+            if phrase and phrase in text:
+                if phrase not in out:
+                    out.append(phrase)
+                break
+    return out
+
+
 def _page_lines(page: pymupdf.Page) -> list[Line]:
     out = []
     for block in page.get_text("dict")["blocks"]:
         for line in block.get("lines", []):
             spans = [s for s in line.get("spans", []) if s["text"]]
-            # Unicode space separators (e.g. U+00A0 from a font's space glyph) become plain spaces;
-            # whitespace only, never words.
-            # A visible U+00AD (soft hyphen) glyph is a hyphen; NFC maps e.g. U+037E to ";".
-            text = _SPACES_RE.sub(" ", "".join(s["text"] for s in spans)).replace("­", "-")
-            text = unicodedata.normalize("NFC", text).strip()
+            text = _clean_text("".join(s["text"] for s in spans))
             if not text:
                 continue
             weight: dict[float, int] = {}
@@ -76,7 +133,9 @@ def _page_lines(page: pymupdf.Page) -> list[Line]:
             size = max(weight, key=weight.get)
             bold = sum(len(s["text"]) for s in spans if s["flags"] & 16 or "Bold" in s["font"]) > len(text) / 2
             x0, y0, x1, y1 = line["bbox"]
-            out.append(Line(page=page.number, text=text, x0=x0, y0=y0, x1=x1, y1=y1, size=size, bold=bold))
+            italics, italic_start, italic_end = _italic_runs(spans)
+            out.append(Line(page=page.number, text=text, x0=x0, y0=y0, x1=x1, y1=y1, size=size, bold=bold,
+                            italics=italics, italic_start=italic_start, italic_end=italic_end))
     out.sort(key=lambda l: (round(l.y0, 1), l.x0))
     return out
 
@@ -196,6 +255,8 @@ def extract(data: bytes) -> Extraction:
     sep = separate(blocks, joins)
     blocks, joins = sep.blocks, sep.joins
     attach_margin_numbers(removed, blocks, line_log)
+    for b in blocks:
+        b["italics"] = italic_phrases(line_log.get(b["id"], []), b["text"])
 
     pages = []
     for p in doc:

@@ -57,7 +57,7 @@ def test_every_endpoint_places_the_term_on_the_corrected_word(app_client, app, f
     check(row, older["terms"][0])
 
     db = app.state.pr.db
-    live = relative_detail(UnitContext.load(db, unit_id), row["chunk_id"], renderings_repo.version_detail(db, version_id))
+    live = relative_detail(app.state.pr, UnitContext.load(db, unit_id), row["chunk_id"], renderings_repo.version_detail(db, version_id))
     check(row, live["terms"][0])
 
     detail = app_client.get(f"/api/glossary/{entry_id}").json()

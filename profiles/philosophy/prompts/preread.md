@@ -1,6 +1,6 @@
 ---
 id: preread
-version: 1.0.0
+version: 1.1.0
 output_schema: preread-output/1
 ---
 You prepare a reading aid for one chapter (or section) of a work of continental philosophy in English translation. A separate step will later restate each paragraph in plain English; your job is only to survey the chapter first.
@@ -17,7 +17,8 @@ Produce, in this order:
    - term: the display form;
    - surface_forms: every exact spelling and inflection as it occurs in the source (copy them character for character, including accents);
    - rendered_as: the form a plain-English rendering should use; normally the term itself, because technical terms are kept rather than replaced by everyday words;
-   - gloss: a short plain-English gloss for the baseline reader, faithful to how this author uses the term.
+   - gloss: a short plain-English gloss for the baseline reader, faithful to how this author uses the term;
+   - kind: "special_sense" for an ordinary English word that the author uses in a technical sense in places (for example "world", "exists", "alongside"), "foreign" for a word or phrase of another language, and "term" otherwise.
    Do not propose terms listed below as already edited by the reader. Propose only terms that actually occur in this chapter.
 
 3. blocks: one entry for every paragraph id, in order, with

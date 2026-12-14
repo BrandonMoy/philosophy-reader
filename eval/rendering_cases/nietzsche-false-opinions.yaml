@@ -1,0 +1,38 @@
+# Public domain: Nietzsche, Beyond Good and Evil, chapter 1, translated by Helen Zimmern (1906).
+id: nietzsche-false-opinions
+title: False judgments that life needs
+glossary:
+- term: a priori
+  gloss: held before and apart from experience
+  kind: foreign
+- term: synthetic judgments
+  gloss: judgments that add something not already contained in their subject
+paragraphs:
+- text: >-
+    The falseness of an opinion is not for us any objection to it: it is here, perhaps, that our new language sounds
+    most strangely. The question is, how far an opinion is life-furthering, life-preserving, species-preserving,
+    perhaps species-rearing, and we are fundamentally inclined to maintain that the falsest opinions (to which the
+    synthetic judgments a priori belong), are the most indispensable to us, that without a recognition of logical
+    fictions, without a comparison of reality with the purely IMAGINED world of the absolute and immutable, without
+    a constant counterfeiting of the world by means of numbers, man could not live.
+  must_preserve:
+  - id: not-an-objection
+    claim: That an opinion is false is not, for the author's side, an objection to it.
+  - id: the-question
+    claim: The question is how far an opinion furthers and preserves life and the species, perhaps even rears the
+      species.
+  - id: falsest
+    claim: We are fundamentally inclined to maintain that the falsest opinions, among them synthetic judgments a
+      priori, are the most indispensable.
+  - id: could-not-live
+    claim: Man could not live without logical fictions, the imagined world of the absolute, and the counterfeiting
+      of the world by numbers.
+  required_terms:
+  - synthetic judgments
+  required_glosses:
+  - a priori
+  forbidden_substitutions:
+  - source: synthetic judgments
+    forbidden: synthetic statements
+  - source: opinion
+    forbidden: fact

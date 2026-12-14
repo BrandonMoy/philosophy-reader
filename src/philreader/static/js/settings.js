@@ -9,6 +9,8 @@ const OVERLAYS = [
   ["hover", "Hover highlighting", "2"],
   ["background", "Background markers", "3"],
   ["role_notes", "Role notes", "4"],
+  ["glosses", "Glosses and notes", "6"],
+  ["flags", "Check flags", "7"],
 ];
 const FONT_MIN = 14, FONT_MAX = 28, FONT_DEFAULT = 18;
 

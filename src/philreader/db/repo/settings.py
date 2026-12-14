@@ -22,5 +22,13 @@ def set(db: Database, key: str, value: Any) -> None:  # noqa: A001 - mirrors get
                          (key, dumps(value), now_iso()))
 
 
+DEFAULT_OVERLAP_THRESHOLD = 0.70
+
+
+def overlap_threshold(db: Database) -> float:
+    """``checks_overlap_threshold`` (specs/003 data-model "Settings"), one of the reader's settings."""
+    return float((get(db, "reader") or {}).get("checks_overlap_threshold", DEFAULT_OVERLAP_THRESHOLD))
+
+
 def get_all(db: Database) -> dict[str, Any]:
     return {r["key"]: loads(r["value"]) for r in db.all("SELECT key, value FROM settings")}

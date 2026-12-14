@@ -59,7 +59,9 @@ def test_chunk_request_structure(db, profile):
     cr = build_chunk_request(profile, MODEL, uc, [target["id"]], PREREAD, glossary=[])
     req = cr.request
     assert req.purpose == "render"
-    assert req.system == profile.system_prompt("render")
+    assert req.prompt_id == "render_philosophy"
+    assert req.system == profile.system_prompt("render_philosophy") + "\n" + profile.system_prompt("render_output")
+    assert req.input_hashes["instructions_version"] == profile.prompt("render_philosophy").version
     assert len(req.messages) == 1 and req.messages[0]["role"] == "user"
     block_a, block_b = req.messages[0]["content"]
     assert block_a["cache_control"] == {"type": "ephemeral"}
@@ -147,10 +149,35 @@ def test_repair_request_appends_errors(db, profile):
 
 # --- effective text and the "do not silently correct" rule (specs/002-source-repair US5) ------------------
 
-def test_render_prompts_forbid_silent_correction(profile):
-    for purpose in ("render", "render_sentence"):
-        system = profile.system_prompt(purpose)
-        assert "extraction damage" in system and "Do not silently correct" in system
+def test_the_owners_instructions_have_the_rules_the_app_needs(profile):
+    system = profile.system_prompt("render_philosophy")
+    assert "## Terms" in system and "## Alignment" in system
+    assert "Never write the gloss into the sentence text" in system
+    assert not (profile.root / "prompts" / "render.md").exists()
+
+
+def test_render_prompts_require_every_reading_to_be_reported(profile):
+    from philreader.render.prompts import output_system
+
+    for prompt_id in ("render_philosophy", "render_sentence"):
+        system = output_system(profile, prompt_id)
+        assert "extraction damage" in system and '"readings"' in system
+        assert "Never read damaged text without reporting it" in system
+        assert "Do not silently correct" not in system
+        assert profile.prompt(prompt_id).output_schema == "rendering-output/2"
+
+
+def test_feedback_request_carries_the_prior_output_and_the_problems(db, profile):
+    unit_id, uc = setup(db, profile)
+    cid = chunks_repo.chunks_for_unit(db, unit_id)[1]["id"]
+    first = build_chunk_request(profile, MODEL, uc, [cid], PREREAD, glossary=[]).request
+    prior = {"chunks": []}
+    req = build_chunk_request(profile, MODEL, uc, [cid], PREREAD, glossary=[],
+                              feedback=(prior, ["Too close to the source"])).request
+    assert (req.purpose, req.prompt_id, req.meta["kind"]) == ("render_repair", "render_feedback", "render_feedback")
+    assert req.messages[0] == first.messages[0]
+    assert "Too close to the source" in req.messages[2]["content"][0]["text"]
+    assert request_hash(req) != request_hash(first)
 
 
 def test_request_uses_effective_text_and_its_hash_follows_it(db, profile):

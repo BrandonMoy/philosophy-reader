@@ -48,10 +48,11 @@ async function deleteDocument(d) {
   }
 }
 
-// Extractor 1.2.0 separates footnote markers from words; earlier imports can be brought up to date.
+// Extractor 1.2.0 separates footnote markers from words; 1.4.0 records italic words, which are glossed when
+// they are foreign. Earlier imports can be brought up to date.
 function structureIsOld(d) {
   const m = (d.extractor_version || "").match(/philreader-extract (\d+)\.(\d+)/);
-  return !!m && (Number(m[1]) < 1 || (Number(m[1]) === 1 && Number(m[2]) < 2));
+  return !!m && (Number(m[1]) < 1 || (Number(m[1]) === 1 && Number(m[2]) < 4));
 }
 
 async function reextractDocument(d, button) {
@@ -61,7 +62,7 @@ async function reextractDocument(d, button) {
     title: old ? `Update text structure of “${d.title}”?` : `Re-extract “${d.title}”?`,
     body: [
       old
-        ? "Separates footnote markers from words and keeps page markers out of the text. The earlier extraction, chapters and renderings are kept and stay readable, marked as made from the older extraction."
+        ? "Records italic words, separates footnote markers from words, and keeps page markers out of the text. The earlier extraction, chapters and renderings are kept and stay readable, marked as made from the older extraction."
         : "Runs the current text extractor over the original PDF again. The earlier extraction, chapters and renderings are kept.",
       confirmed
         ? "Your confirmed chapter boundaries are carried over to the new text; check and confirm them to read the new extraction. Rows whose text did not change reuse their cached renderings at no cost."

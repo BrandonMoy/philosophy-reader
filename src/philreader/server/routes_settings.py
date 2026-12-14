@@ -18,7 +18,10 @@ READER_KEY = "reader"
 DEFAULTS: dict[str, Any] = {
     "font_size": 18,
     "theme": "light",
-    "overlays": {"terms": True, "hover": True, "background": True, "role_notes": True},
+    "overlays": {"terms": True, "hover": True, "background": True, "role_notes": True, "glosses": True,
+                 "flags": True},
+    # Rendering checks (spec 003)
+    "checks_overlap_threshold": settings_repo.DEFAULT_OVERLAP_THRESHOLD,
     "view_mode": "paragraph",
     "focus_mode": False,
     "self_check": False,
@@ -35,6 +38,8 @@ class Overlays(BaseModel):
     hover: bool | None = None
     background: bool | None = None
     role_notes: bool | None = None
+    glosses: bool | None = None
+    flags: bool | None = None
 
 
 class SettingsPatch(BaseModel):
@@ -44,6 +49,7 @@ class SettingsPatch(BaseModel):
     view_mode: Literal["paragraph", "sentence"] | None = None
     focus_mode: bool | None = None
     self_check: bool | None = None
+    checks_overlap_threshold: float | None = Field(default=None, ge=0.20, le=0.95)
     last_position: dict[str, Any] | None = None
     max_page_change: float | None = Field(default=None, ge=0.05, le=0.40, alias="repair.max_page_change")
     show_corrections: bool | None = Field(default=None, alias="view.show_corrections")

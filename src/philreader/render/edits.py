@@ -10,6 +10,7 @@ from typing import Any
 
 from philreader.db.connection import Database
 from philreader.db.repo import chunks as chunks_repo
+from philreader.db.repo import quality_checks as quality_repo
 from philreader.db.repo import renderings as renderings_repo
 
 
@@ -67,11 +68,37 @@ def create_user_version(db: Database, chunk_id: str, based_on_version_id: str,
         terms.append({"entry_id": t["entry_id"], "entry_version_id": t["entry_version_id"], "sentence_index": i,
                       "r_start": start, "r_end": start + len(word), "source_sentence_id": t["source_sentence_id"],
                       "s_start": t["s_start"], "s_end": t["s_end"]})
+    annotations = _carried_annotations(db, base, sentences, index)
     with db.tx():
         v = renderings_repo.insert_rendering_version(
             db, chunk_id=chunk_id, author="user", request={"kind": "edit"}, sentences=sentences,
             preread_version_id=base["preread_version_id"], provenance_call_id=None,
-            based_on_version_id=based_on_version_id, terms=terms,
+            based_on_version_id=based_on_version_id, terms=terms, annotations=annotations,
             source_text_sha256=base.get("source_text_sha256"))
         chunks_repo.mark_ready(db, chunk_id, v["id"])
     return v
+
+
+def _carried_annotations(db: Database, base: dict[str, Any], sentences: list[dict[str, Any]],
+                         index: dict[str, int]) -> list[dict[str, Any]]:
+    """Glosses, readings, and notes stay where their words still occur; declarations always stay."""
+    out = []
+    used: set[tuple[int, str, int]] = set()
+    for a in quality_repo.annotations(db, base["id"]):
+        rid = a.pop("rendered_sentence_id")
+        if rid is not None:
+            i = index[rid]
+            old_text, new_text = base["sentences"][i]["text"], sentences[i]["text"]
+            start = a["r_start"]
+            if new_text != old_text:
+                word = old_text[a["r_start"]:a["r_end"]]
+                start = new_text.find(word)
+                while start >= 0 and (i, a["kind"], start) in used:
+                    start = new_text.find(word, start + 1)
+                if start < 0:
+                    continue
+                a["r_start"], a["r_end"] = start, start + len(word)
+            used.add((i, a["kind"], start))
+            a["sentence_index"] = i
+        out.append(a)
+    return out

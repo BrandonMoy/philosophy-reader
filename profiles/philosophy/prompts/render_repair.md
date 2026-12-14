@@ -1,7 +1,7 @@
 ---
 id: render_repair
-version: 1.0.0
-output_schema: rendering-output/1
+version: 1.0.1
+output_schema: rendering-output/2
 ---
 Your rendering above could not be accepted. An automatic check found these problems:
 

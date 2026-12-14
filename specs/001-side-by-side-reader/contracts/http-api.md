@@ -6,6 +6,9 @@ the only client.
 > **Additions in feature 002** (quality report, repair, corrections and their decisions, `margin_locators`, `stale`,
 > `covers_uncertain`): see [specs/002-source-repair/contracts/http-api.md](../../002-source-repair/contracts/http-api.md).
 
+> **Additions in feature 003** (check flags, glosses, `failed_count`, check results, rendering failing rows again,
+> glossary kinds): see [specs/003-rendering-quality/contracts/http-api.md](../../003-rendering-quality/contracts/http-api.md).
+
 ## Transport and security rules (all endpoints)
 
 | Rule | Behavior on violation |

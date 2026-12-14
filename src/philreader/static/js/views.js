@@ -59,6 +59,7 @@ function buildSentenceRows(row, idx, wrapper) {
       r.append(document.createTextNode(rs.text));
       ren.append(r, " ");
     }
+    for (const ext of extensions) if (ext.decorateVersion) ext.decorateVersion(row, v, ren);
     if (!here.length) {
       const earlier = v.sentences.find((rs) => rs.covers.includes(s.id));
       const from = earlier ? labelOf.get(earlier.covers.slice().sort((a, b) => order.get(a) - order.get(b))[0]) : null;

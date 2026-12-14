@@ -39,7 +39,7 @@
       "step": {
         "kind": "preread"
       },
-      "request_hash": "3acae0b09a517b23857e58e77094f34cde53ea29f2880b93ff9ac465d813c46b",
+      "request_hash": "7e1127993c76b72dd62bc7cc004dafbc2de67e4979a98c4ae429cd70e4b7a4ef",
       "response": {
         "outline": [
           {
@@ -67,7 +67,7 @@
           "c1.1"
         ]
       },
-      "request_hash": "78218182da0ec4c6a72961fb3910b152a33c4b20b5662bb84c6bad089cb7c2c2",
+      "request_hash": "6ee206807060a2f90a040d496ab9fa3aef3e714a36196209eeba2cbda10b9fbb",
       "response": {
         "chunks": [
           {
@@ -102,7 +102,16 @@
                 ]
               }
             ],
-            "terms": []
+            "terms": [],
+            "glosses": [
+              {
+                "rendered_sentence": "r1",
+                "rendered": "priori",
+                "source_sentence": "s1.1",
+                "source": "priori",
+                "gloss": "Latin: from what comes before, that is, independent of experience"
+              }
+            ]
           }
         ]
       }
@@ -115,7 +124,7 @@
         ],
         "preset": "simpler"
       },
-      "request_hash": "0ea8a939d43c75ebacc5a1a71926d760cb19bca8d50602f51c3c114cba425ec8",
+      "request_hash": "644f07c51e30d4c5317fd9d690adb2ef3b300258016758eea11983830776b51a",
       "response": {
         "chunks": [
           {
@@ -164,7 +173,16 @@
                 ]
               }
             ],
-            "terms": []
+            "terms": [],
+            "glosses": [
+              {
+                "rendered_sentence": "r1",
+                "rendered": "priori",
+                "source_sentence": "s1.1",
+                "source": "priori",
+                "gloss": "Latin: from what comes before, that is, independent of experience"
+              }
+            ]
           }
         ]
       }
@@ -177,7 +195,7 @@
         ],
         "hint": "Use shorter sentences."
       },
-      "request_hash": "8c37eee962452ebbbbe39347c2f975f93115710e9b5c3bf8522fa4c81fd7b2f9",
+      "request_hash": "991a4def309c65a2bd2ec1c00f611e5e22390771690b8b34f6d25564463bf85a",
       "response": {
         "chunks": [
           {
@@ -219,7 +237,16 @@
                 ]
               }
             ],
-            "terms": []
+            "terms": [],
+            "glosses": [
+              {
+                "rendered_sentence": "r1",
+                "rendered": "priori",
+                "source_sentence": "s1.1",
+                "source": "priori",
+                "gloss": "Latin: from what comes before, that is, independent of experience"
+              }
+            ]
           }
         ]
       }
@@ -232,7 +259,7 @@
         ],
         "variant": 1
       },
-      "request_hash": "9507c2349f51168628a768b89fe3b796fc06f6f16dcdc87d7b15ddf1929d7df8",
+      "request_hash": "a95e1910d81eabe80a586c5553a03ad960f742173ecf88e616358393418628d5",
       "response": {
         "chunks": [
           {
@@ -267,7 +294,16 @@
                 ]
               }
             ],
-            "terms": []
+            "terms": [],
+            "glosses": [
+              {
+                "rendered_sentence": "r1",
+                "rendered": "priori",
+                "source_sentence": "s1.1",
+                "source": "priori",
+                "gloss": "Latin: from what comes before, that is, independent of experience"
+              }
+            ]
           }
         ]
       }
@@ -280,7 +316,7 @@
         ],
         "sentence": "r2"
       },
-      "request_hash": "cb30de663df98113d68f8c1f7e631274ebe9fb74a30a181938cff542b8d5992e",
+      "request_hash": "6dcca62c09f3e06be5c6f7d15db18bd110bd13d6422b9a90d8d8eb9efed60fce",
       "response": {
         "chunks": [
           {
@@ -308,7 +344,7 @@
         "preset": "more_literal"
       },
       "note": "The model declines (refusal stop reason).",
-      "request_hash": "75e74121196d4338b6b4ab3c0ffa7fcdc6e5ec719d7739ed0d332ba3e69155b0",
+      "request_hash": "1126d1b8457b0028653a74bf272ba221c0d25dd8d8b7ec8b0fad0e9c3aaca8e9",
       "error": {
         "kind": "refusal"
       },

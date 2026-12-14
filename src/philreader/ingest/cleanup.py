@@ -51,6 +51,9 @@ class Line:
     size: float
     bold: bool
     half: int = 0               # 0 = whole page or left half of a spread, 1 = right half
+    italics: tuple[str, ...] = ()   # italic runs in the line, in order
+    italic_start: bool = False      # the line begins, or ends, inside an italic run
+    italic_end: bool = False
 
 
 @dataclass

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "philreader/rendering-output/1",
+  "$id": "philreader/rendering-output/2",
   "title": "Chunk rendering output (model → app)",
-  "description": "Structured output requested via output_config.format for render, render_repair, and render_sentence calls. One request may carry several short chunks (research R5). The app validates every chunk with the alignment validator (research R10) before anything is stored or shown. Ids in 'covers' and 'source_sentence' are the sentence labels supplied in the prompt (e.g. 's12.3').",
+  "description": "Version 2 of the 001 rendering output: adds 'glosses', 'readings', 'ambiguities', 'ordinary_sense' and 'not_foreign' per chunk. Used by render, render_repair, render_sentence and quality-retry requests. Ids in 'covers' and 'source_sentence' are the sentence labels supplied in the prompt.",
   "type": "object",
   "additionalProperties": false,
   "required": ["chunks"],
@@ -12,42 +12,94 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["chunk", "sentences", "terms"],
+        "required": ["chunk", "sentences", "terms", "glosses", "readings", "ambiguities", "ordinary_sense", "not_foreign"],
         "properties": {
-          "chunk": { "type": "string", "description": "Chunk label from the prompt, e.g. 'c12.1'." },
+          "chunk": { "type": "string" },
           "sentences": {
             "type": "array",
-            "description": "Rendered sentences in display order. Reordering within the chunk is allowed.",
             "items": {
               "type": "object",
               "additionalProperties": false,
               "required": ["id", "text", "covers"],
               "properties": {
-                "id": { "type": "string", "description": "Unique within the chunk, e.g. 'r1'." },
+                "id": { "type": "string" },
                 "text": { "type": "string" },
-                "covers": {
-                  "type": "array",
-                  "description": "Source sentence labels of THIS chunk that this rendered sentence restates. Must be non-empty.",
-                  "items": { "type": "string" }
-                }
+                "covers": { "type": "array", "items": { "type": "string" } }
               }
             }
           },
           "terms": {
             "type": "array",
-            "description": "Every occurrence of a supplied glossary term in the rendering.",
             "items": {
               "type": "object",
               "additionalProperties": false,
               "required": ["entry", "rendered_sentence", "rendered", "source_sentence", "source"],
               "properties": {
-                "entry": { "type": "string", "description": "Glossary entry label from the prompt, e.g. 'g4'." },
+                "entry": { "type": "string" },
                 "rendered_sentence": { "type": "string" },
-                "rendered": { "type": "string", "description": "Exact substring of the rendered sentence text." },
+                "rendered": { "type": "string" },
                 "source_sentence": { "type": "string" },
-                "source": { "type": "string", "description": "Exact substring of the source sentence that produced this occurrence." }
+                "source": { "type": "string" }
               }
             }
+          },
+          "glosses": {
+            "type": "array",
+            "description": "Technical terms, special senses, and foreign words that are not supplied glossary entries.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["rendered_sentence", "rendered", "source_sentence", "source", "gloss"],
+              "properties": {
+                "rendered_sentence": { "type": "string" },
+                "rendered": { "type": "string", "description": "Exact substring of the rendered sentence: the word as kept." },
+                "source_sentence": { "type": "string" },
+                "source": { "type": "string", "description": "Exact substring of the source sentence." },
+                "gloss": { "type": "string", "description": "Its meaning in plain English." }
+              }
+            }
+          },
+          "readings": {
+            "type": "array",
+            "description": "Damaged source text rendered as something else. Every such reading must be listed.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["rendered_sentence", "rendered", "source_sentence", "source", "read_as"],
+              "properties": {
+                "rendered_sentence": { "type": "string" },
+                "rendered": { "type": "string" },
+                "source_sentence": { "type": "string" },
+                "source": { "type": "string", "description": "The damaged text exactly as the source has it." },
+                "read_as": { "type": "string" }
+              }
+            }
+          },
+          "ambiguities": {
+            "type": "array",
+            "description": "Ambiguity in the wording that the rendering cannot settle without adding to the source and that nothing else in the chapter settles.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["rendered_sentence", "rendered", "source_sentence", "source", "note"],
+              "properties": {
+                "rendered_sentence": { "type": "string" },
+                "rendered": { "type": "string" },
+                "source_sentence": { "type": "string" },
+                "source": { "type": "string" },
+                "note": { "type": "string" }
+              }
+            }
+          },
+          "ordinary_sense": {
+            "type": "array",
+            "description": "Labels of supplied special-sense entries that this chunk uses in their ordinary sense.",
+            "items": { "type": "string" }
+          },
+          "not_foreign": {
+            "type": "array",
+            "description": "Words from the supplied foreign-word candidates that are ordinary English here.",
+            "items": { "type": "string" }
           }
         }
       }

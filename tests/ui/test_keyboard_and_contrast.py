@@ -8,7 +8,8 @@ from tests.ui.conftest import render_unit, seed_text_document, wait_until
 pytestmark = pytest.mark.ui
 
 R16 = ["j", "k", "J", "K", "Space", "f", "r", "s", "[", "]", "e", "c", "g", "b", "p", "v", "+", "-", "0",
-       "1", "2", "3", "4", "Escape", "?"]
+       "1", "2", "3", "4", "Escape", "?",
+       "6", "7", "i"]                      # specs/003: glosses, flags, check results
 
 
 @pytest.fixture(scope="module")
@@ -99,7 +100,8 @@ CONTRAST_JS = """(theme) => {
   const ratio = (a, b) => { const [x, y] = [lum(v(a)), lum(v(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const pairs = [['--text', '--bg'], ['--muted', '--bg'], ['--text', '--surface'], ['--muted', '--surface'],
                  ['--accent', '--bg'], ['--accent-text', '--accent'], ['--highlight-text', '--highlight'],
-                 ['--danger', '--bg'], ['--streaming', '--bg'], ['--text', '--background-note-bg']];
+                 ['--danger', '--bg'], ['--streaming', '--bg'], ['--text', '--background-note-bg'],
+                 ['--uncertain-line', '--bg'], ['--muted', '--current']];       // the check flag and glosses
   return pairs.map(([f, b]) => [f, b, ratio(f, b)]);
 }"""
 

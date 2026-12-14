@@ -727,3 +727,24 @@ html.hide-corrections .mark.corrected { text-decoration: none; cursor: auto; }
 .review-edit input { min-width: 12rem; }
 
 .margin-locator { font-style: italic; font-size: 0.85em; color: var(--muted); }
+
+/* --- rendering checks (specs/003-rendering-quality) --- */
+
+/* Glosses are generated content: visible and read aloud, but never selected, copied, or part of the text. */
+.gloss { font-size: 0.78em; color: var(--muted); -webkit-user-select: none; user-select: none; }
+.gloss::after { content: " (" attr(data-gloss) ")"; }
+.ambiguity { font-family: var(--sans); font-size: 0.68em; font-weight: 600; color: var(--muted); vertical-align: super;
+  cursor: help; margin-left: 0.1em; -webkit-user-select: none; user-select: none; }
+.ambiguity::after { content: "?"; }
+.hide-glosses .gloss, .hide-glosses .ambiguity { display: none; }
+
+/* A word read from damaged text: the family of the source correction marks, under the same toggle. */
+.reading-mark { cursor: help; border-radius: 2px; text-decoration: underline solid var(--mark-line);
+  text-decoration-thickness: 1px; text-underline-offset: 3px; }
+html.hide-corrections .reading-mark { text-decoration: none; cursor: auto; }
+
+/* The flag is a diamond in the margin: told apart from underlines and chips by shape, not only by colour. */
+.check-flag { display: inline-block; color: var(--uncertain-line); cursor: help; line-height: 1; padding: 0.1rem 0.2rem; font-size: 1.1rem; }
+.check-flag::after { content: "\25C6"; }
+.hide-flags .check-flag { display: none; }
+.failed-cue { margin: 0.25rem 0; }

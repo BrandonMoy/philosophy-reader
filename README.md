@@ -42,6 +42,7 @@ Other commands (see [contracts/cli.md](specs/001-side-by-side-reader/contracts/c
 | `uv run pytest` | Full offline test suite (unit, integration, Playwright UI); network is blocked |
 | `uv run philreader eval [--limit N] [--timing] [--yes]` | **Live, metered** evaluation run, about $14–26 the first time (see below) |
 | `uv run philreader eval --source-repair [--yes]` | **Live, metered**: score the source-repair pass on the hand-corrected cases in [eval/source_repair/](eval/source_repair/) |
+| `uv run philreader eval --rendering [--case PATH] [--yes]` | **Live, metered**: score plain-English renderings of the YAML cases (see [Rendering checks](#rendering-checks-glosses-and-flags)) |
 | `uv run philreader eval seed` | **Live, metered**, once: create the seeded-flaw set that checks the judges (about $4–8) |
 | `uv run philreader record <scenario>` | **Live, metered**: replace a test scenario's synthetic responses with real ones |
 
@@ -74,6 +75,8 @@ browser or written to logs. The only outbound connection is HTTPS to `api.anthro
 | `1`–`4` | toggle term underlines, hover highlight, background markers, role notes |
 | `5` | show or hide the correction marks |
 | `o` | show the original extraction instead of the repaired text |
+| `6` / `7` | show or hide glosses and notes, check flags |
+| `i` | check results of the current row (side panel) |
 | `}` / `{` | next / previous correction in the unit (`Enter` opens it for review) |
 | `a` / `x` | in the review panel: accept / reject the highlighted correction |
 | `+` `-` `0` | text size |
@@ -90,6 +93,27 @@ and press `Enter` on a mark to accept, reject, edit, or leave it. Your decisions
 Renderings are made from the repaired text; if a correction changes after a rendering was made, the row shows an
 **out of date** chip and the header offers to regenerate. Printed page numbers (read from the running footers, even
 when OCR-damaged) and marginal pagination such as "H. 54" appear in the margin.
+
+## Rendering checks, glosses, and flags
+
+Every new rendering is checked on this computer, with no extra model call: whether it copies too much of the
+source's wording, whether each glossary term and foreign word is glossed, whether a term was swapped for a
+neighbouring one (phenomenal for phenomenological, "Being" for "being"), and whether a word read from damaged text
+was reported. A rendering that fails is retried once with the failures listed; if the retry still fails, the row is
+shown with a small diamond in the margin. Both versions are kept (`[` / `]`). Estimates include this possible retry.
+
+- **Glosses** appear in grey after the word, once per paragraph. They are not part of the text: copying a rendering
+  leaves them out, and `6` hides them. Set a glossary entry's kind to *special sense* (an ordinary word the author
+  also uses technically) or *foreign word*, and list words that must never replace it.
+- **Readings** of damaged words are underlined (hover to see what the source has; `5` hides the line). A small `?`
+  marks an AI-generated note on an ambiguity.
+- **Check results** (`i`) show the overlap, length, and each failure for a row. The overlap limit (0.70) is the
+  setting `checks_overlap_threshold`.
+- Chapters rendered before these checks are checked when opened; the header then offers to render only the failing
+  paragraphs again, after a cost estimate.
+
+`uv run philreader eval --rendering` renders the YAML cases in [eval/rendering_cases/](eval/rendering_cases/) and in
+the git-ignored `tests/fixtures/local/eval/`, and writes ids and numbers only to `eval/results/rendering/`.
 
 ## Profiles, prompts, and the change procedure
 

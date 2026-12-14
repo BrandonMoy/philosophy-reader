@@ -3,6 +3,9 @@
 This is the observable behavior of the reading view, which the Playwright UI tests check. The keyboard map is in
 [research.md R16](../research.md#r16-keyboard-map-fr-033-principle-xii).
 
+> **Additions in feature 003** (flags, glosses, reading marks, check results, keys `6` `7` `i`): see
+> [specs/003-rendering-quality/contracts/ui-checks.md](../../003-rendering-quality/contracts/ui-checks.md).
+
 ## Layout
 
 - One grid per reading unit with three columns: **margin** (page markers, row menu), **source**, and

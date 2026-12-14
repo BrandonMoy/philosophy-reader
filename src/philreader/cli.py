@@ -30,6 +30,8 @@ def _parser() -> argparse.ArgumentParser:
     e.add_argument("action", nargs="?", choices=["seed"], help="'seed' creates the seeded-flaw set")
     e.add_argument("--profile", default="philosophy")
     e.add_argument("--source-repair", action="store_true", help="score the source-repair pass on the seeded-damage cases")
+    e.add_argument("--rendering", action="store_true", help="score renderings of the YAML cases (specs/003)")
+    e.add_argument("--case", help="with --rendering: one case file or folder instead of the usual folders")
     e.add_argument("--limit", type=int)
     e.add_argument("--count", type=int, default=50)
     e.add_argument("--timing", action="store_true")

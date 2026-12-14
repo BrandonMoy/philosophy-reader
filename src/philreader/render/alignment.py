@@ -50,6 +50,8 @@ class ValidationResult:
     sentences: list[dict[str, Any]] = field(default_factory=list)  # [{text, covers:[source ids], author}]
     terms: list[dict[str, Any]] = field(default_factory=list)
     text: str = ""
+    annotations: list[dict[str, Any]] = field(default_factory=list)  # glosses, readings, notes, declarations
+    unplaced: list[dict[str, Any]] = field(default_factory=list)     # reported readings that did not resolve
 
 
 def validate_rendering(ctx: ChunkContext, glossary: dict[str, dict[str, Any]], output: Any) -> ValidationResult:
@@ -108,17 +110,24 @@ def validate_rendering(ctx: ChunkContext, glossary: dict[str, dict[str, Any]], o
             errors.append(f"{label}: source sentence {s.label} is not covered by any rendered sentence")
 
     terms: list[dict[str, Any]] = []
+    annotations: list[dict[str, Any]] = []
+    unplaced: list[dict[str, Any]] = []
     if not errors:
-        from philreader.render.terms import check_required_terms, resolve_terms
+        from philreader.render.terms import check_required_terms, resolve_annotations, resolve_terms
 
+        annotations, unplaced = resolve_annotations(ctx, glossary, output, resolved, rid_index)
+        ordinary = output.get("ordinary_sense")
         term_errors, terms = resolve_terms(ctx, glossary, output.get("terms") or [], resolved, rid_index)
         errors.extend(term_errors)
-        errors.extend(check_required_terms(ctx, glossary, resolved))
+        errors.extend(check_required_terms(ctx, glossary, resolved,
+                                           frozenset(str(x) for x in ordinary) if isinstance(ordinary, list)
+                                           else frozenset()))
 
     if errors:
         return ValidationResult(label, False, errors)
     sentences = [{"text": s["text"], "covers": s["covers"], "author": "ai"} for s in resolved]
-    return ValidationResult(label, True, [], sentences, terms, " ".join(s["text"] for s in sentences))
+    return ValidationResult(label, True, [], sentences, terms, " ".join(s["text"] for s in sentences),
+                            annotations, unplaced)
 
 
 def validate_batch(contexts: list[ChunkContext], glossary: dict[str, dict[str, Any]],

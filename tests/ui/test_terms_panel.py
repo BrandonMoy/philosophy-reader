@@ -83,3 +83,21 @@ def test_panel_edit_form_creates_user_version(page, terms_unit, live_server):
     panel.locator("button[type=submit]").click()
     wait_until(page, "document.querySelector('#side-panel').textContent.includes('Edited by you')")
     assert "Independent of experience (edited)." in panel.text_content()
+
+
+def test_panel_sets_kind_and_words_that_must_not_replace_a_term(page, terms_unit, live_server):
+    open_unit(page, terms_unit)
+    page.locator('.cell.rendering[data-row="0"] .term').first.click()
+    page.wait_for_selector("#side-panel:not([hidden]) h2")
+    panel = page.locator("#side-panel")
+    title = panel.locator("h2").text_content()
+    panel.locator("button.edit-entry").click()
+    panel.locator("select[name=kind]").select_option("special_sense")
+    panel.locator("input[name=confusable_with]").fill("earlier, innate")
+    panel.locator("button[type=submit]").click()
+    wait_until(page, "document.querySelector('#side-panel').textContent.includes('Must not be replaced by')")
+    assert "Special sense" in panel.text_content()
+    with live_server.http() as h:
+        doc_id = h.get(f"/api/units/{terms_unit}").json()["unit"]["document_id"]
+        entry = next(e for e in h.get(f"/api/documents/{doc_id}/glossary").json() if e["term"] == title)
+    assert entry["kind"] == "special_sense" and entry["confusable_with"] == ["earlier", "innate"]

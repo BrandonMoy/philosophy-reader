@@ -19,6 +19,7 @@ def test_requests_contain_no_locator_strings(db, profile):
     chunks = chunks_repo.chunks_for_unit(db, res.reading_unit_ids[0])
     cr = build_chunk_request(profile, MODEL, uc, [chunks[1]["id"]],
                              {"id": "pre1", "outline": [{"heading": "x", "summary": "y", "blocks": ["p1"]}]}, glossary=[])
-    for req in (pre, cr.request):
-        blob = req.system + repr(req.messages)
+    # The owner's instructions quote a page marker as an example of damage; what must stay free of locators is
+    # everything built from the document.
+    for blob in (pre.system + repr(pre.messages), repr(cr.request.messages)):
         assert not FORBIDDEN.search(blob), FORBIDDEN.search(blob)

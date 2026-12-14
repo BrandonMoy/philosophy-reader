@@ -23,6 +23,9 @@ from philreader.render.profiles import Profile, fill_placeholders, hint_block
 from philreader.segment.chunking import ChunkingConfig, plan_batches, word_count
 
 SCHEMA_DIR = Path(__file__).parent / "schemas"
+INSTRUCTIONS = "render_philosophy"   # the owner's paragraph instructions (specs/003 plan "render_philosophy.md")
+OUTPUT_CONTRACT = "render_output"    # which output fields to fill; appended after the instructions, no style rules
+FEEDBACK = "render_feedback"         # the one retry after failed checks
 
 
 @lru_cache(maxsize=None)
@@ -122,6 +125,14 @@ class UnitContext:
     def chunk_text_sha(self, chunk_id: str) -> str:
         return sha256_nfc(self.chunk_text(chunk_id))
 
+    def italics(self, block: dict[str, Any]) -> list[str]:
+        """Italic phrases the extractor recorded for the block (none for pasted text and older extractions)."""
+        if self.db is None:
+            return []
+        row = self.db.one("""SELECT e.italics FROM blocks b JOIN extracted_blocks e ON e.id = b.extracted_block_id
+                             WHERE b.id = ?""", (block["id"],))
+        return json.loads(row["italics"]) if row else []
+
     def block_chunks(self, block_id: str) -> list[dict[str, Any]]:
         return [c for c in self.chunks if c["block_id"] == block_id]
 
@@ -203,8 +214,15 @@ def glossary_lines(entries: list[dict[str, Any]], labels: bool = False) -> str:
     for n, e in enumerate(entries, start=1):
         forms = ", ".join(e.get("surface_forms") or [e["term"]])
         prefix = f"g{n}. " if labels else "- "
-        lines.append(f"{prefix}{e['term']} — rendered as \"{e['rendered_as']}\"; gloss: {e['gloss']}; "
-                     f"source spellings: {forms}")
+        line = (f"{prefix}{e['term']} — rendered as \"{e['rendered_as']}\"; gloss: {e['gloss']}; "
+                f"source spellings: {forms}")
+        if e.get("kind") == "special_sense":
+            line += "; marked: special sense"
+        elif e.get("kind") == "foreign":
+            line += "; marked: foreign word"
+        if e.get("confusable_with"):
+            line += "; must not be replaced by: " + ", ".join(e["confusable_with"])
+        lines.append(line)
     return "\n".join(lines)
 
 
@@ -266,6 +284,20 @@ def target_text(uc: UnitContext, chunk_ids: list[str]) -> str:
     return "\n\n".join(parts)
 
 
+def candidate_lines(uc: UnitContext, chunk_ids: list[str], entries: list[dict[str, Any]]) -> list[str]:
+    """Foreign-word candidates per target chunk, as the gloss check will see them."""
+    from philreader.checks.foreign import candidates
+
+    lines = []
+    for cid in chunk_ids:
+        block = uc.block(uc.chunk(cid)["block_id"])
+        sentences = [(s["id"], uc.sentence_text(block, s)) for s in uc.chunk_sentences(cid)]
+        found = candidates(sentences, uc.italics(block), entries)
+        if found:
+            lines.append(f"{uc.chunk_label(cid)}: " + ", ".join(c["word"] for c in found))
+    return lines
+
+
 def block_b(profile: Profile, uc: UnitContext, chunk_ids: list[str], entries: list[dict[str, Any]],
             preset: str | None, hint: str | None, variant: int | None, extra: str | None = None) -> str:
     n_prev = int(profile.context.get("preceding_blocks", 2))
@@ -287,6 +319,9 @@ def block_b(profile: Profile, uc: UnitContext, chunk_ids: list[str], entries: li
                            if s["seq"] < first_s["seq"]).strip()
         sections.append(f"<same_paragraph_before note=\"source text, context only\">\n{earlier}\n</same_paragraph_before>")
     sections.append(f"<target_chunks>\n{target_text(uc, chunk_ids)}\n</target_chunks>")
+    found = candidate_lines(uc, chunk_ids, entries)
+    if found:
+        sections.append("<foreign_word_candidates>\n" + "\n".join(found) + "\n</foreign_word_candidates>")
     if preset:
         sections.append(f"<style_preset>\nStyle request (style only; the fidelity rules still apply): "
                         f"{profile.preset(preset).instruction}\n</style_preset>")
@@ -301,10 +336,32 @@ def block_b(profile: Profile, uc: UnitContext, chunk_ids: list[str], entries: li
     return "\n\n".join(sections)
 
 
+def output_system(profile: Profile, prompt_id: str) -> str:
+    """A rendering system prompt followed by the description of the output fields."""
+    return profile.system_prompt(prompt_id) + "\n" + profile.system_prompt(OUTPUT_CONTRACT)
+
+
+def chunk_system(profile: Profile) -> str:
+    return output_system(profile, INSTRUCTIONS)
+
+
+def _follow_up(user: dict[str, Any], prior: Any, body: str) -> list[dict[str, Any]]:
+    """The request, the output it produced, and what was wrong with it."""
+    return [user,
+            {"role": "assistant", "content": [{"type": "text", "text": json.dumps(prior, ensure_ascii=False)}]},
+            {"role": "user", "content": [{"type": "text", "text": body}]}]
+
+
+def _feedback_body(profile: Profile, problems: list[str]) -> str:
+    return fill_placeholders(profile.prompt(FEEDBACK).body, {
+        **profile.placeholder_values(), "problems": "\n".join(f"- {p}" for p in problems)}).strip()
+
+
 def build_chunk_request(profile: Profile, model: str, uc: UnitContext, chunk_ids: list[str],
                         preread: dict[str, Any] | None, glossary: list[dict[str, Any]], *,
                         preset: str | None = None, hint: str | None = None, variant: int | None = None,
-                        repair: tuple[Any, list[str]] | None = None, purpose: str | None = None) -> ChunkRequest:
+                        repair: tuple[Any, list[str]] | None = None, purpose: str | None = None,
+                        feedback: tuple[Any, list[str]] | None = None) -> ChunkRequest:
     order = {c["id"]: i for i, c in enumerate(uc.chunks)}
     chunk_ids = sorted(chunk_ids, key=lambda cid: order[cid])
     entries = sorted(glossary, key=lambda e: (e.get("key") or e["term"].casefold()))
@@ -314,7 +371,7 @@ def build_chunk_request(profile: Profile, model: str, uc: UnitContext, chunk_ids
         {"type": "text", "text": block_b(profile, uc, chunk_ids, entries, preset, hint, variant)},
     ]}
     messages = [user]
-    prompt_id = "render"
+    prompt_id = INSTRUCTIONS
     kind = "render"
     meta: dict[str, Any] = {"kind": kind, "chunks": [uc.chunk_label(c) for c in chunk_ids]}
     if repair is not None:
@@ -322,12 +379,17 @@ def build_chunk_request(profile: Profile, model: str, uc: UnitContext, chunk_ids
         repair_prompt = profile.prompt("render_repair")
         body = fill_placeholders(repair_prompt.body, {
             **profile.placeholder_values(), "errors": "\n".join(f"- {e}" for e in errors)}).strip()
-        messages = [user,
-                    {"role": "assistant", "content": [{"type": "text", "text": json.dumps(prior, ensure_ascii=False)}]},
-                    {"role": "user", "content": [{"type": "text", "text": body}]}]
+        messages = _follow_up(user, prior, body)
         prompt_id = "render_repair"
         kind = "render_repair"
         meta["kind"] = kind
+        meta["attempt"] = 2
+    if feedback is not None:
+        prior, problems = feedback
+        messages = _follow_up(user, prior, _feedback_body(profile, problems))
+        prompt_id = FEEDBACK
+        kind = "render_repair"       # logged as a repair; the prompt id tells the two apart
+        meta["kind"] = FEEDBACK
         meta["attempt"] = 2
     for k, v in (("preset", preset), ("hint", hint), ("variant", variant)):
         if v not in (None, ""):
@@ -337,14 +399,16 @@ def build_chunk_request(profile: Profile, model: str, uc: UnitContext, chunk_ids
         profile, kind, prompt_id, model,
         model_params(profile, profile.model.render_effort, profile.model.max_tokens_render,
                      preset=preset, hint=hint, variant=variant),
-        profile.system_prompt("render"), messages, "rendering-output",
+        chunk_system(profile), messages, "rendering-output",
         {"reading_unit_text": uc.unit["text_sha256"],
          "chunk_text": [uc.chunk_text_sha(c) for c in chunk_ids],
          "preread_version": (preread or {}).get("id"),
          "glossary_entry_versions": [e["version_id"] for e in entries],
-         "preceding_blocks": [uc.block_text_sha(b) for b in prev_blocks]},
+         "preceding_blocks": [uc.block_text_sha(b) for b in prev_blocks],
+         "instructions_version": profile.prompt(INSTRUCTIONS).version,
+         "output_contract": profile.prompt(OUTPUT_CONTRACT).version},
         meta)
-    if purpose and repair is None:
+    if purpose and repair is None and feedback is None:
         request.purpose = purpose  # e.g. eval_render; not part of the request hash
     return ChunkRequest(request=request, contexts=[uc.context(c) for c in chunk_ids], glossary=labels,
                         chunk_ids=chunk_ids)
@@ -366,7 +430,8 @@ class SentenceRequest:
 def build_sentence_request(profile: Profile, model: str, uc: UnitContext, chunk_id: str,
                            preread: dict[str, Any] | None, glossary: list[dict[str, Any]], version: dict[str, Any],
                            rendered_sentence_id: str, *, preset: str | None = None, hint: str | None = None,
-                           repair: tuple[Any, list[str]] | None = None, purpose: str | None = None) -> SentenceRequest:
+                           repair: tuple[Any, list[str]] | None = None, purpose: str | None = None,
+                           feedback: tuple[Any, list[str]] | None = None) -> SentenceRequest:
     idx = next((i for i, s in enumerate(version["sentences"]) if s["id"] == rendered_sentence_id), None)
     if idx is None:
         raise KeyError(rendered_sentence_id)
@@ -391,26 +456,31 @@ def build_sentence_request(profile: Profile, model: str, uc: UnitContext, chunk_
         prior, errors = repair
         body = fill_placeholders(profile.prompt("render_repair").body, {
             **profile.placeholder_values(), "errors": "\n".join(f"- {e}" for e in errors)}).strip()
-        messages = [user,
-                    {"role": "assistant", "content": [{"type": "text", "text": json.dumps(prior, ensure_ascii=False)}]},
-                    {"role": "user", "content": [{"type": "text", "text": body}]}]
+        messages = _follow_up(user, prior, body)
         meta["attempt"] = 2
         meta["kind"] = "render_repair"
+    if feedback is not None:
+        prior, problems = feedback
+        messages = _follow_up(user, prior, _feedback_body(profile, problems))
+        prompt_id = FEEDBACK
+        meta["attempt"] = 2
+        meta["kind"] = FEEDBACK
     for k, v in (("preset", preset), ("hint", hint)):
         if v not in (None, ""):
             meta[k] = v
     prev_blocks = uc.preceding_blocks(chunk_id, int(profile.context.get("preceding_blocks", 2)))
     request = _base(
-        profile, "render_sentence" if repair is None else "render_repair", prompt_id, model,
+        profile, "render_sentence" if repair is None and feedback is None else "render_repair", prompt_id, model,
         model_params(profile, profile.model.render_effort, profile.model.max_tokens_render,
                      preset=preset, hint=hint, sentence=target_rid),
-        profile.system_prompt("render_sentence"), messages, "rendering-output",
+        output_system(profile, "render_sentence"), messages, "rendering-output",
         {"reading_unit_text": uc.unit["text_sha256"], "chunk_text": [uc.chunk_text_sha(chunk_id)],
          "preread_version": (preread or {}).get("id"), "rendering_version": version["id"],
          "glossary_entry_versions": [e["version_id"] for e in entries],
-         "preceding_blocks": [uc.block_text_sha(x) for x in prev_blocks]},
+         "preceding_blocks": [uc.block_text_sha(x) for x in prev_blocks],
+         "output_contract": profile.prompt(OUTPUT_CONTRACT).version},
         meta)
-    if purpose and repair is None:
+    if purpose and repair is None and feedback is None:
         request.purpose = purpose
     return SentenceRequest(request=request, context=uc.context(chunk_id), glossary=labels, chunk_id=chunk_id,
                            version=version, target_index=idx, target_rid=target_rid)

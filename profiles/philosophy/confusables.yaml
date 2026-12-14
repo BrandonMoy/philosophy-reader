@@ -1,0 +1,8 @@
+# Neighbouring terms that must not replace one another (specs/003-rendering-quality research R4, FR-007).
+# Each side lists every form of one term. `case_sensitive: true` compares spellings exactly.
+- {a: [phenomenal, phenomenally], b: [phenomenological, phenomenologically]}
+- {a: [ontical, ontically], b: [ontological, ontologically]}
+- {a: [existential, existentially, existentials], b: [existentiell, existentielly, existentiels]}
+- {a: [categorial, categorially], b: [categorical, categorically]}
+- {a: [Being], b: [being], case_sensitive: true}
+- {a: [primordial, primordially, primordiality], b: [original, originally, originality]}

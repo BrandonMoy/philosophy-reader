@@ -16,7 +16,7 @@ def pdfs(tmp_path_factory):
 
 def test_version_and_markers_are_recorded(pdfs):
     ex = pdf_extract.extract(pdfs["damaged"].read_bytes())
-    assert "1.3.0" in ex.extractor_version
+    assert "1.4.0" in ex.extractor_version
     linked = [m for m in ex.footnote_markers if m["linked"]]
     assert len(linked) >= 2
     by_id = {b["id"]: b for b in ex.blocks}

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -19,11 +19,17 @@ from philreader.server.app import ApiError, AppState, get_state
 router = APIRouter(prefix="/api")
 
 
+Kind = Literal["term", "special_sense", "foreign"]
+Confusables = list[Annotated[str, Field(max_length=service.MAX_CONFUSABLE)]]
+
+
 class EntryCreate(BaseModel):
     term: str = Field(min_length=1, max_length=200)
     gloss: str = Field(default="", max_length=4000)
     rendered_as: str | None = Field(default=None, max_length=200)
     surface_forms: list[str] | None = None
+    kind: Kind = "term"
+    confusable_with: Confusables | None = None
 
 
 class EntryPatch(BaseModel):
@@ -31,11 +37,14 @@ class EntryPatch(BaseModel):
     gloss: str | None = Field(default=None, max_length=4000)
     rendered_as: str | None = Field(default=None, min_length=1, max_length=200)
     surface_forms: list[str] | None = None
+    kind: Kind | None = None
+    confusable_with: Confusables | None = None
 
 
 def entry_summary(e: dict[str, Any], counts: dict[str, int]) -> dict[str, Any]:
     return {"entry_id": e["entry_id"], "term": e["term"], "gloss": e["gloss"], "rendered_as": e["rendered_as"],
             "surface_forms": e["surface_forms"], "origin": e["origin"], "state": e["state"],
+            "kind": e["kind"], "confusable_with": e["confusable_with"],
             "version_id": e["version_id"], "occurrence_count": counts.get(e["entry_id"], 0)}
 
 
@@ -108,9 +117,11 @@ def get_entry(entry_id: str, state: AppState = Depends(get_state)):
         "entry_id": entry_id, "document_id": entry["document_id"], "key": entry["key"],
         "term": cur["term"], "gloss": cur["gloss"], "rendered_as": cur["rendered_as"],
         "surface_forms": cur["surface_forms"], "origin": cur["origin"], "state": cur["state"],
+        "kind": cur["kind"], "confusable_with": cur["confusable_with"],
         "versions": [{"id": v["id"], "seq": v["seq"], "term": v["term"], "gloss": v["gloss"],
                       "rendered_as": v["rendered_as"], "surface_forms": v["surface_forms"], "origin": v["origin"],
-                      "state": v["state"], "created_at": v["created_at"]} for v in repo.versions(state.db, entry_id)],
+                      "state": v["state"], "kind": v["kind"], "confusable_with": v["confusable_with"],
+                      "created_at": v["created_at"]} for v in repo.versions(state.db, entry_id)],
         "occurrences": occurrences,
         "source_matches": matches,
     }
@@ -122,7 +133,8 @@ async def create_entry(document_id: str, body: EntryCreate, state: AppState = De
         raise ApiError(404, "not_found", "No such document.")
     try:
         eid = service.create_entry(state.db, document_id, term=body.term, gloss=body.gloss,
-                                   rendered_as=body.rendered_as, surface_forms=body.surface_forms)
+                                   rendered_as=body.rendered_as, surface_forms=body.surface_forms,
+                                   kind=body.kind, confusable_with=body.confusable_with)
     except ValueError as exc:
         raise ApiError(422, "invalid_entry", str(exc)) from exc
     notify(state, document_id, [eid])

@@ -1,0 +1,47 @@
+{
+  "note": "Invented source sentences (FR-018). Each rendering is labelled with the flags the checks should raise. 'terms' lists the glossary entries in force; their glosses are attached to the listed rendered words.",
+  "cases": [
+    {
+      "id": "light-copyedit",
+      "source": "The clockmaker who repairs an old mechanism does not first study its history, but listens patiently to the way in which its wheels turn against one another.",
+      "rendering": "The clockmaker who repairs an old mechanism does not first study its history, but listens patiently to how its wheels turn against one another.",
+      "terms": [],
+      "flags": ["too_close"]
+    },
+    {
+      "id": "real-rewording",
+      "source": "The clockmaker who repairs an old mechanism does not first study its history, but listens patiently to the way in which its wheels turn against one another.",
+      "rendering": "Someone fixing an antique clock starts with their ears. Before learning where it came from, they pay close attention to how each gear moves the next.",
+      "terms": [],
+      "flags": []
+    },
+    {
+      "id": "neighbour-swap",
+      "source": "We must first describe the phenomenal content of this experience before any theory is allowed to explain it away or to reduce it to something else entirely.",
+      "rendering": "Our first job is to set out the phenomenological content of the experience. Only afterwards may a theory try to account for it or turn it into another thing.",
+      "terms": [],
+      "flags": ["term_changed"]
+    },
+    {
+      "id": "categorial-swap",
+      "source": "This categorial structure belongs to things that lie ready for use, and it cannot simply be carried over to the one who makes use of them in daily work.",
+      "rendering": "Objects waiting to be used have this categorical structure. It does not transfer automatically to the person handling them in ordinary labour.",
+      "terms": [],
+      "flags": ["term_changed"]
+    },
+    {
+      "id": "capitalisation-change",
+      "source": "The question concerning Being has been forgotten by those who speak most confidently about things, although it once held the greatest thinkers in suspense.",
+      "rendering": "People who talk with the most certainty about objects have lost sight of what it means to ask about being, even though that puzzle used to grip the best minds.",
+      "terms": [],
+      "flags": ["term_changed"]
+    },
+    {
+      "id": "dropped-coinage",
+      "source": "The hammer is first of all something ready-to-hand, and only when it breaks does it show itself as a mere object lying there to be looked at.",
+      "rendering": "To begin with, a hammer is simply a tool we reach for. Once it snaps, we start to see it as a plain thing sitting in front of us.",
+      "terms": [],
+      "flags": ["term_changed"]
+    }
+  ]
+}

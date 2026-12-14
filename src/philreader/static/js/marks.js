@@ -173,9 +173,11 @@ extensions.push({
     const hasMarks = reader.rows.some((r) => r.source && r.source.marks && r.source.marks.length);
     const orig = app.settings["view.show_original"] === true;
     const corr = app.settings["view.show_corrections"] !== false;
-    if (hasMarks || orig) {
-      bar.append(toolbarToggle("Original text", "o", orig, () => setShowOriginal(!showingOriginal())));
-      if (hasMarks) bar.append(toolbarToggle("Corrections", "5", corr, () => setShowCorrections(!(app.settings["view.show_corrections"] !== false))));
+    // Words read from damaged text in a rendering are marked too, and follow the same toggle.
+    const hasReadings = reader.rows.some((r) => r.shown_version && (r.shown_version.readings || []).length);
+    if (hasMarks || orig) bar.append(toolbarToggle("Original text", "o", orig, () => setShowOriginal(!showingOriginal())));
+    if (hasMarks || orig || hasReadings) {
+      if (hasMarks || hasReadings) bar.append(toolbarToggle("Corrections", "5", corr, () => setShowCorrections(!(app.settings["view.show_corrections"] !== false))));
     }
     syncNotice(bar);
     syncStaleCue(bar);

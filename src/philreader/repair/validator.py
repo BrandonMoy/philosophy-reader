@@ -8,9 +8,10 @@ decides for each proposal whether it is stored as a confident fix, an uncertain 
 from __future__ import annotations
 
 import re
-import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
+
+from philreader.glossary.protected import HYPHEN_COINAGE, non_latin
 
 MAX_NOTE = 200
 MAX_REPLACEMENT = 500
@@ -18,7 +19,6 @@ KINDS = ("misread", "run_together", "split_word", "stray_symbol", "other")
 NOTE_PROTECTED = "looked foreign or technical"
 
 _TOKEN_EDGE = re.compile(r"^[^\w\[\]]+|[^\w\[\]]+$")
-_HYPHEN_COINAGE = re.compile(r"(?:[^\W\d_]+-){2,}[^\W\d_]+|[^\W\d_]+-[A-Z]")
 _MARKUP = re.compile(r"[<>\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
@@ -74,13 +74,6 @@ def edit_distance(a: str, b: str) -> int:
     return prev[-1]
 
 
-def _non_latin(token: str) -> bool:
-    for ch in token:
-        if ch.isalpha() and ord(ch) > 0x24F and not unicodedata.name(ch, "").startswith("LATIN"):
-            return True
-    return False
-
-
 def is_protected_token(token: str, protected: set[str]) -> bool:
     """Bracketed words, non-Latin script, hyphenated coinages, glossary terms and recurring tokens."""
     t = token.strip()
@@ -88,10 +81,10 @@ def is_protected_token(token: str, protected: set[str]) -> bool:
         return False
     if "[" in t or "]" in t:
         return True
-    if _non_latin(t):
+    if non_latin(t):
         return True
     core = _TOKEN_EDGE.sub("", t)
-    if _HYPHEN_COINAGE.fullmatch(core):
+    if HYPHEN_COINAGE.fullmatch(core):
         return True
     return core.lower() in protected
 

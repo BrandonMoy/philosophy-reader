@@ -81,6 +81,7 @@ export function renderVersionInto(container, row, version) {
     if (!decorated) span.append(document.createTextNode(s.text));
     container.append(span);
   });
+  for (const ext of extensions) if (ext.decorateVersion) ext.decorateVersion(row, version, container);
 }
 
 export function buildRenderingCell(row, idx) {
@@ -372,6 +373,7 @@ export async function renderReader(unitId) {
     import("./views.js").catch(() => null),
     import("./pages.js").catch(() => null),
     import("./marks.js").catch(() => null),
+    import("./checks.js").catch(() => null),
   ]);
   const data = await api.get(`/api/units/${unitId}`);
   reader.unit = data.unit;

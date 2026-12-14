@@ -26,12 +26,13 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["term", "surface_forms", "rendered_as", "gloss"],
+        "required": ["term", "surface_forms", "rendered_as", "gloss", "kind"],
         "properties": {
           "term": { "type": "string" },
           "surface_forms": { "type": "array", "items": { "type": "string" }, "description": "Exact spellings as they occur in the source." },
           "rendered_as": { "type": "string", "description": "Form to use in renderings; normally the term itself." },
-          "gloss": { "type": "string", "description": "Short plain-English gloss for the baseline reader." }
+          "gloss": { "type": "string", "description": "Short plain-English gloss for the baseline reader." },
+          "kind": { "type": "string", "enum": ["term", "special_sense", "foreign"], "description": "'special_sense' for an ordinary word the author also uses technically; 'foreign' for a word of another language; otherwise 'term'." }
         }
       }
     },

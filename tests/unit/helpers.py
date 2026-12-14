@@ -17,7 +17,7 @@ def seed_minimal(db) -> dict:
     c.execute("INSERT INTO extraction_records (id, document_id, extractor_version, created_at, raw_text, "
               "removed_elements, hyphenation_joins, warnings) VALUES (?, ?, 'v', ?, 'raw', '[]', '[]', '[]')",
               (ids["extraction_id"], ids["document_id"], ts))
-    c.execute("INSERT INTO extracted_blocks VALUES (?, ?, 0, 'paragraph', 'One. Two.', NULL, NULL, '[]', '{}')",
+    c.execute("INSERT INTO extracted_blocks (id, extraction_id, seq, kind, text, page_index, y, page_breaks, style) VALUES (?, ?, 0, 'paragraph', 'One. Two.', NULL, NULL, '[]', '{}')",
               (ids["xblock_id"], ids["extraction_id"]))
     c.execute("INSERT INTO pages VALUES (?, ?, 0, '1', 600, 800)", (ids["page_id"], ids["document_id"]))
     c.execute("INSERT INTO boundary_sets VALUES (?, ?, 'paste', 'confirmed', '[]', 0, ?)",
@@ -45,7 +45,7 @@ def seed_minimal(db) -> dict:
               (ids["rsent_id"], ids["rendering_version_id"]))
     c.execute("INSERT INTO alignments VALUES (?, ?)", (ids["rsent_id"], ids["sentence_id"]))
     c.execute("INSERT INTO glossary_entries VALUES (?, ?, 'one', ?)", (ids["entry_id"], ids["document_id"], ts))
-    c.execute("INSERT INTO glossary_entry_versions VALUES (?, ?, 1, 'One', '[\"One\"]', 'One', 'g', 'ai', "
+    c.execute("INSERT INTO glossary_entry_versions (id, entry_id, seq, term, surface_forms, rendered_as, gloss, origin, state, source_call_id, created_at) VALUES (?, ?, 1, 'One', '[\"One\"]', 'One', 'g', 'ai', "
               "'active', ?, ?)", (ids["entry_version_id"], ids["entry_id"], ids["call_id"], ts))
     c.execute("INSERT INTO term_occurrences VALUES (?, ?, ?, ?, ?, 0, 3, ?, 0, 3)",
               (ids["term_id"], ids["rendering_version_id"], ids["entry_id"], ids["entry_version_id"],
@@ -74,6 +74,12 @@ def seed_minimal(db) -> dict:
                   "VALUES (?, ?, 3, '1', NULL, 0)", (new_id(), ids["block_id"]))
         c.execute("INSERT INTO margin_locators (id, block_id, offset, page_id, display) VALUES (?, ?, 0, ?, 'H. 54')",
                   (new_id(), ids["block_id"], ids["page_id"]))
+    # Rendering quality (spec 003): one row in both new tables.
+    if c.execute("SELECT 1 FROM sqlite_master WHERE name = 'rendering_quality'").fetchone():  # absent before 0005
+        c.execute("INSERT INTO rendering_annotations (id, rendering_version_id, kind, word) "
+                  "VALUES (?, ?, 'not_foreign', 'bei')", (new_id(), ids["rendering_version_id"]))
+        c.execute("INSERT INTO rendering_quality (id, rendering_version_id, checker_version, quality, created_at) "
+                  "VALUES (?, ?, 'seed', '{}', ?)", (new_id(), ids["rendering_version_id"], ts))
     c.execute("COMMIT")
     return ids
 

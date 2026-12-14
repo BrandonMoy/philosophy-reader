@@ -22,7 +22,7 @@
       "step": {
         "kind": "preread"
       },
-      "request_hash": "d6f42ee02750156c636e1608d19c762a4ca1f7e7b35598534f9bbfcd7822825b",
+      "request_hash": "81bbcbb2657558d114eb6052094aa48f97c5e811555d88737541313cbfb8a4bb",
       "response": {
         "outline": [
           {
@@ -99,7 +99,7 @@
           "c1.1"
         ]
       },
-      "request_hash": "830d3a394f2e71bea34c695163f369b3fa4caca4c67f6c4a4e1335c18d33ca95",
+      "request_hash": "545ccda87cacc10a19457f26fc1a7ac0a5d89a002d3b34395b311d3129c1a647",
       "response": {
         "chunks": [
           {
@@ -126,7 +126,7 @@
         ]
       },
       "note": "Reordered and many-to-many: r1 covers s2.1 and s2.3; s2.2 is covered by r2 and r3.",
-      "request_hash": "ff04bfa1b74f0ee0cb88859f2b8001b9fe92ebea8d517e18c620122821a45154",
+      "request_hash": "052ed71e7ff89e23d05d1bdfd07d5fdc88ae4e61d67435ff2d0c98f0e1cbfb5d",
       "response": {
         "chunks": [
           {
@@ -168,7 +168,7 @@
         ]
       },
       "note": "Invalid on purpose: s3.4 is not covered, so the validator triggers one repair.",
-      "request_hash": "5f17db0c1ef9dc6a8be6d4ad453d42cfa7100736229277218347cdb574a9c06a",
+      "request_hash": "3a31b40e4216f5631699da60380494c9b52754bf8f261f825016178203e0269d",
       "response": {
         "chunks": [
           {
@@ -196,7 +196,15 @@
                 ]
               }
             ],
-            "terms": []
+            "terms": [
+              {
+                "entry": "g1",
+                "rendered_sentence": "r2",
+                "rendered": "empirical knowledge",
+                "source_sentence": "s3.2",
+                "source": "empirical knowledge"
+              }
+            ]
           }
         ]
       }
@@ -209,7 +217,7 @@
         ],
         "attempt": 2
       },
-      "request_hash": "6213c273009897c73d0f4a82ea3e813e874f61ecfb2624d513343fc6f1fcd9a8",
+      "request_hash": "249794ba7beb80afa5d5b67d05472eb3ea511ccad00ec48cf6475b7d4596c62e",
       "response": {
         "chunks": [
           {
@@ -244,7 +252,29 @@
                 ]
               }
             ],
-            "terms": []
+            "terms": [
+              {
+                "entry": "g1",
+                "rendered_sentence": "r2",
+                "rendered": "empirical knowledge",
+                "source_sentence": "s3.2",
+                "source": "empirical knowledge"
+              },
+              {
+                "entry": "g3",
+                "rendered_sentence": "r4",
+                "rendered": "à priori",
+                "source_sentence": "s3.4",
+                "source": "à priori"
+              },
+              {
+                "entry": "g2",
+                "rendered_sentence": "r4",
+                "rendered": "à posteriori",
+                "source_sentence": "s3.4",
+                "source": "à posteriori"
+              }
+            ]
           }
         ]
       }
@@ -256,7 +286,7 @@
           "c4.1"
         ]
       },
-      "request_hash": "e1af7a7d80cab57632d6ef1072d8de7b2e7a45ad181cb3781c1b887cba58011a",
+      "request_hash": "fc7172e24de86941ddfbf80d40c2e7655c7b116bc3de56468866ee8435a69985",
       "response": {
         "chunks": [
           {
@@ -291,7 +321,15 @@
                 ]
               }
             ],
-            "terms": []
+            "terms": [
+              {
+                "entry": "g3",
+                "rendered_sentence": "r1",
+                "rendered": "à priori",
+                "source_sentence": "s4.1",
+                "source": "à priori"
+              }
+            ]
           }
         ]
       }
@@ -303,7 +341,7 @@
           "c4.2"
         ]
       },
-      "request_hash": "0d4ea0b2a1ce911e79d5fbd47749e516426b980b2afd75740766e6611e6368f7",
+      "request_hash": "51aab835e62f04a31fc869db0d65d0a0aa0641e518de0aa1218344bf20d22424",
       "response": {
         "chunks": [
           {
@@ -338,7 +376,15 @@
                 ]
               }
             ],
-            "terms": []
+            "terms": [
+              {
+                "entry": "g3",
+                "rendered_sentence": "r1",
+                "rendered": "à priori",
+                "source_sentence": "s4.5",
+                "source": "à priori"
+              }
+            ]
           }
         ]
       }
@@ -350,7 +396,7 @@
           "c4.1"
         ]
       },
-      "request_hash": "ab682c1ce9f9a485ee6e197df1e39f4db5e9115261d38473d70c84a038ab18d1",
+      "request_hash": "d70228da625cfd365fd1e86c19e7cee4bd85916c51c9d35c78139f8929dcbde6",
       "response": {
         "text": "David Hume (1711–1776) argued that we never perceive a necessary connection between a cause and its effect. We only see one kind of event regularly followed by another, and our idea of causal necessity comes from the habit of expecting the second after the first. Kant takes this as the strongest challenge to the claim that 'every change has a cause' is known independently of experience."
       }

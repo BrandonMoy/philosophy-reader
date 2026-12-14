@@ -113,6 +113,89 @@ async def post_resume(unit_id: str, body: RenderBody | None = None, state: AppSt
     return await _start(state, unit_id, body)
 
 
+# --- check results and rendering failing rows again (specs/003) ----------------------------------
+
+@router.get("/versions/{version_id}/quality")
+def get_quality(version_id: str, state: AppState = Depends(get_state)):
+    from philreader.db.connection import loads
+    from philreader.db.repo import quality_checks as quality_repo
+    from philreader.db.repo import renderings as renderings_repo
+
+    row = renderings_repo.get_version_row(state.db, version_id)
+    quality = None if row is None else quality_repo.get_quality(state.db, version_id)
+    if quality is None:
+        raise ApiError(404, "not_found", "No check results for that version.")
+
+    def term(entry_id: str) -> str:
+        found = state.db.one("SELECT term FROM glossary_entry_versions WHERE entry_id = ? ORDER BY seq DESC LIMIT 1",
+                             (entry_id,))
+        return entry_id if found is None else found["term"]
+
+    for key in ("missing_glosses", "violations"):
+        quality[key] = [{**item, "term": term(item["entry_id"])} if item.get("entry_id") else item
+                        for item in quality[key]]
+    for key in ("unglossed_entries", "ordinary_sense"):
+        quality[key] = [term(entry_id) for entry_id in quality[key]]
+
+    versions = renderings_repo.versions_for_chunk(state.db, row["chunk_id"])
+    retries = [v for v in versions if loads(v["request"], {}).get("kind") == "quality_retry"]
+    first_id = row["based_on_version_id"] if loads(row["request"], {}).get("kind") == "quality_retry" else version_id
+    chain = [v for v in versions if v["id"] == first_id] + [v for v in retries if v["based_on_version_id"] == first_id]
+    quality["attempts"] = [{"version_id": v["id"], "seq": v["seq"],
+                            "flags": (quality_repo.get_quality(state.db, v["id"]) or {}).get("flags", [])}
+                           for v in chain]
+    return quality
+
+
+class RerenderBody(BaseModel):
+    estimate_id: str | None = None
+
+
+def _rerender_key(unit_id: str) -> str:
+    return f"rerender:{unit_id}"
+
+
+@router.post("/units/{unit_id}/rerender-failed/estimate")
+def post_rerender_estimate(unit_id: str, state: AppState = Depends(get_state)):
+    from philreader.render import rerender
+    from philreader.render.prompts import UnitContext
+
+    require_unit(state, unit_id)
+    est = rerender.estimate(state, UnitContext.load(state.db, unit_id))
+    store = estimates(state)
+    est_id = store.add(_rerender_key(unit_id), est)
+    return {"estimate_id": est_id, "rows": len(est["rows"]), "rows_cached": est["chunks_cached"],
+            "est_usd_low": est["est_usd_low"], "est_usd_high": est["est_usd_high"], "model": est["model"],
+            "expires_at": datetime.fromtimestamp(store.expires_at(est_id), UTC).isoformat()}
+
+
+@router.post("/units/{unit_id}/rerender-failed", status_code=202)
+async def post_rerender(unit_id: str, body: RerenderBody | None = None, state: AppState = Depends(get_state)):
+    from philreader.render import rerender
+
+    require_unit(state, unit_id)
+    store = estimates(state)
+    est_id = body.estimate_id if body else None
+    check = store.check(est_id, _rerender_key(unit_id))
+    if check == "missing":
+        raise ApiError(409, "estimate_required",
+                       "Rendering rows again needs a cost estimate first; confirm the estimate.")
+    if check == "expired":
+        raise ApiError(409, "estimate_expired", "The estimate is more than 10 minutes old; request a new one.")
+    est = store.get(est_id)
+    jobs = state.services["jobs"]
+    task = jobs.unit_tasks.get(unit_id)
+    if (task is not None and not task.done()) or jobs.busy_chunks() & {c for c, _ in est["rows"]}:
+        raise ApiError(409, "busy", "This chapter is already being rendered.")
+    if len(est["rows"]) > est["chunks_cached"]:
+        require_model_access(state)
+        await ensure_online(state)
+    job_id = jobs.start_unit(unit_id, est, True,
+                             work=lambda emit, job_id: rerender.run(state, unit_id, est["rows"], emit=emit,
+                                                                    job_id=job_id))
+    return {"job_id": job_id}
+
+
 @router.get("/chunks/{chunk_id}/versions")
 def list_versions(chunk_id: str, state: AppState = Depends(get_state)):
     from philreader.db.connection import loads
@@ -144,17 +227,19 @@ def require_chunk(state: AppState, chunk_id: str):
 
 
 def single_chunk_estimate(state: AppState, chunk) -> float:
-    from philreader.render.cost import EstimateInputs, THINKING_ALLOWANCE, estimate_cost, price_for, token_ratio
-    from philreader.render.prompts import UnitContext, block_b
+    from philreader.render.cost import (EstimateInputs, THINKING_ALLOWANCE, estimate_cost, feedback_chars, price_for,
+                                        token_ratio)
+    from philreader.render.prompts import UnitContext, block_b, chunk_system
 
     profile = state.profile()
     uc = UnitContext.load(state.db, chunk["reading_unit_id"])
     inp = EstimateInputs(
-        system_chars=len(profile.system_prompt("render")), prefix_chars=len(uc.chapter_text()) + 500,
+        system_chars=len(chunk_system(profile)), prefix_chars=len(uc.chapter_text()) + 500,
         preread_system_chars=0, include_preread=False, preread_output_tokens=0,
         requests=[(len(block_b(profile, uc, [chunk["id"]], [], None, None, None)), len(uc.chunk_text(chunk["id"])))],
         chunks_total=1, chunks_cached=0,
-        thinking_allowance=THINKING_ALLOWANCE.get(profile.model.render_effort, 1500), preread_thinking_allowance=0)
+        thinking_allowance=THINKING_ALLOWANCE.get(profile.model.render_effort, 1500), preread_thinking_allowance=0,
+        retry_feedback_chars=feedback_chars(profile))
     model = state.resolver().current() or profile.model.family
     return round(estimate_cost(inp, price_for(state.pricing, model), token_ratio(state.db))["est_usd_mid"], 4)
 
@@ -227,9 +312,15 @@ def get_version(chunk_id: str, version_id: str, state: AppState = Depends(get_st
 
 
 def chunk_relative(state: AppState, chunk_id: str, detail: dict) -> dict:
-    """Term source offsets are stored as block offsets; the reading view works chunk-relative."""
+    """What a version looks like to the reading view: chunk-relative term offsets, check flags, glosses."""
+    from philreader.checks.view import add_view_fields
+    from philreader.render.prompts import UnitContext
     from philreader.repair.effective import chunk_original_span, effective_block, localize_terms
 
+    uc = UnitContext.load(state.db, state.db.one(
+        """SELECT b.reading_unit_id AS u FROM chunks c JOIN blocks b ON b.id = c.block_id
+           WHERE c.id = ?""", (chunk_id,))["u"])
+    add_view_fields(state, uc, chunk_id, detail)
     block_id, start, end = chunk_original_span(state.db, chunk_id)
     localize_terms(effective_block(state.db, block_id), detail["terms"], start, end)
     return detail

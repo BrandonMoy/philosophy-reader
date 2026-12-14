@@ -62,6 +62,7 @@ class EstimateInputs:
     chunks_cached: int
     thinking_allowance: int
     preread_thinking_allowance: int
+    retry_feedback_chars: int | None = None   # set to allow for one quality retry per request (specs/003)
 
 
 def estimate_cost(inp: EstimateInputs, price: dict[str, float], ratio: float) -> dict[str, Any]:
@@ -69,6 +70,7 @@ def estimate_cost(inp: EstimateInputs, price: dict[str, float], ratio: float) ->
         return chars / ratio
 
     total = 0.0
+    retry = 0.0                     # if every request were retried once
     if inp.include_preread:
         total += (tok(inp.preread_system_chars) + tok(inp.prefix_chars)) * price["input"]
         total += (inp.preread_output_tokens + inp.preread_thinking_allowance) * price["output"]
@@ -80,16 +82,32 @@ def estimate_cost(inp: EstimateInputs, price: dict[str, float], ratio: float) ->
         for volatile, source in inp.requests:
             total += tok(volatile) * price["input"]
             total += (OUTPUT_FACTOR * tok(source) + inp.thinking_allowance) * price["output"]
-    mid = total / 1_000_000
+        if inp.retry_feedback_chars is not None:
+            # The prefix read from cache; the volatile block, the prior output, and the feedback; the output again.
+            for volatile, source in inp.requests:
+                output = OUTPUT_FACTOR * tok(source)
+                retry += prefix * price["cache_read"]
+                retry += (tok(volatile) + output + tok(inp.retry_feedback_chars)) * price["input"]
+                retry += (output + inp.thinking_allowance) * price["output"]
+    base = total / 1_000_000
+    retry /= 1_000_000
+    mid = base + 0.5 * retry        # half of the renderings are assumed to be retried
     return {
         "chunks_total": inp.chunks_total,
         "chunks_cached": inp.chunks_cached,
         "requests": n,
         "includes_preread": inp.include_preread,
-        "est_usd_low": round(mid * (1 - RANGE), 6) if mid else 0,
+        "est_usd_low": round(base * (1 - RANGE), 6) if base else 0,
         "est_usd_mid": mid,
-        "est_usd_high": round(mid * (1 + RANGE), 6) if mid else 0,
+        "est_usd_high": round((base + retry) * (1 + RANGE), 6) if base else 0,
     }
+
+
+FEEDBACK_PROBLEM_CHARS = 500     # the listed failures of one retry, on top of the feedback prompt
+
+
+def feedback_chars(profile) -> int:
+    return len(profile.prompt("render_feedback").body) + FEEDBACK_PROBLEM_CHARS
 
 
 def token_ratio(db) -> float:
@@ -159,7 +177,7 @@ class EstimateStore:
 def unit_estimate(state, unit_id: str) -> dict[str, Any]:
     """Estimate the cost of rendering every chunk of a unit that is not yet ready."""
     from philreader.db.repo import renderings as renderings_repo
-    from philreader.render.prompts import UnitContext, block_b
+    from philreader.render.prompts import UnitContext, block_b, chunk_system
 
     profile = state.profile()
     uc = UnitContext.load(state.db, unit_id)
@@ -176,7 +194,7 @@ def unit_estimate(state, unit_id: str) -> dict[str, Any]:
         requests.append((volatile, source))
     ratio = token_ratio(state.db)
     inputs = EstimateInputs(
-        system_chars=len(profile.system_prompt("render")),
+        system_chars=len(chunk_system(profile)),
         prefix_chars=len(chapter) + outline_chars,
         preread_system_chars=len(profile.system_prompt("preread")),
         include_preread=preread is None and bool(pending),
@@ -186,6 +204,7 @@ def unit_estimate(state, unit_id: str) -> dict[str, Any]:
         chunks_cached=cached,
         thinking_allowance=THINKING_ALLOWANCE.get(profile.model.render_effort, 1500),
         preread_thinking_allowance=THINKING_ALLOWANCE.get(profile.model.preread_effort, 600),
+        retry_feedback_chars=feedback_chars(profile),
     )
     est = estimate_cost(inputs, price_for(state.pricing, model), ratio)
     est["model"] = model

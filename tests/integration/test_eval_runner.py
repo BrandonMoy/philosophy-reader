@@ -29,12 +29,13 @@ def scripted(seeded_types: dict[str, str]):
             blocks = sorted(set(re.findall(r"\[(p\d+)[\] ]", text)), key=lambda b: int(b[1:]))
             return {"outline": [{"heading": "h", "summary": "s", "blocks": blocks}], "glossary": [],
                     "blocks": [{"block": b, "role_note": "Step", "background_topic": None} for b in blocks]}
-        if kind in ("render", "render_repair") and req.purpose != "render_sentence":
+        if kind in ("render", "render_repair", "render_feedback") and "sentence" not in req.meta \
+                and req.purpose != "render_sentence":
             sections = target_sections(req.messages[0]["content"][1]["text"])
             return {"chunks": [{"chunk": lab, "sentences": [{"id": f"r{i + 1}", "text": f"Plain {s}.", "covers": [s]}
                                                             for i, s in enumerate(ss)], "terms": []}
                                for lab, ss in sections.items()]}
-        if kind in ("render_sentence",) or req.purpose == "render_sentence":
+        if "sentence" in req.meta or kind == "render_sentence" or req.purpose == "render_sentence":
             text = req.messages[0]["content"][1]["text"]
             m = re.search(r"Regenerate only rendered sentence (r\d+)\. Its replacement must restate exactly the "
                           r"source sentence\(s\) (s\d+\.\d+(?:, s\d+\.\d+)*)", text)
@@ -104,7 +105,7 @@ def test_runner_end_to_end_offline(tmp_path, data_dir):
     assert summary["catch_rates"][ctx.judges[0]]["overall"] == 1.0
     assert summary["models"]["renderer"] == TEST_MODEL
     assert PROFILE_FAMILY not in summary["models"]["judges"] and len(summary["models"]["judges"]) == 2
-    assert results[0].name.endswith("-philosophy-1.2.0.json")
+    assert results[0].name.endswith("-philosophy-1.3.0.json")
     md = results[0].with_name(results[0].name[:-5] + ".md").read_text(encoding="utf-8")
     assert "Judge gates" in md and "PASSED" in md
     # Judges never see each other's verdicts and are never the renderer's family.
@@ -130,3 +131,84 @@ def test_refuses_judge_equal_to_renderer(tmp_path, data_dir):
     with pytest.raises(ValueError):
         asyncio.run(run_eval(ctx, limit=1, timing=False, yes=True))
     state.db.close()
+
+
+def test_the_shown_version_is_graded_not_the_rejected_attempt(db):
+    from philreader.db.repo import renderings as renderings_repo
+    from philreader.evaluation.runner import initial_version
+    from tests.unit.helpers import seed_minimal
+
+    ids = seed_minimal(db)
+
+    def add(kind, based_on=None):
+        return renderings_repo.insert_rendering_version(
+            db, chunk_id=ids["chunk_id"], author="ai", request={"kind": kind},
+            sentences=[{"text": "One.", "covers": [ids["sentence_id"]]}], preread_version_id=None,
+            provenance_call_id=ids["call_id"], based_on_version_id=based_on)["id"]
+
+    first = add("initial")
+    assert initial_version(db, ids["chunk_id"]) == first
+    retry = add("quality_retry", first)
+    add("regenerate")
+    assert initial_version(db, ids["chunk_id"]) == retry
+
+
+def test_a_damaged_word_changed_without_a_report_fails(tmp_path, data_dir):
+    """Damage left in the effective text must be kept as written or reported as a reading (specs/002 SC-007)."""
+    import asyncio
+    import tomllib
+
+    from philreader.evaluation.runner import load_damaged, run_damaged
+
+    case = {"id": "damaged-harvest", "damaged": ["wiH"],
+            "text": "Every careful person knows that the harvest wiH come when the summer has been kind."}
+    eval_dir = tmp_path / "eval"
+    (eval_dir / "damaged").mkdir(parents=True)
+    (eval_dir / "damaged" / "one.json").write_text(json.dumps(case), encoding="utf-8")
+    assert load_damaged(eval_dir) == [case]
+
+    def run(first: str, again: str, readings: bool):
+        def respond(req):
+            kind = req.meta.get("kind")
+            if kind == "preread":
+                return {"outline": [{"heading": "h", "summary": "s", "blocks": ["p1"]}], "glossary": [],
+                        "blocks": [{"block": "p1", "role_note": "r", "background_topic": None}]}
+            sentence = req.purpose == "render_sentence" or "sentence" in req.meta
+            text = again if sentence else first
+            notes = [{"rendered_sentence": "r1", "rendered": "will", "source_sentence": "s1.1", "source": "wiH",
+                      "read_as": "will"}] if readings else []
+            return {"chunks": [{"chunk": "c1.1", "terms": [], "readings": notes,
+                                "sentences": [{"id": "r1", "text": text, "covers": ["s1.1"]}]}]}
+
+        client = FakeModelClient()
+        client.responders.append(respond)
+        state = make_state(client, "philosophy", data_dir=data_dir / str(len(first) + len(again) + readings))
+        config = tomllib.loads((EVAL / "config.toml").read_text(encoding="utf-8"))
+        ctx = EvalContext(state=state, config=config, eval_dir=eval_dir, judges=list(config["judges"]),
+                          log=lambda m: None)
+
+        async def go():
+            await ctx.state.resolver().resolve()
+            return await run_damaged(ctx, load_damaged(eval_dir))
+
+        results = asyncio.run(go())
+        state.db.close()
+        return results
+
+    fine = "Anyone paying attention understands that, given a mild summer, the crops will arrive."
+    silent = run(fine, fine, readings=False)
+    assert [(r["id"], r["changed"]) for r in silent] == [("damaged-harvest", [0]), ("damaged-harvest:sentence", [0])]
+    reported = run(fine + " ", fine + " ", readings=True)
+    assert [r["changed"] for r in reported] == [[], []]
+    kept = "Anyone paying attention knows the crops wiH turn up after a mild summer, sooner or later."
+    assert [r["changed"] for r in run(kept, kept, readings=False)] == [[], []]
+
+
+def test_the_committed_damaged_cases_hold_their_damaged_words():
+    from philreader.evaluation.runner import load_damaged
+    from philreader.glossary.protected import find_forms
+
+    cases = load_damaged(EVAL)
+    assert len(cases) >= 3
+    for case in cases:
+        assert case["damaged"] and all(find_forms([w], case["text"]) for w in case["damaged"]), case["id"]

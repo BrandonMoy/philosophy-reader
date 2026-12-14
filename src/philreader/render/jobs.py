@@ -112,7 +112,9 @@ class JobManager:
     def busy_chunks(self) -> set[str]:
         return {cid for cid, t in self.chunk_tasks.items() if not t.done()}
 
-    def start_unit(self, unit_id: str, estimate: dict[str, Any], confirmed: bool) -> str:
+    def start_unit(self, unit_id: str, estimate: dict[str, Any], confirmed: bool,
+                   work: Callable[..., Awaitable[Any]] | None = None) -> str:
+        """Start the unit's one job. ``work(emit, job_id)`` replaces the normal render when given."""
         task = self.unit_tasks.get(unit_id)
         if task is not None and not task.done():
             return self.unit_jobs[unit_id]
@@ -124,7 +126,10 @@ class JobManager:
         async def runner() -> None:
             status = "done"
             try:
-                await run_unit(self.state, unit_id, emit=bus.emit, job_id=job_id)
+                if work is None:
+                    await run_unit(self.state, unit_id, emit=bus.emit, job_id=job_id)
+                else:
+                    await work(bus.emit, job_id)
             except asyncio.CancelledError:
                 status = "interrupted"
                 raise

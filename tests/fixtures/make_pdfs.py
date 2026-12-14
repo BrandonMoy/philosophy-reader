@@ -33,7 +33,8 @@ TOP, BOTTOM = 72.0, 72.0
 BODY, LEAD = 10.5, 14.0
 INDENT = 18.0
 # Embedded TrueType fonts (Windows Times New Roman) so curly quotes and dashes are encoded exactly.
-FONT_FILES = {"F-body": Path("C:/Windows/Fonts/times.ttf"), "F-bold": Path("C:/Windows/Fonts/timesbd.ttf")}
+FONT_FILES = {"F-body": Path("C:/Windows/Fonts/times.ttf"), "F-bold": Path("C:/Windows/Fonts/timesbd.ttf"),
+              "F-italic": Path("C:/Windows/Fonts/timesi.ttf")}
 BODY_FONT, BOLD_FONT = "F-body", "F-bold"
 _FONTS = {name: pymupdf.Font(fontfile=str(path)) for name, path in FONT_FILES.items()}
 
@@ -190,6 +191,38 @@ def plain(out: Path) -> Path:
         w.paragraph(p)
     w.finish_page()
     path = out / "plain no numbers.pdf"
+    doc.save(path)
+    return path
+
+
+# One entry per printed line; *asterisks* mark the italic runs.
+ITALIC_LINES = [
+    ["The Romans had a verb for this, *habito1*, which the farmers used of the place they kept and",
+     "tended through the year, and another, *diligo*, for the care they took over it, so that the *recta ra-*",
+     "*tio* of a field was never a matter of counting furrows. A thing known *a*",
+     "*priori* is known before anyone has walked the ground to look at it for themselves."],
+    ["A second paragraph is set here entirely in upright type, so that nothing at all is recorded for it,",
+     "however long the reader looks and however many words of it are unfamiliar to them."],
+]
+
+
+def italic(out: Path) -> Path:
+    """Italic words and phrases: inside a line, hyphenated across lines, split across lines, with a note marker."""
+    doc = pymupdf.open()
+    page = doc.new_page(width=600, height=H)
+    y = TOP
+    for para in ITALIC_LINES:
+        for n, line in enumerate(para):
+            x = LEFT + (INDENT if n == 0 else 0)
+            for k, run in enumerate(line.split("*")):
+                if run:
+                    font = "F-italic" if k % 2 else BODY_FONT
+                    put(page, (x, y), run, font, BODY)
+                    x += text_length(run, BODY, font)
+            y += LEAD
+    page.draw_line((LEFT, H - BOTTOM - 20), (LEFT + 100, H - BOTTOM - 20), width=0.5)
+    put(page, (LEFT, H - BOTTOM - 8), "1 The verb is cited here only as an example.", BODY_FONT, 7.5)
+    path = out / "italic words.pdf"
     doc.save(path)
     return path
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from pathlib import Path
 
 from philreader import secrets as prsecrets
 from philreader.evaluation import judges as J
@@ -28,6 +29,11 @@ def run(args) -> int:
             from philreader.evaluation.source_repair_eval import run_source_repair_eval
 
             return asyncio.run(run_source_repair_eval(ctx, limit=args.limit, yes=args.yes))
+        if getattr(args, "rendering", False):
+            from philreader.evaluation.rendering_eval import run_rendering_eval
+
+            case = Path(args.case) if args.case else None
+            return asyncio.run(run_rendering_eval(ctx, case_path=case, yes=args.yes))
         if args.action == "seed":
             return asyncio.run(run_seed(ctx, count=args.count, yes=args.yes))
         return asyncio.run(run_eval(ctx, limit=args.limit, timing=args.timing, yes=args.yes))
