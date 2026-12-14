@@ -47,11 +47,15 @@ def import_pdf(db: Database, profile: Profile, *, originals_dir: Path, data: byt
                                            profile_id=profile.id)
         ext_id = docs_repo.insert_extraction(db, document_id=doc_id, extractor_version=ex.extractor_version,
                                              removed_elements=ex.removed_elements,
-                                             hyphenation_joins=ex.hyphenation_joins, warnings=warnings)
+                                             hyphenation_joins=ex.hyphenation_joins, warnings=warnings,
+                                             footnote_markers=ex.footnote_markers)
         docs_repo.insert_extracted_blocks(db, ext_id, ex.blocks)
         docs_repo.insert_pages(db, doc_id, [{**p, "printed_label": labels[p["file_index"]]} for p in ex.pages])
         docs_repo.insert_boundary_set(db, document_id=doc_id, source=proposal["source"], status="proposed",
                                       boundaries=proposal["boundaries"], inferred=proposal["inferred"])
+        from philreader.ingest.quality import ensure_quality_report
+
+        ensure_quality_report(db, doc_id)   # local scoring, no model call (FR-001)
     return PdfImportResult(doc_id)
 
 
@@ -155,10 +159,14 @@ def reextract_pdf(db: Database, *, data_dir: Path, document_id: str) -> Reextrac
     with db.tx():
         ext_id = docs_repo.insert_extraction(db, document_id=document_id, extractor_version=ex.extractor_version,
                                              removed_elements=ex.removed_elements,
-                                             hyphenation_joins=ex.hyphenation_joins, warnings=warnings)
+                                             hyphenation_joins=ex.hyphenation_joins, warnings=warnings,
+                                             footnote_markers=ex.footnote_markers)
         docs_repo.insert_extracted_blocks(db, ext_id, ex.blocks)
         docs_repo.insert_boundary_set(db, document_id=document_id, source=proposal["source"], status="proposed",
                                       boundaries=proposal["boundaries"], inferred=proposal["inferred"])
+        from philreader.ingest.quality import ensure_quality_report
+
+        ensure_quality_report(db, document_id)   # the new extraction gets its own report
     return ReextractResult(True, ex.extractor_version, prev["extractor_version"] if prev else None, len(carried))
 
 
@@ -200,4 +208,7 @@ def confirm_boundaries(db: Database, profile: Profile, document_id: str,
         bs_id = docs_repo.insert_boundary_set(db, document_id=document_id, source="user", status="confirmed",
                                               boundaries=clean)
         return create_units(db, profile, document_id=document_id, boundary_set_id=bs_id, boundaries=clean,
-                            xblocks=xblocks, locator_fn=locator_builder(db, document_id))
+                            xblocks=xblocks, locator_fn=locator_builder(db, document_id),
+                            footnote_markers=loads(docs_repo.latest_extraction(db, document_id)["footnote_markers"], []),
+                            margin_numbers=[r for r in loads(docs_repo.latest_extraction(db, document_id)["removed_elements"], [])
+                                            if r.get("reason") == "margin_number" and r.get("block_id")])

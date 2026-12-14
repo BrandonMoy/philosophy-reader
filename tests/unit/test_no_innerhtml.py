@@ -19,3 +19,8 @@ def test_no_inline_handlers_or_styles_in_html():
     html = (JS.parent / "index.html").read_text(encoding="utf-8")
     assert not re.search(r"\son\w+=", html)
     assert "<script>" not in html and "style=" not in html
+
+
+def test_repair_modules_are_covered_by_the_sink_scan():
+    names = {p.name for p in JS.glob("*.js")}
+    assert {"repair.js", "marks.js", "review.js", "pages.js"} <= names      # the scan above reads every one of them

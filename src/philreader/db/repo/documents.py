@@ -47,6 +47,11 @@ _DELETES = [
     ("rendered_sentences", f"rendering_version_id IN ({_RV})"),
     ("rendering_versions", f"chunk_id IN ({_C})"),
     ("chunks", f"block_id IN ({_B})"),
+    ("correction_decisions", f"block_id IN ({_B})"),
+    ("corrections", f"block_id IN ({_B})"),
+    ("repair_runs", "document_id = :d"),
+    ("footnote_refs", f"block_id IN ({_B}) OR note_block_id IN ({_B})"),
+    ("margin_locators", f"block_id IN ({_B})"),
     ("locators", f"block_id IN ({_B})"),
     ("source_sentences", f"block_id IN ({_B})"),
     ("blocks", f"reading_unit_id IN ({_U})"),
@@ -56,6 +61,7 @@ _DELETES = [
     ("glossary_entry_versions", f"entry_id IN ({_GE})"),
     ("glossary_entries", "document_id = :d"),
     ("boundary_sets", "document_id = :d"),
+    ("quality_reports", "document_id = :d"),
     ("extracted_blocks", "extraction_id IN (SELECT id FROM extraction_records WHERE document_id = :d)"),
     ("extraction_records", "document_id = :d"),
     ("pages", "document_id = :d"),
@@ -88,14 +94,17 @@ def set_title(db: Database, doc_id: str, title: str) -> None:
 
 def insert_extraction(db: Database, *, document_id: str, extractor_version: str,
                       raw_text: str | None = None, removed_elements: list | None = None,
-                      hyphenation_joins: list | None = None, warnings: list | None = None) -> str:
+                      hyphenation_joins: list | None = None, warnings: list | None = None,
+                      footnote_markers: list | None = None) -> str:
     ext_id = new_id()
     with db.tx() as conn:
         conn.execute(
             """INSERT INTO extraction_records (id, document_id, extractor_version, created_at, raw_text,
-                   removed_elements, hyphenation_joins, warnings) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                   removed_elements, hyphenation_joins, warnings, footnote_markers)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (ext_id, document_id, extractor_version, now_iso(), raw_text,
-             dumps(removed_elements or []), dumps(hyphenation_joins or []), dumps(warnings or [])),
+             dumps(removed_elements or []), dumps(hyphenation_joins or []), dumps(warnings or []),
+             dumps(footnote_markers or [])),
         )
     return ext_id
 

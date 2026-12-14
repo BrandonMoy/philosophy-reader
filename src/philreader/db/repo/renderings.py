@@ -71,7 +71,8 @@ def next_version_seq(db: Database, chunk_id: str) -> int:
 def insert_rendering_version(db: Database, *, chunk_id: str, author: str, request: dict,
                              sentences: list[dict[str, Any]], preread_version_id: str | None,
                              provenance_call_id: str | None, based_on_version_id: str | None = None,
-                             terms: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                             terms: list[dict[str, Any]] | None = None,
+                             source_text_sha256: str | None = None) -> dict[str, Any]:
     """Insert one validated version in a single transaction.
 
     ``sentences``: ``[{text, author, covers: [source_sentence_id, ...]}]`` in display order.
@@ -85,10 +86,10 @@ def insert_rendering_version(db: Database, *, chunk_id: str, author: str, reques
         seq = next_version_seq(db, chunk_id)
         conn.execute(
             """INSERT INTO rendering_versions (id, chunk_id, seq, author, based_on_version_id, request, text,
-                   preread_version_id, provenance_call_id, validated_at, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   preread_version_id, provenance_call_id, validated_at, created_at, source_text_sha256)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (version_id, chunk_id, seq, author, based_on_version_id, dumps(request), text,
-             preread_version_id, provenance_call_id, ts, ts),
+             preread_version_id, provenance_call_id, ts, ts, source_text_sha256),
         )
         sentence_ids = []
         for i, s in enumerate(sentences):
@@ -151,6 +152,7 @@ def version_detail(db: Database, version_id: str) -> dict[str, Any] | None:
         "created_at": v["created_at"],
         "provenance_call_id": v["provenance_call_id"],
         "preread_version_id": v["preread_version_id"],
+        "source_text_sha256": v["source_text_sha256"],
         "based_on_version_id": v["based_on_version_id"],
         "text": v["text"],
         "sentences": [

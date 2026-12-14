@@ -2,6 +2,9 @@
 
 **Feature**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md) | **Research**: [research.md](research.md)
 
+> Feature 002 adds quality reports, repair runs, corrections, decisions, footnote refs, and margin locators over this
+> model without changing blocks or sentences: see [specs/002-source-repair/data-model.md](../002-source-repair/data-model.md).
+
 Storage is one SQLite database (`%LOCALAPPDATA%\PhilosophyReader\app.db`) plus retained original
 files. The core entities are generic (Principle IX): *document → reading units (hierarchical) →
 blocks → chunks → sentences*, with **locators** for display positions. Pages are one kind of locator;

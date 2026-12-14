@@ -18,7 +18,8 @@ from philreader.segment.sentences import segment
 
 def create_units(db: Database, profile: Profile, *, document_id: str, boundary_set_id: str,
                  boundaries: list[dict[str, Any]], xblocks: list[dict[str, Any]],
-                 locator_fn=None) -> list[str]:
+                 locator_fn=None, footnote_markers: list[dict[str, Any]] | None = None,
+                 margin_numbers: list[dict[str, Any]] | None = None) -> list[str]:
     """Create one reading unit per boundary.
 
     ``boundaries``: ordered ``[{block_start_id, title, level}]`` referring to extracted blocks.
@@ -43,6 +44,7 @@ def create_units(db: Database, profile: Profile, *, document_id: str, boundary_s
     # Blocks before the first boundary (title page, contents) belong to no unit; they stay in the
     # extraction record, and the reader can add a boundary to include them.
     ranges = list(zip(starts, starts[1:] + [len(xblocks)]))
+    made: dict[str, str | None] = {}
     with db.tx():
         for seq, ((lo, hi), b) in enumerate(zip(ranges, boundaries)):
             body = [x for x in xblocks[lo:hi] if x["kind"] != "note"]
@@ -57,7 +59,21 @@ def create_units(db: Database, profile: Profile, *, document_id: str, boundary_s
                 text_sha256=unit_text_hash)
             unit_ids.append(unit_id)
             for block_seq, x in enumerate(members):
-                add_block(db, profile, cfg, unit_id, block_seq, x, locator_fn)
+                made[x["id"]] = None
+                made[x["id"]] = add_block(db, profile, cfg, unit_id, block_seq, x, locator_fn)
+    for m in footnote_markers or []:
+        if m.get("linked") and made.get(m["block_id"]):
+            units_repo.insert_footnote_ref(db, block_id=made[m["block_id"]], offset=m["offset"], marker=m["marker"],
+                                           note_block_id=made.get(m["note_block_id"]))
+    if margin_numbers:
+        from philreader.db.repo import documents as docs_repo
+
+        page_ids = {p["file_index"]: p["id"] for p in docs_repo.pages_for(db, document_id)}
+        for r in margin_numbers:
+            block_id, page_id = made.get(r.get("block_id")), page_ids.get(r["page_index"])
+            if block_id and page_id:
+                units_repo.insert_margin_locator(db, block_id=block_id, offset=int(r["offset"]), page_id=page_id,
+                                                 display=r["text"].strip())
     return unit_ids
 
 

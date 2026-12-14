@@ -143,3 +143,31 @@ def test_repair_request_appends_errors(db, profile):
     assert req.messages[2]["role"] == "user"
     assert "no rendered sentences" in req.messages[2]["content"][0]["text"]
     assert req.meta["attempt"] == 2 and req.meta["kind"] == "render_repair"
+
+
+# --- effective text and the "do not silently correct" rule (specs/002-source-repair US5) ------------------
+
+def test_render_prompts_forbid_silent_correction(profile):
+    for purpose in ("render", "render_sentence"):
+        system = profile.system_prompt(purpose)
+        assert "extraction damage" in system and "Do not silently correct" in system
+
+
+def test_request_uses_effective_text_and_its_hash_follows_it(db, profile):
+    from philreader.db.repo import corrections as corr
+
+    unit_id, uc = setup(db, profile)
+    chunks = chunks_repo.chunks_for_unit(db, unit_id)
+    target = chunks[2]
+    before = build_chunk_request(profile, MODEL, uc, [target["id"]], PREREAD, glossary=[])
+    again = build_chunk_request(profile, MODEL, UnitContext.load(db, unit_id), [target["id"]], PREREAD, glossary=[])
+    assert request_hash(before.request) == request_hash(again.request)             # unchanged text, unchanged hash
+    block = db.one("SELECT b.id, u.document_id, b.text FROM blocks b JOIN reading_units u ON u.id = b.reading_unit_id "
+                   "WHERE b.id = ?", (target["block_id"],))
+    sent = db.one("SELECT id FROM source_sentences WHERE block_id = ? ORDER BY seq LIMIT 1", (block["id"],))
+    run = corr.insert_run(db, document_id=block["document_id"], pages=[0], estimate={}, confirmed_at="2026-12-13T00:00:00Z")
+    corr.insert_correction(db, run_id=run, block_id=block["id"], sentence_id=sent["id"], orig_start=0, orig_end=3,
+                           original=block["text"][:3], replacement="Yet", kind="misread", confidence="confident")
+    after = build_chunk_request(profile, MODEL, UnitContext.load(db, unit_id), [target["id"]], PREREAD, glossary=[])
+    assert "[s3.1] Yet it does not follow" in after.request.messages[0]["content"][0]["text"]
+    assert request_hash(after.request) != request_hash(before.request)

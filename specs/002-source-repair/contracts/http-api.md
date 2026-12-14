@@ -28,9 +28,9 @@ when their group finishes. Renderings of changed text become stale by the derive
 | Method & path | Request | Response |
 |---|---|---|
 | `GET /api/documents/{id}/corrections` | `?page=<file_index>&status=<applied\|accepted\|rejected\|edited\|uncertain\|held>` | `[{id, block_id, sentence_id, orig_start, orig_end, original, replacement, suggestion, kind, confidence, status, note, page: {file_index, display}, ai_generated: true}]` |
-| `POST /api/corrections/{id}/decision` | `{decision: "accept"\|"reject"\|"edit"\|"leave", replacement?: string ≤ 500 chars}` (`replacement` required for `edit`, optional for `accept` on an uncertain span with a suggestion) | `200 {correction, stale_chunks: [chunk_id…]}`. Stored as a new decision; nothing is overwritten |
+| `POST /api/corrections/{id}/decision` | `{decision: "accept"\|"reject"\|"edit"\|"leave", replacement?: string ≤ 500 chars}` (`author` is set by the server: `reader` for typed text and for reject/leave, `ai_suggestion` for an accepted model suggestion; `replacement` required for `edit`, optional for `accept` on an uncertain span with a suggestion) | `200 {correction, stale_chunks: [chunk_id…]}`. Stored as a new decision; nothing is overwritten |
 | `POST /api/documents/{id}/pages/{file_index}/corrections/accept-all` | | `200 {accepted: n, stale_chunks: []}`: accepts all *applied* corrections on that page; uncertain spans and held-for-review proposals are untouched |
-| `POST /api/documents/{id}/pages/{file_index}/corrections/release-held` | | `200 {applied: n, stale_chunks: […]}`: the reader chooses to apply a page held for manual review (each correction becomes *applied*, still reversible) |
+| `POST /api/documents/{id}/pages/{file_index}/corrections/release-held` | | `200 {applied: n, stale_chunks: […]}`: the reader chooses "apply anyway" for a page held for manual review. Each held proposal gets an `accept` decision (author `reader`), takes effect, and stays individually reversible; no model call. Leaving the page as extracted needs no request. |
 
 A decision on a span with no correction row (re-deciding an old span) is not possible: decisions always refer
 to an existing correction's span.
@@ -60,7 +60,7 @@ Each row's `source` gains:
   **effective chunk text**. `original_text` has no corrections, so the client can show the original
   extraction by swapping texts (the `o` toggle) without another request; marks carry `original` for hover.
 - A mark's `start`/`end` cover the *replacement* in `text` (or the uncertain span).
-- Rendering fields gain `stale: bool` and `covers_uncertain: bool` (derived, see the data model).
+- Rendering fields gain `stale: bool` and `covers_uncertain: bool` (derived, see the data model). The `unit` object gains `stale_count` (number of stale renderings in the unit) so the header can show it without per-row hover (spec FR-017a).
   `term_occurrences` offsets are omitted when `stale` is true.
 - Pasted-text documents have `marks: []`, `footnote_refs: []`.
 

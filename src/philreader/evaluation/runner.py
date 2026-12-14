@@ -292,7 +292,7 @@ def estimate_run(ctx: EvalContext, passages: list[dict[str, Any]], seeded: list[
 # --- results -------------------------------------------------------------------------------------
 
 def previous_results(results_dir: Path, profile_id: str) -> dict[str, Any] | None:
-    files = sorted(results_dir.glob(f"*-{profile_id}-*.json"))
+    files = sorted(p for p in results_dir.glob(f"*-{profile_id}-*.json") if "-source-repair-" not in p.name)
     return json.loads(files[-1].read_text(encoding="utf-8")) if files else None
 
 

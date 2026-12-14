@@ -20,7 +20,7 @@ from philreader.db.connection import new_id
 from philreader.ingest.cleanup import (Line, body_metrics, build_blocks, classify_running, detect_spreads, join_lines,
                                        page_lefts, split_footnotes, split_sheet, starts_note)
 
-EXTRACTOR_VERSION = "philreader-extract 1.1.0"
+EXTRACTOR_VERSION = "philreader-extract 1.3.0"
 MIN_CHARS_PER_PAGE = 20
 _SPACES_RE = re.compile("[  -   　]")
 NO_TEXT_SHARE = 0.80
@@ -45,6 +45,7 @@ class Extraction:
     warnings: list[str] = field(default_factory=list)
     title: str = ""
     extractor_version: str = EXTRACTOR_VERSION
+    footnote_markers: list[dict[str, Any]] = field(default_factory=list)
 
 
 def open_pdf(data: bytes) -> pymupdf.Document:
@@ -164,6 +165,7 @@ def extract(data: bytes) -> Extraction:
 
     blocks: list[dict[str, Any]] = []
     joins: list[dict[str, Any]] = []
+    line_log: dict[str, list[Line]] = {}
     pending_notes: dict[int, list[list[Line]]] = {k: n for k, n in enumerate(notes_by_page) if n}
 
     def emit(kind: str, text: str, lines: list[Line], block_joins, page_breaks) -> None:
@@ -173,6 +175,7 @@ def extract(data: bytes) -> Extraction:
             style["half"] = lines[0].half
         blocks.append({"id": bid, "kind": kind, "text": text, "page_index": lines[0].page, "y": round(lines[0].y0, 2),
                        "page_breaks": page_breaks, "style": style})
+        line_log[bid] = list(lines)
         for j in block_joins:
             joins.append({"block_id": bid, **j})
 
@@ -188,6 +191,12 @@ def extract(data: bytes) -> Extraction:
         flush_notes(lp_of(rb.lines[-1]) - 1)
     flush_notes(len(logical))
 
+    from philreader.ingest.footnote_markers import separate
+
+    sep = separate(blocks, joins)
+    blocks, joins = sep.blocks, sep.joins
+    attach_margin_numbers(removed, blocks, line_log)
+
     pages = []
     for p in doc:
         try:
@@ -197,5 +206,42 @@ def extract(data: bytes) -> Extraction:
         pages.append({"file_index": p.number, "width": p.rect.width, "height": p.rect.height, "label": label})
     meta_title = (doc.metadata or {}).get("title") or ""
     return Extraction(blocks=blocks, pages=pages, toc=_toc(doc), removed_elements=removed, hyphenation_joins=joins,
-                      warnings=warnings, title=meta_title.strip(),
+                      warnings=warnings, title=meta_title.strip(), footnote_markers=sep.markers,
                       extractor_version=f"{EXTRACTOR_VERSION} / pymupdf {pymupdf.VersionBind}")
+
+
+def attach_margin_numbers(removed: list[dict[str, Any]], blocks: list[dict[str, Any]], line_log: dict[str, list[Line]]) -> None:
+    """Give each removed marginal page number the block and offset of the line it sits beside (US7, FR-007).
+
+    The number stays out of the body text; it becomes a locator at that offset. The offset is found by
+    locating the line's opening words in the block text, with a proportional fallback."""
+    texts = {x["id"]: x["text"] for x in blocks}
+    for r in removed:
+        if r.get("reason") != "margin_number":
+            continue
+        y0, y1 = r["bbox"][1], r["bbox"][3]
+        best: tuple[float, str, int] | None = None
+        for bid, lines in line_log.items():
+            for i, l in enumerate(lines):
+                if l.page != r["page_index"]:
+                    continue
+                if l.y0 - 3 <= y1 and l.y1 + 3 >= y0:
+                    dist = 0.0
+                elif l.y1 < y0:
+                    dist = y0 - l.y1 + 1000       # a line above, when none sits beside the number
+                else:
+                    continue
+                if best is None or dist < best[0]:
+                    best = (dist, bid, i)
+        if best is None or best[1] not in texts:
+            continue
+        _, bid, idx = best
+        text, lines = texts[bid], line_log[bid]
+        cursor, offset = 0, 0
+        for i, l in enumerate(lines[: idx + 1]):
+            prefix = l.text.strip()[:20]
+            at = text.find(prefix, cursor) if prefix else -1
+            if at < 0:
+                at = min(len(text), round(len(text) * i / max(1, len(lines))))
+            offset, cursor = at, max(cursor, at)
+        r["block_id"], r["offset"] = bid, offset

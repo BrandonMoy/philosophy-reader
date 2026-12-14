@@ -675,3 +675,55 @@ button.retry { font-size: 0.82rem; }
   .doc-list .units li { grid-template-columns: minmax(0, 1fr) 5rem; }
   .doc-list .units .state { display: none; }
 }
+
+/* --- source repair: quality banner (specs/002-source-repair) --- */
+.quality-banner { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.quality-banner[data-verdict="unusable"] { border-left-color: var(--danger); background: var(--danger-soft); }
+.quality-banner .quality-message { flex: 1 1 18rem; }
+.quality-banner button { padding: 0.15rem 0.6rem; }
+.quality-pages { padding-left: 1.25rem; font-size: 0.92rem; }
+.quality-pages li { margin-bottom: 0.6rem; }
+.quality-pages .actions { margin: 0.3rem 0 0; }
+
+/* --- page breaks in the margin, footnote refs (specs/002-source-repair FR-003, FR-020) --- */
+.margin-break { position: absolute; right: 0; top: 0; user-select: none; -webkit-user-select: none; white-space: nowrap; }
+.fn-ref { font-family: var(--sans); font-size: 0.7em; font-weight: 600; color: var(--accent); cursor: pointer; margin-left: 0.05em; }
+.fn-ref::before { content: attr(data-marker); }
+.fn-ref.unlinked { color: var(--muted); cursor: default; }
+.fn-ref:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+.repair-progress { margin: 0.8rem 0 0.4rem; }
+.repair-progress .progress { display: block; width: 100%; }
+
+/* Source repair marks (FR-010..FR-013). Corrected: thin solid underline. Uncertain: dashed underline plus tint,
+   so the two differ by more than colour. */
+.mark { cursor: help; border-radius: 2px; }
+.mark.corrected { text-decoration: underline solid var(--mark-line); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.mark.uncertain { text-decoration: underline dashed var(--uncertain-line); text-decoration-thickness: 2px; text-underline-offset: 3px; background: var(--uncertain-bg); }
+.mark:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+html.hide-corrections .mark.corrected { text-decoration: none; cursor: auto; }
+.mark-popover { position: absolute; z-index: 50; max-width: 24rem; padding: .5rem .75rem; background: var(--raised);
+  color: var(--text); border: 1px solid var(--border-strong); border-radius: 6px; font-size: .9rem; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+.mark-popover[hidden] { display: none; }
+.original-notice { margin: .25rem 0; }
+
+/* Stale and uncertain-source chips: on row hover or focus only (Principle XII). */
+.row-chips { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .35rem; opacity: 0; transition: opacity .12s; font-size: .85rem; }
+.row:hover .row-chips, .row-current .row-chips, .row-chips:focus-within { opacity: 1; }
+.chip { padding: .1rem .5rem; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); }
+.chip-uncertain { border-style: dashed; border-color: var(--uncertain-line); }
+.cell.rendering.stale .sentence { color: var(--muted); }
+.stale-cue { margin: .25rem 0; }
+@media (prefers-reduced-motion: reduce) { .row-chips { transition: none; } }
+
+/* Review panel */
+.review-list { list-style: none; padding: 0; margin: .75rem 0; display: grid; gap: .5rem; }
+.review-item { padding: .5rem .65rem; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); }
+.review-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.review-pair { font-weight: 600; }
+.review-original { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--muted); font-weight: 400; }
+.review-item .actions { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .35rem; }
+.review-held { margin: .5rem 0; padding: .5rem .65rem; border: 1px dashed var(--uncertain-line); border-radius: 6px; background: var(--uncertain-bg); }
+.review-edit { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.review-edit input { min-width: 12rem; }
+
+.margin-locator { font-style: italic; font-size: 0.85em; color: var(--muted); }

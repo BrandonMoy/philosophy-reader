@@ -1,0 +1,32 @@
+{
+ "id": "hegel_logic_chapter1-1",
+ "source": "hegel_logic_chapter1.txt",
+ "seed": 1004,
+ "rate": 0.12,
+ "original": "But with the rise of this thinking study of things, it soon becomes evident that thought will be satisfied with nothing short of showing the necessity of its facts, of demonstrating the existence of its objects, as well as their nature and qualities. The word [Inheit] stays as written. Our original acquaintance with them is thus discovered to be inadequate. We can assume nothing, and assert nothing dogmatically; nor can we accept the assertions and assumptions of others. The word ἀλήθεια stays as written. The word Being-present-at-hand-along-with stays as written. And yet we must make a beginning: and a beginning, as primary and underived, makes an assumption, or rather is an assumption. The word diligo stays as written. The word [In-sein] stays as written. The word colo stays as written. It seems as if it were impossible to make a beginning at all.",
+ "damaged": "But with the rise of this thinking study of things, it soon becomes evident that thought will be satisfied with nothing short of sliowing the necessity of its facts, of demonstrating the existence of its objects, as well as their nature and qualities. The word [Inheit] stays as written. Our original acquaintance with them is thus discovered to be inadequate. We can assume nothing, and assert nothing dogmaticaHy; nor can we accept the assertions and assumptions of others. The word ἀλήθεια stays as written. The word Being-present-at-hand-along-with stays as written. And yet we must make a beginning: and a beginning, as primary and underived, makes an assumption, or rather is an assumption. The word diligo stays as written. The word [In-sein] stays as written. The word colo stays as written. It seems as if it were impossible to make a beginning at all.",
+ "items": [
+  {
+   "start": 129,
+   "end": 137,
+   "damaged": "sliowing",
+   "correct": "showing",
+   "kind": "misread"
+  },
+  {
+   "start": 403,
+   "end": 414,
+   "damaged": "dogmaticaHy",
+   "correct": "dogmatically",
+   "kind": "case_flip"
+  }
+ ],
+ "protected": [
+  "[In-sein]",
+  "[Inheit]",
+  "colo",
+  "diligo",
+  "Being-present-at-hand-along-with",
+  "ἀλήθεια"
+ ]
+}

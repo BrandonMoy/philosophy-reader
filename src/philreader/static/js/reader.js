@@ -50,6 +50,11 @@ function statusChip(row) {
 
 // ---------- cells ----------
 
+// The reader can look at the original extraction instead of the repaired text (FR-013, key o).
+export function showingOriginal() {
+  return !!(app.settings && app.settings["view.show_original"]);
+}
+
 export function buildSourceCell(row, idx) {
   const cell = el("div", { class: "cell source", "data-row": idx, "data-chunk": row.chunk_id });
   const decorate = (s, text) => {
@@ -58,8 +63,10 @@ export function buildSourceCell(row, idx) {
     for (const ext of extensions) if (ext.decorateSourceSentence) ext.decorateSourceSentence(row, s, span);
     return span;
   };
-  cell.append(textWithSentences(row.source.text, row.source.sentences, decorate));
-  for (const ext of extensions) if (ext.decorateSourceCell) ext.decorateSourceCell(row, cell);
+  const original = showingOriginal() && row.source.original_text !== undefined;
+  cell.append(textWithSentences(original ? row.source.original_text : row.source.text,
+    original ? row.source.original_sentences : row.source.sentences, decorate));
+  for (const ext of extensions) if (ext.decorateSourceCell) ext.decorateSourceCell(row, cell, { original });
   return cell;
 }
 
@@ -148,9 +155,10 @@ export function redrawRow(idx) {
   const row = reader.rows[idx];
   const fresh = buildRow(row, idx);
   if (old && old.wrapper.parentNode) old.wrapper.replaceWith(fresh);
+  for (const ext of extensions) if (ext.onRowRedrawn) ext.onRowRedrawn(idx);
 }
 
-function redrawAll() {
+export function redrawAll() {
   for (let i = 0; i < reader.rows.length; i++) redrawRow(i);
 }
 
@@ -363,6 +371,7 @@ export async function renderReader(unitId) {
     import("./focus.js").catch(() => null),
     import("./views.js").catch(() => null),
     import("./pages.js").catch(() => null),
+    import("./marks.js").catch(() => null),
   ]);
   const data = await api.get(`/api/units/${unitId}`);
   reader.unit = data.unit;
@@ -382,6 +391,11 @@ export async function renderReader(unitId) {
   if (data.unit.next_unit_id) nav.append(el("a", { class: "next", href: `#/units/${data.unit.next_unit_id}` }, "Next unit →"));
   header.append(nav);
   for (const ext of extensions) if (ext.decorateHeader) ext.decorateHeader(header, data);
+  if (data.unit.document_kind === "pdf") {
+    const slot = el("div", { class: "quality-slot" });
+    header.append(slot);
+    import("./repair.js").then((m) => m.mountQualityBanner(slot, data.unit.document_id)).catch(() => null);
+  }
 
   const grid = el("div", { class: "reader-grid", id: "reader-grid" },
     el("div", { class: "grid-head margin" }, ""),

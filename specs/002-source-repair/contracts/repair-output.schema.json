@@ -15,13 +15,13 @@
         "required": ["sentence", "original", "kind", "confidence"],
         "properties": {
           "sentence": { "type": "string", "description": "Sentence label from the prompt, e.g. 's12.3'." },
-          "original": { "type": "string", "minLength": 1, "description": "Exact damaged text as it appears in that sentence." },
-          "occurrence": { "type": "integer", "minimum": 1, "description": "Which match of 'original' in the sentence (1-based). Required only when it occurs more than once." },
+          "original": { "type": "string", "description": "Exact damaged text as it appears in that sentence." },
+          "occurrence": { "type": "integer", "description": "Which match of 'original' in the sentence (1-based). Required only when it occurs more than once." },
           "replacement": { "type": "string", "description": "Corrected text. Required when confidence is 'confident'. Omit for an uncertain span." },
           "suggestion": { "type": "string", "description": "Optional best guess for an uncertain span. Shown to the reader, never applied." },
           "kind": { "type": "string", "enum": ["misread", "run_together", "split_word", "stray_symbol", "other"] },
           "confidence": { "type": "string", "enum": ["confident", "uncertain"] },
-          "note": { "type": "string", "maxLength": 200, "description": "Short plain-language reason." }
+          "note": { "type": "string", "description": "Short plain-language reason." }
         }
       }
     }

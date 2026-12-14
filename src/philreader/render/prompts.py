@@ -14,7 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from philreader.db.connection import Database
+from philreader.db.connection import Database, sha256_nfc
 from philreader.db.repo import chunks as chunks_repo
 from philreader.db.repo import units as units_repo
 from philreader.render.alignment import ChunkContext, SourceSentenceRef
@@ -43,6 +43,8 @@ class UnitContext:
     chunks: list[dict[str, Any]]
     _by_chunk: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False)
     _by_block: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False)
+    db: Any = field(default=None, repr=False)
+    _eff: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @classmethod
     def load(cls, db: Database, unit_id: str) -> "UnitContext":
@@ -54,7 +56,7 @@ class UnitContext:
         for s in units_repo.sentences_for_unit(db, unit_id):
             sentences[s["block_id"]].append(dict(s))
         chunks = [dict(c) for c in chunks_repo.chunks_for_unit(db, unit_id)]
-        ctx = cls(dict(unit), blocks, sentences, chunks)
+        ctx = cls(dict(unit), blocks, sentences, chunks, db=db)
         ctx._by_chunk = {c["id"]: c for c in chunks}
         ctx._by_block = {b["id"]: b for b in blocks}
         return ctx
@@ -85,17 +87,47 @@ class UnitContext:
         ss = self.chunk_sentences(chunk_id)
         return ss[0]["start"], ss[-1]["end"]
 
+    # Requests are built from the effective text: the original plus the corrections in force (FR-014).
+    # Alignment and term offsets stay in original coordinates (the reader maps them for display).
+    def _effective(self, block_id: str):
+        if block_id not in self._eff:
+            from philreader.repair.effective import effective_block
+            self._eff[block_id] = effective_block(self.db, block_id)
+        return self._eff[block_id]
+
+    def block_text(self, block: dict[str, Any]) -> str:
+        return self._effective(block["id"]).text if self.db is not None else block["text"]
+
+    def block_text_sha(self, block: dict[str, Any]) -> str:
+        return sha256_nfc(self.block_text(block)) if self.db is not None else block["text_sha256"]
+
+    def sentence_text(self, block: dict[str, Any], s: dict[str, Any]) -> str:
+        if self.db is None:
+            return block["text"][s["start"]:s["end"]]
+        from philreader.repair.effective import effective_span
+        eb = self._effective(block["id"])
+        a, e = effective_span(eb, s["start"], s["end"])
+        return eb.text[a:e]
+
     def chunk_text(self, chunk_id: str) -> str:
         c = self._by_chunk[chunk_id]
-        start, end = self.chunk_span(chunk_id)
-        return c["block_text"][start:end]
+        block = self._by_block[c["block_id"]]
+        ss = self.chunk_sentences(chunk_id)
+        if self.db is None:
+            return c["block_text"][ss[0]["start"]:ss[-1]["end"]]
+        from philreader.repair.effective import effective_span
+        eb = self._effective(block["id"])
+        return eb.text[effective_span(eb, ss[0]["start"], ss[0]["end"])[0]:effective_span(eb, ss[-1]["start"], ss[-1]["end"])[1]]
+
+    def chunk_text_sha(self, chunk_id: str) -> str:
+        return sha256_nfc(self.chunk_text(chunk_id))
 
     def block_chunks(self, block_id: str) -> list[dict[str, Any]]:
         return [c for c in self.chunks if c["block_id"] == block_id]
 
     def labelled_block(self, block: dict[str, Any], sentences: list[dict[str, Any]] | None = None) -> str:
         ss = sentences if sentences is not None else self.sentences[block["id"]]
-        return " ".join(f"[{s['label']}] {block['text'][s['start']:s['end']]}" for s in ss)
+        return " ".join(f"[{s['label']}] {self.sentence_text(block, s)}" for s in ss)
 
     def block_tag(self, block: dict[str, Any]) -> str:
         tag = f"p{block['seq'] + 1}"
@@ -109,7 +141,7 @@ class UnitContext:
         refs = [SourceSentenceRef(s["id"], s["label"], s["start"], s["end"]) for s in self.chunk_sentences(chunk_id)]
         block = self._by_block[c["block_id"]]
         preceding = self.preceding_blocks(chunk_id, 2)
-        surrounding = "\n\n".join([b["text"] for b in preceding] + [block["text"]])
+        surrounding = "\n\n".join([self.block_text(b) for b in preceding] + [self.block_text(block)])
         return ChunkContext(chunk_id=chunk_id, label=self.chunk_label(chunk_id), block_text=block["text"],
                             sentences=refs, surrounding_text=surrounding)
 
@@ -238,12 +270,14 @@ def block_b(profile: Profile, uc: UnitContext, chunk_ids: list[str], entries: li
         sections.append("<glossary>\nNo glossary terms are supplied for these chunks.\n</glossary>")
     prev = uc.preceding_blocks(first, n_prev)
     if prev:
-        prev_text = "\n\n".join(f"[{uc.block_tag(b)}] {b['text']}" for b in prev)
+        prev_text = "\n\n".join(f"[{uc.block_tag(b)}] {uc.block_text(b)}" for b in prev)
         sections.append(f"<preceding_paragraphs note=\"source text, context only\">\n{prev_text}\n</preceding_paragraphs>")
     c = uc.chunk(first)
     if c["seq"] > 0:
-        start, _ = uc.chunk_span(first)
-        earlier = c["block_text"][:start].strip()
+        first_s = uc.chunk_sentences(first)[0]
+        eb_block = uc.block(c["block_id"])
+        earlier = " ".join(uc.sentence_text(eb_block, s) for s in uc.sentences[c["block_id"]]
+                           if s["seq"] < first_s["seq"]).strip()
         sections.append(f"<same_paragraph_before note=\"source text, context only\">\n{earlier}\n</same_paragraph_before>")
     sections.append(f"<target_chunks>\n{target_text(uc, chunk_ids)}\n</target_chunks>")
     if preset:
@@ -298,10 +332,10 @@ def build_chunk_request(profile: Profile, model: str, uc: UnitContext, chunk_ids
                      preset=preset, hint=hint, variant=variant),
         profile.system_prompt("render"), messages, "rendering-output",
         {"reading_unit_text": uc.unit["text_sha256"],
-         "chunk_text": [uc.chunk(c)["text_sha256"] for c in chunk_ids],
+         "chunk_text": [uc.chunk_text_sha(c) for c in chunk_ids],
          "preread_version": (preread or {}).get("id"),
          "glossary_entry_versions": [e["version_id"] for e in entries],
-         "preceding_blocks": [b["text_sha256"] for b in prev_blocks]},
+         "preceding_blocks": [uc.block_text_sha(b) for b in prev_blocks]},
         meta)
     if purpose and repair is None:
         request.purpose = purpose  # e.g. eval_render; not part of the request hash
@@ -364,10 +398,10 @@ def build_sentence_request(profile: Profile, model: str, uc: UnitContext, chunk_
         model_params(profile, profile.model.render_effort, profile.model.max_tokens_render,
                      preset=preset, hint=hint, sentence=target_rid),
         profile.system_prompt("render_sentence"), messages, "rendering-output",
-        {"reading_unit_text": uc.unit["text_sha256"], "chunk_text": [uc.chunk(chunk_id)["text_sha256"]],
+        {"reading_unit_text": uc.unit["text_sha256"], "chunk_text": [uc.chunk_text_sha(chunk_id)],
          "preread_version": (preread or {}).get("id"), "rendering_version": version["id"],
          "glossary_entry_versions": [e["version_id"] for e in entries],
-         "preceding_blocks": [x["text_sha256"] for x in prev_blocks]},
+         "preceding_blocks": [uc.block_text_sha(x) for x in prev_blocks]},
         meta)
     if purpose and repair is None:
         request.purpose = purpose

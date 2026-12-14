@@ -98,3 +98,28 @@ def locators_for_unit(db: Database, unit_id: str):
            WHERE b.reading_unit_id = ? ORDER BY b.seq, l.offset""",
         (unit_id,),
     )
+
+
+def insert_footnote_ref(db: Database, *, block_id: str, offset: int, marker: str, note_block_id: str | None) -> str:
+    rid = new_id()
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO footnote_refs (id, block_id, offset, marker, note_block_id, linked) VALUES (?, ?, ?, ?, ?, ?)",
+            (rid, block_id, offset, marker, note_block_id, 1 if note_block_id else 0))
+    return rid
+
+
+def insert_margin_locator(db: Database, *, block_id: str, offset: int, page_id: str, display: str) -> str:
+    rid = new_id()
+    with db.tx() as conn:
+        conn.execute("INSERT INTO margin_locators (id, block_id, offset, page_id, display) VALUES (?, ?, ?, ?, ?)",
+                     (rid, block_id, offset, page_id, display))
+    return rid
+
+
+def margin_locators_for_block(db: Database, block_id: str) -> list[dict]:
+    return [dict(r) for r in db.all("SELECT * FROM margin_locators WHERE block_id = ? ORDER BY offset", (block_id,))]
+
+
+def footnote_refs_for_block(db: Database, block_id: str) -> list[dict]:
+    return [dict(r) for r in db.all("SELECT * FROM footnote_refs WHERE block_id = ? ORDER BY offset", (block_id,))]

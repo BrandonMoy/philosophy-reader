@@ -1,0 +1,88 @@
+{
+ "id": "nietzsche_bge_chapter1-2",
+ "source": "nietzsche_bge_chapter1.txt",
+ "seed": 1008,
+ "rate": 0.12,
+ "original": "3. The word diligo stays as written. The word ἀλήθεια stays as written. Having kept a sharp eye on philosophers, and having read between their lines long enough, I now say to myself that the greater part of conscious thinking must be counted among the instinctive functions, and it is so even in the case of philosophical thinking; one has here to learn anew, as one learned anew about heredity and \"innateness.\" As little as the act of birth comes into consideration in the whole process and procedure of heredity, just as little is \"being-conscious\" OPPOSED to the instinctive in any decisive sense; the greater part of the conscious thinking of a philosopher is secretly influenced by his instincts, and forced into definite channels. And behind all logic and its seeming sovereignty of movement, there are valuations, or to speak more plainly, physiological demands, for the maintenance of a definite mode of life For example, that the certain is worth more than the uncertain, that illusion is less valuable than \"truth\" such valuations, in spite of their regulative importance for US, might notwithstanding be only superficial valuations, special kinds of niaiserie, such as may be necessary for the maintenance of beings such as ourselves. The word colo stays as written. The word [In-sein] stays as written. The word Being-present-at-hand-along-with stays as written. The word [Inheit] stays as written. Supposing, in effect, that man is not just the \"measure of things.\"",
+ "damaged": "3. The word diligo stays as written. The word ἀλήθεια stays as written. Having kept a sharp eye on philosophers, and havi~ng read between their lines long enough, I now say to myself that the greater part of consciousthinking must be counted among the instinctive functions, and it is so even in the case of philosophical3 thinking; one has here to learn anew, as one learned anew about heredity and \"innateness.\" As little as the act of birth comes into consideration in the whole process and procedure of heredity, just as little is \"being-conscious\" OPPOSED to the instinctive in any decisive sense; the greater part of the conscious tliinking of a philosopher is secretly influenced by his instincts, and forced into definitechannels. And behind all logic and its seeming sovereignty of movement, there are valuations, or to speak more plainly, physiological demands, for the maintenance of a definite mode of life For example, that the certain is worth more than the uncertain, that iHusion is lessvaluable than \"truth\" such valuations, in spite of their regulative importancefor US, might notwithstanding be only superficial valuations, special kinds of niaiserie, sucli as may be necessary for the maintenance of beings such as ourselves. The word colo stays as written. The word [In-sein] stays as written. The word Being-present-at-hand-along-with stays as written. The word [Inheit] stays as written. Supposing, in effect, that1 man is not just the \"measure of things.\"",
+ "items": [
+  {
+   "start": 117,
+   "end": 124,
+   "damaged": "havi~ng",
+   "correct": "having",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 208,
+   "end": 225,
+   "damaged": "consciousthinking",
+   "correct": "conscious thinking",
+   "kind": "run_together"
+  },
+  {
+   "start": 308,
+   "end": 322,
+   "damaged": "philosophical3",
+   "correct": "philosophical",
+   "kind": "marker"
+  },
+  {
+   "start": 637,
+   "end": 646,
+   "damaged": "tliinking",
+   "correct": "thinking",
+   "kind": "misread"
+  },
+  {
+   "start": 721,
+   "end": 737,
+   "damaged": "definitechannels",
+   "correct": "definite channels",
+   "kind": "run_together"
+  },
+  {
+   "start": 988,
+   "end": 995,
+   "damaged": "iHusion",
+   "correct": "illusion",
+   "kind": "case_flip"
+  },
+  {
+   "start": 999,
+   "end": 1011,
+   "damaged": "lessvaluable",
+   "correct": "less valuable",
+   "kind": "run_together"
+  },
+  {
+   "start": 1071,
+   "end": 1084,
+   "damaged": "importancefor",
+   "correct": "importance for",
+   "kind": "run_together"
+  },
+  {
+   "start": 1171,
+   "end": 1176,
+   "damaged": "sucli",
+   "correct": "such",
+   "kind": "misread"
+  },
+  {
+   "start": 1433,
+   "end": 1438,
+   "damaged": "that1",
+   "correct": "that",
+   "kind": "marker"
+  }
+ ],
+ "protected": [
+  "[In-sein]",
+  "[Inheit]",
+  "colo",
+  "diligo",
+  "Being-present-at-hand-along-with",
+  "ἀλήθεια"
+ ]
+}

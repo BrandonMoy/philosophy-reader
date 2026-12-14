@@ -20,6 +20,7 @@ TERMINAL = ".?!:;”\"’')]"
 _DIGITS_RE = re.compile(r"\d+")
 _ROMAN_TOKEN_RE = re.compile(r"\b[ivxlcdm]+\b", re.IGNORECASE)
 _LONE_NUMBER_RE = re.compile(r"^(?:\d{1,4}|[ivxlcdm]{1,8})$", re.IGNORECASE)
+_MARGIN_PAGINATION_RE = re.compile(r"^(?:[A-Za-z]{1,3}\.?\s*)?\d{1,4}[a-z]?$")
 _NOTE_MARKER_RE = re.compile(r"^(?:\d{1,3}[\s.)]|[*†‡§¶])")
 # OCR misreadings of note markers ("l"/"I" for 1, "Z" for 2, "S"/"s" for 5 or 2, "~" for a dagger
 # or a damaged digit). Only trusted on the first line of an indented note in small type.
@@ -230,7 +231,7 @@ def classify_running(pages: list[list[Line]], heights: list[float],
                     count = sum(1 for j in window if norm in sheet_norms[j])
                     if count >= 2 and count >= REPEAT_SHARE * len(window):
                         reason = "running_header_footer"
-            if reason is None and column and _LONE_NUMBER_RE.match(text) and (l.x0 > column[1] + 2
+            if reason is None and column and _MARGIN_PAGINATION_RE.match(text) and (l.x0 > column[1] + 2
                                                                               or l.x1 < column[0] - 2):
                 reason = "margin_number"   # e.g. the original edition's page numbers in the margin
             if reason is None and _NOISE_RE.match(text.replace(" ", "")):

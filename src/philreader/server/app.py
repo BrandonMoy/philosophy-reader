@@ -124,9 +124,10 @@ def create_app(config: Config | None = None, *, model_client: ModelClient | None
                             status_code=422)
 
     from philreader.server import (routes_documents, routes_glossary, routes_reading, routes_rendering,
-                                   routes_settings)
+                                   routes_repair, routes_settings)
 
-    for module in (routes_settings, routes_documents, routes_reading, routes_rendering, routes_glossary):
+    for module in (routes_settings, routes_documents, routes_reading, routes_rendering, routes_glossary,
+                   routes_repair):
         app.include_router(module.router)
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

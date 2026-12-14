@@ -33,3 +33,12 @@
 
 - Validated in one pass; no [NEEDS CLARIFICATION] markers were needed (reasonable defaults recorded under Assumptions).
 - Keyboard keys, viewport size, and constitution principle references are user-stated or governance constraints, not implementation choices.
+
+## Implementation validation (2026-12-13)
+
+- Quickstart offline checks: full suite `uv run pytest` = 522 passed, 2 skipped (the local-scan test and one platform skip); the success-criteria map in `quickstart.md` points at passing tests for SC-001 to SC-003 and SC-005 to SC-009.
+- Not run here (owner, live and metered): T045 (`eval --source-repair`, SC-004) and T057 (001 evaluation set re-run after the profile 1.2.0 prompt change, committed under `eval/results/`).
+- Workflow gate (T075): no key or credential in the diff (the only `sk-ant-` text is the redaction test's fake key); `tests/fixtures/local/` is git-ignored; recordings are synthetic; no copyrighted text added. Principles II (source never changed; corrections are a layer), III, IV (append-only tables with triggers), VI (no new outbound call), X (profile 1.2.0, rehashed recordings), XII (marks, chips, and actions on hover or focus) were checked against the diff.
+- Amendment (owner's decision, feature 003 R12): FR-016, SC-007, US5, T052/T053/T056 now read "never without a recorded, marked reading"; the recording and marking of readings belong to 003, and `render_sentence.md` stays "as written".
+- Key change: next/previous correction is `}` / `{` because `[` / `]` already step through rendering versions.
+- Known limitations: quality-scoring thresholds are provisional until recalibrated on real books; damage under about 2% of words reads as clean.

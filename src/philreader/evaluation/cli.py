@@ -24,6 +24,10 @@ def run(args) -> int:
     ctx = EvalContext(state=state, config=config, eval_dir=EVAL_DIR, judges=list(config["judges"]),
                       rubric_version=version, rubric_body=body)
     try:
+        if getattr(args, "source_repair", False):
+            from philreader.evaluation.source_repair_eval import run_source_repair_eval
+
+            return asyncio.run(run_source_repair_eval(ctx, limit=args.limit, yes=args.yes))
         if args.action == "seed":
             return asyncio.run(run_seed(ctx, count=args.count, yes=args.yes))
         return asyncio.run(run_eval(ctx, limit=args.limit, timing=args.timing, yes=args.yes))

@@ -39,7 +39,7 @@
       "step": {
         "kind": "preread"
       },
-      "request_hash": "2d896eba7cfb289db1a9e51ed7a476f245ef78630671dc235c0403c59d7cd857",
+      "request_hash": "3acae0b09a517b23857e58e77094f34cde53ea29f2880b93ff9ac465d813c46b",
       "response": {
         "outline": [
           {
@@ -67,7 +67,7 @@
           "c1.1"
         ]
       },
-      "request_hash": "693b39e1d1704fb6af0de62a82f5ae6ca9e848546da92594c5b5941c5a5a8da4",
+      "request_hash": "78218182da0ec4c6a72961fb3910b152a33c4b20b5662bb84c6bad089cb7c2c2",
       "response": {
         "chunks": [
           {
@@ -115,7 +115,7 @@
         ],
         "preset": "simpler"
       },
-      "request_hash": "e087329ee68ff99751a1009428aecacc5c12cff6615351e040ba16a583131d6c",
+      "request_hash": "0ea8a939d43c75ebacc5a1a71926d760cb19bca8d50602f51c3c114cba425ec8",
       "response": {
         "chunks": [
           {
@@ -177,7 +177,7 @@
         ],
         "hint": "Use shorter sentences."
       },
-      "request_hash": "71f221cb6280005abb1a82f3be3d2f4eaaab614700a2c99ea0da73c70906ad05",
+      "request_hash": "8c37eee962452ebbbbe39347c2f975f93115710e9b5c3bf8522fa4c81fd7b2f9",
       "response": {
         "chunks": [
           {
@@ -232,7 +232,7 @@
         ],
         "variant": 1
       },
-      "request_hash": "c032984a412699b84e61c98d949bb66a9609870d33dd8360bec41d078f24efb0",
+      "request_hash": "9507c2349f51168628a768b89fe3b796fc06f6f16dcdc87d7b15ddf1929d7df8",
       "response": {
         "chunks": [
           {
@@ -280,7 +280,7 @@
         ],
         "sentence": "r2"
       },
-      "request_hash": "566bd2b7f2879f0d6519404033f9f99530172364eb31974ae4a8f2306277ab2d",
+      "request_hash": "cb30de663df98113d68f8c1f7e631274ebe9fb74a30a181938cff542b8d5992e",
       "response": {
         "chunks": [
           {
@@ -308,7 +308,7 @@
         "preset": "more_literal"
       },
       "note": "The model declines (refusal stop reason).",
-      "request_hash": "0330aaa1319ce726c735aa2a24da14b31d48d3d4198a22c91507b2721068cb83",
+      "request_hash": "75e74121196d4338b6b4ab3c0ffa7fcdc6e5ec719d7739ed0d332ba3e69155b0",
       "error": {
         "kind": "refusal"
       },

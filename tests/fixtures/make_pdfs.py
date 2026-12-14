@@ -354,8 +354,96 @@ def landscape_single(out: Path) -> Path:
 def make_all(out: Path) -> dict[str, Path]:
     out.mkdir(parents=True, exist_ok=True)
     return {"bookmarks": with_bookmarks(out), "headings": without_bookmarks(out), "plain": plain(out),
-            "scan": scan(out), "spread": spread(out), "landscape": landscape_single(out)}
+            "scan": scan(out), "spread": spread(out), "landscape": landscape_single(out),
+            "damaged": damaged_ocr(out), "unusable": unusable_text(out),
+            "folios": folio_book(out)}
 
+
+
+# --- damaged OCR variants (specs/002-source-repair, research R10) -------------------------------------
+# Synthetic damage over public-domain text, with an answer key written next to each PDF as JSON.
+
+def _damaged_paragraphs(count: int, seed: int, rate: float) -> tuple[list[str], list[dict]]:
+    from tests.fixtures.damage import make_case
+
+    paras = paragraphs("kant_critique_introduction.txt")[1:1 + count]
+    out, key = [], []
+    for i, p in enumerate(paras):
+        case = make_case(p, seed=seed + i, rate=rate)
+        out.append(case.damaged)
+        key.append({"paragraph": i, "original": case.original, "damaged": case.damaged,
+                    "items": [vars(it) for it in case.items], "protected": case.protected})
+    return out, key
+
+
+def damaged_ocr(out: Path) -> Path:
+    """A damaged OCR book: letter confusions, run-together words, stray symbols, fused footnote markers,
+    a paragraph that crosses a page break, marginal pagination ("H. 54"), and OCR-damaged printed folios."""
+    import json
+
+    doc = pymupdf.open()
+    w = Writer(doc, "SEIN UND ZEIT", footer_start=None)
+    paras, key = _damaged_paragraphs(8, seed=11, rate=0.25)
+    for i, p in enumerate(paras):
+        note = None
+        if i in (1, 4):                       # fuse a footnote marker to the first word's end, note below
+            words = p.split(" ")
+            words[0] = words[0] + "1"
+            p = " ".join(words)
+            note = "1 A note on this paragraph."
+        w.paragraph(p, note=note)
+    w.finish_page()
+    # printed folios in the footer, some OCR-damaged ("l3" for "13"), plus marginal pagination
+    for n, page in enumerate(doc):
+        folio = str(30 + n)
+        if n % 3 == 1:
+            folio = folio.replace("1", "l")
+        put(page, (W / 2 - text_length(folio, 8, BODY_FONT) / 2, H - 36), folio, BODY_FONT, 8)
+        put(page, (W - 34, 150), f"H. {50 + n}", BODY_FONT, 7)
+    path = out / "beschädigter Scan.pdf"
+    doc.save(path)
+    path.with_suffix(".key.json").write_text(json.dumps(key, ensure_ascii=False, indent=1), encoding="utf-8")
+    return path
+
+
+def folio_book(out: Path) -> Path:
+    """Ten pages of clean text whose printed folios are OCR-damaged ("l34", "1 35") and whose outer margin carries
+    another edition's pagination ("H. 54"), for printed-page locators and marginal pagination (US7)."""
+    doc = pymupdf.open()
+    w = Writer(doc, "SEIN UND ZEIT", footer_start=None)
+    w.heading("Chapter 1", 15)
+    pool = (paragraphs("kant_critique_introduction.txt")[1:] + paragraphs("hegel_logic_chapter1.txt")[2:]
+            + paragraphs("nietzsche_bge_chapter1.txt")[1:])
+    for para in pool:
+        if w.page_count >= 10:
+            break
+        w.paragraph(para)
+    w.finish_page()
+    damaged = {0: "l34", 3: "1 37", 6: "I40", 8: "S42"}
+    for n, page in enumerate(doc):
+        folio = damaged.get(n, str(134 + n))
+        put(page, (W / 2 - text_length(folio, 8, BODY_FONT) / 2, H - 36), folio, BODY_FONT, 8)
+        put(page, (W - 34, 150 + 20 * (n % 3)), f"H. {54 + n}", BODY_FONT, 7)
+    path = out / "folio book.pdf"
+    doc.save(path)
+    return path
+
+
+def unusable_text(out: Path) -> Path:
+    """A text layer that is mostly junk: should be classified unusable."""
+    import random
+
+    rng = random.Random(5)
+    doc = pymupdf.open()
+    w = Writer(doc, "?", footer_start=None)
+    junk = r"~|^`<>[]{}\/ abc 1l1 ~~ ?? !! zq xk wv"
+    for _ in range(12):
+        w.paragraph(" ".join("".join(rng.choice(junk) for _ in range(rng.randrange(2, 9))) for _ in range(60)),
+                    hyphenate=False)
+    w.finish_page()
+    path = out / "unusable junk text.pdf"
+    doc.save(path)
+    return path
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
@@ -363,3 +451,4 @@ if __name__ == "__main__":
         raise SystemExit(1)
     for k, v in make_all(Path(sys.argv[1])).items():
         print(f"{k}: {v}")
+

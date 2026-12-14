@@ -53,7 +53,7 @@ uv run philreader serve
 ## 3. Live evaluation (separate command, costs money; Principle XI)
 
 ```powershell
-uv run philreader eval --repair
+uv run philreader eval --source-repair
 ```
 
 Repairs the synthetic damaged passages and scores them against the answer key. Expected, per
@@ -78,7 +78,7 @@ Skipped when the folder is missing. It repeats the SC-001 to SC-006 checks on yo
 | SC-001 zero page markers in body text | `tests/ui/test_repair_view.py`, `tests/unit/test_extract_structure.py` |
 | SC-002 ≥ 95% footnote markers separated and linked | `tests/unit/test_footnote_markers.py` |
 | SC-003 ≥ 95% pages classified correctly | `tests/unit/test_quality_score.py` |
-| SC-004 ≥ 98% fixed, < 0.5% wrongly changed | `philreader eval --repair` |
+| SC-004 ≥ 98% fixed, < 0.5% wrongly changed | `philreader eval --source-repair` |
 | SC-005 100% of corrections viewable beside original | `tests/integration/test_repair_api.py`, UI test |
 | SC-006 ≥ 95% paragraphs with printed page | `tests/unit/test_pagelabels.py`, quality report |
 | SC-007 every source-vs-render difference is a recorded correction | `tests/integration/test_render_from_effective.py` |

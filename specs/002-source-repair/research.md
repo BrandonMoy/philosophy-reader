@@ -199,8 +199,9 @@ so the spec's success criteria can be met; they are not final.
   contains an uncertain span with no decision (FR-016a). A decision that supplies text stales the rendering by
   the rule above; "leave as is" clears the flag and changes no text, so it does not stale.
 
-## R9. Rendering must not repair text
+## R9. Rendering must not repair text without a recorded, marked reading
 
+- **Amended (owner's decision, 003 R12)**: paragraph renderings (`render.md`) may read clearly damaged text as intended if each reading is reported for recording and marking by 003; `render_sentence.md` keeps "as written" until 003 changes it. Stored text is unchanged and repair-pass corrections apply first. Until 003 builds the recording, `render.md` carries the rule below.
 - **Decision**: add a rule to `profiles/philosophy/prompts/render.md` (and `render_sentence.md`):
   "The source may contain extraction damage. Render it as written. Do not correct spelling, repair
   words, or guess a damaged word; if a passage is unintelligible, restate only what is intelligible and keep
@@ -217,7 +218,7 @@ so the spec's success criteria can be met; they are not final.
   `I→l`), case flips inside words (`will→wiH`), run-together words, fused footnote markers, spliced page
   markers, stray symbols. It writes the damaged text and an answer key `{original span → correct}` plus a
   list of **protected** items (bracketed foreign words, Greek, coinages) that must stay unchanged.
-- **Repair eval** (`uv run philreader eval --repair`, live, separate from the default test run per
+- **Repair eval** (`uv run philreader eval --source-repair`, live, separate from the default test run per
   Principle XI): measures the word-level OCR errors fixed (SC-004 ≥ 98%) and correct words changed
   (SC-004 < 0.5%), per damage type, and writes results to `eval/results/` with the prompt/profile version.
 - **Quality-score and structure tests (offline, default run)**: labeled clean and damaged page sets for

@@ -165,3 +165,24 @@ class JobManager:
             t.cancel()
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
+
+
+def _start_background(self, key: str, work: Callable[[Callable], Awaitable[Any]]) -> None:
+    """Run non-unit work (the source repair job) with events on its own stream, keyed by ``key``."""
+    bus = self.hub.bus(key)
+    bus.begin()
+
+    async def runner() -> None:
+        try:
+            await work(bus.emit)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001
+            log.exception("background work failed")
+        finally:
+            bus.end()
+
+    self.chunk_tasks[key] = asyncio.create_task(runner())
+
+
+JobManager.start_background = _start_background

@@ -3,6 +3,9 @@
 Served by the single app process at `http://127.0.0.1:<port>` (default 8765). The browser UI is
 the only client.
 
+> **Additions in feature 002** (quality report, repair, corrections and their decisions, `margin_locators`, `stale`,
+> `covers_uncertain`): see [specs/002-source-repair/contracts/http-api.md](../../002-source-repair/contracts/http-api.md).
+
 ## Transport and security rules (all endpoints)
 
 | Rule | Behavior on violation |

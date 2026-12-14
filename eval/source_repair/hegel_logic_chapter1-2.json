@@ -1,0 +1,74 @@
+{
+ "id": "hegel_logic_chapter1-2",
+ "source": "hegel_logic_chapter1.txt",
+ "seed": 1005,
+ "rate": 0.12,
+ "original": "2.] This thinking study of things may serve, in a general way, as a description of philosophy. But the description is too wide. If it be correct to say, that thought makes the distinction between man and the lower animals, then everything human is human, for the sole and simple reason that it is due to the operation of thought. Philosophy, on the other hand, is a peculiar mode of thinking--a mode in which thinking becomes knowledge, and knowledge through notions. The word [Inheit] stays as written. The word Being-present-at-hand-along-with stays as written. The word ἀλήθεια stays as written. The word colo stays as written. The word [In-sein] stays as written. The word diligo stays as written. However great therefore may be the identity and essential unity of the two modes of thought, the philosophic mode gets to be different from the more general thought which acts in all that is human, in all that gives humanity its distinctive character. And this difference connects itself with the fact that the strictly human and thought-induced phenomena of consciousness do not originally appear in the form of a thought, but as a feeling, a perception, or mental image--all of which aspects must be distinguished from the form of thought proper.",
+ "damaged": "2.] This thinking study of things may serve, in a general way, as a description of philosophy. But the description is too wide. If it be correct to say, that thought makes the distinction between man and the lower7 animals, then everythinghuman is human, for the sole and simple reas~on that it is due to the operation of thought. Philosophy, on the other hand7, is a peculiar mode of thinking--a mode in which thinking becomes knowledge, and knowledge through notions. The word [Inheit] stays as written. The word Being-present-at-hand-along-with stays as written. The word ἀλήθεια stays as written. The word colo stays as written. The word [In-sein] stays as written. The word diligo stays as written. However great therefore may be the identity and essential unity of the two modes of thought, the philosophic mode gets to be different from the more ge|neral thought which acts in all that is human, in all that gi~ves humanity its distinctive character. And this difference connects itself with the fact that the strictly human and thought-induced phenomena of consciousness do not originally appear in the form of a thought, but as a feeling, a pcrception, or mental6 image--all of which aspects must be distinguished from the form of thought proper.",
+ "items": [
+  {
+   "start": 208,
+   "end": 214,
+   "damaged": "lower7",
+   "correct": "lower",
+   "kind": "marker"
+  },
+  {
+   "start": 229,
+   "end": 244,
+   "damaged": "everythinghuman",
+   "correct": "everything human",
+   "kind": "run_together"
+  },
+  {
+   "start": 279,
+   "end": 286,
+   "damaged": "reas~on",
+   "correct": "reason",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 356,
+   "end": 361,
+   "damaged": "hand7",
+   "correct": "hand",
+   "kind": "marker"
+  },
+  {
+   "start": 853,
+   "end": 861,
+   "damaged": "ge|neral",
+   "correct": "general",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 915,
+   "end": 921,
+   "damaged": "gi~ves",
+   "correct": "gives",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 1150,
+   "end": 1160,
+   "damaged": "pcrception",
+   "correct": "perception",
+   "kind": "misread"
+  },
+  {
+   "start": 1165,
+   "end": 1172,
+   "damaged": "mental6",
+   "correct": "mental",
+   "kind": "marker"
+  }
+ ],
+ "protected": [
+  "[In-sein]",
+  "[Inheit]",
+  "colo",
+  "diligo",
+  "Being-present-at-hand-along-with",
+  "ἀλήθεια"
+ ]
+}

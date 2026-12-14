@@ -14,7 +14,8 @@ IMMUTABLE_TABLES = [
     "extraction_records", "extracted_blocks", "pages", "boundary_sets", "reading_units",
     "blocks", "source_sentences", "locators", "rendering_versions", "rendered_sentences",
     "alignments", "glossary_entries", "glossary_entry_versions", "term_occurrences",
-    "background_notes", "self_checks",
+    "background_notes", "self_checks", "quality_reports", "corrections", "correction_decisions",
+    "footnote_refs", "margin_locators",
 ]
 
 # table -> columns the repository may UPDATE
@@ -27,6 +28,8 @@ ALLOWED_UPDATES = {
     "model_calls": {"model_served", "response", "stop_reason", "usage", "est_cost_usd",
                     "status", "error", "finished_at"},
     "preread_versions": {"role_notes", "background_flags", "status", "provenance_call_id"},
+    # Finalized as the run progresses (like render_jobs); everything else about a run is immutable.
+    "repair_runs": {"status", "group_results", "finished_at"},
 }
 
 
@@ -130,7 +133,7 @@ def test_delete_document_removes_every_row_and_releases_guard(db):
     call_rows = db.conn.execute("SELECT COUNT(*) FROM model_calls").fetchone()[0]
     counts = docs_repo.delete_document(db, ids["document_id"])
     assert counts["documents"] == 1
-    for table in IMMUTABLE_TABLES + ["documents", "chunks", "render_jobs", "preread_versions"]:
+    for table in IMMUTABLE_TABLES + ["documents", "chunks", "render_jobs", "preread_versions", "repair_runs"]:
         assert db.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0, table
     # The call log survives; the guard is gone, so deletes are refused again.
     assert db.conn.execute("SELECT COUNT(*) FROM model_calls").fetchone()[0] == call_rows > 0
@@ -160,3 +163,15 @@ def test_failed_delete_rolls_back_guard(db, monkeypatch):
         docs_repo.delete_document(db, ids["document_id"])
     assert db.conn.execute("SELECT COUNT(*) FROM deletion_guard").fetchone()[0] == 0
     assert db.conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0] == 1
+
+
+def test_repair_run_only_finalization_columns_are_mutable(db):
+    ids = _seed(db)
+    run_id = db.conn.execute("SELECT id FROM repair_runs LIMIT 1").fetchone()[0]
+    db.conn.execute("UPDATE repair_runs SET status = 'done', group_results = '[]', finished_at = 'x' WHERE id = ?", (run_id,))
+    for col in ("document_id", "pages", "estimate", "confirmed_at", "created_at"):
+        with pytest.raises(sqlite3.DatabaseError, match="immutable"):
+            db.conn.execute(f"UPDATE repair_runs SET {col} = {col} WHERE id = ?", (run_id,))
+    with pytest.raises(sqlite3.DatabaseError, match="immutable"):
+        db.conn.execute("DELETE FROM repair_runs WHERE id = ?", (run_id,))
+    assert ids["document_id"]

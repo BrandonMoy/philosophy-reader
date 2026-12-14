@@ -13,9 +13,37 @@ from philreader.db.repo import renderings as renderings_repo
 from philreader.db.repo import units as units_repo
 from philreader.render.events import END
 from philreader.render.prompts import UnitContext
+from philreader.repair.effective import effective_block, effective_span
+from philreader.db.connection import sha256_nfc
 from philreader.server.app import ApiError, AppState, get_state
 
 router = APIRouter(prefix="/api")
+
+
+def footnote_refs(state: AppState, uc: UnitContext, block_id: str, start: int, end: int, offset_map,
+                  eff_start: int) -> list[dict[str, Any]]:
+    out = []
+    for r in units_repo.footnote_refs_for_block(state.db, block_id):
+        if not start < r["offset"] <= end:
+            continue
+        note_chunk = None
+        if r["note_block_id"]:
+            try:
+                note_chunk = uc.block_chunks(r["note_block_id"])[0]["id"]
+            except (KeyError, IndexError):
+                note_chunk = None
+        out.append({"offset": offset_map.to_effective(r["offset"]) - eff_start, "marker": r["marker"], "linked": bool(r["linked"]),
+                    "note_block_id": r["note_block_id"], "note_chunk_id": note_chunk})
+    return out
+
+
+def is_stale(chunk: dict[str, Any], shown: dict[str, Any] | None, eb, start: int, end: int) -> bool:
+    """A rendering is stale when the effective chunk text differs from the text it was made from (derived, never stored)."""
+    if shown is None:
+        return False
+    a, b = effective_span(eb, start, end)
+    made_from = shown.get("source_text_sha256") or chunk["text_sha256"]
+    return sha256_nfc(eb.text[a:b]) != made_from
 
 
 def row_payload(state: AppState, uc: UnitContext, chunk: dict[str, Any], preread: dict[str, Any] | None,
@@ -28,11 +56,17 @@ def row_payload(state: AppState, uc: UnitContext, chunk: dict[str, Any], preread
     flags = (preread or {}).get("background_flags") or {}
     flag = flags.get(label)
     shown = renderings_repo.version_detail(state.db, chunk["shown_version_id"]) if chunk["shown_version_id"] else None
+    eb = effective_block(state.db, block["id"])          # original text with the corrections in force applied
+    a, b = effective_span(eb, start, end)
+    m = eb.offset_map
+    stale = is_stale(chunk, shown, eb, start, end)
+    if shown is not None and stale:
+        shown["terms"] = []           # source offsets no longer match the text it was made from (research R8)
     if shown is not None:
-        # Term source offsets are block offsets; the UI works chunk-relative.
+        # Term source offsets are block offsets; the UI works chunk-relative, in effective coordinates.
         for t in shown["terms"]:
-            t["s_start"] -= start
-            t["s_end"] -= start
+            t["s_start"] = m.to_effective(t["s_start"]) - a
+            t["s_end"] = m.to_effective(t["s_end"], end=True) - a
     block_locs = locators.get(block["id"], [])
     at_start = [loc for loc in block_locs if loc["offset"] <= start]
     page = at_start[-1] if at_start else None
@@ -49,12 +83,26 @@ def row_payload(state: AppState, uc: UnitContext, chunk: dict[str, Any], preread
         "role_note": notes.get(label),
         "background": {"available": flag is not None, "topic": flag["topic"] if flag else None},
         "source": {
-            "text": block["text"][start:end],
-            "sentences": [{"id": s["id"], "label": s["label"], "start": s["start"] - start, "end": s["end"] - start}
+            "text": eb.text[a:b],
+            "original_text": block["text"][start:end],
+            "original_sentences": [{"id": s["id"], "label": s["label"], "start": s["start"] - start,
+                                   "end": s["end"] - start} for s in uc.chunk_sentences(chunk["id"])],
+            "sentences": [{"id": s["id"], "label": s["label"], "start": m.to_effective(s["start"]) - a,
+                           "end": m.to_effective(s["end"], end=True) - a}
                           for s in uc.chunk_sentences(chunk["id"])],
-            "locators": [{**loc, "offset": loc["offset"] - start} for loc in block_locs
+            "marks": [{**mk.as_dict(), "start": max(mk.start, a) - a, "end": min(mk.end, b) - a}
+                      for mk in eb.marks if mk.start < b and mk.end > a],
+            "footnote_refs": footnote_refs(state, uc, block["id"], start, end, m, a),
+            "locators": [{**loc, "offset": m.to_effective(loc["offset"]) - a} for loc in block_locs
                          if start <= loc["offset"] < end],
+            "margin_locators": [{"display": ml["display"], "offset": m.to_effective(ml["offset"]) - a}
+                                for ml in units_repo.margin_locators_for_block(state.db, block["id"])
+                                if start <= ml["offset"] < end or (ml["offset"] == end and end == len(block["text"]))],
         },
+        "stale": stale,
+        "covers_uncertain": [{"original": mk.original, "suggestion": mk.suggestion}
+                             for mk in eb.marks if mk.kind == "uncertain" and mk.status == "uncertain"
+                             and mk.start < b and mk.end > a] if shown else [],
         "status": chunk["status"],
         "failure_reason": chunk["failure_reason"],
         "shown_version": shown,
@@ -77,6 +125,7 @@ def unit_payload(state: AppState, unit_id: str) -> dict[str, Any]:
     siblings = [u["id"] for u in units_repo.units_for_set(state.db, uc.unit["boundary_set_id"])]
     idx = siblings.index(unit_id)
     jobs = state.services.get("jobs")
+    rows = [row_payload(state, uc, c, preread, locators) for c in uc.chunks]
     return {
         "unit": {"id": unit_id, "title": uc.unit["title"], "document_id": doc["id"], "document_title": doc["title"],
                  "document_kind": doc["kind"], "page_numbering": doc["page_numbering"],
@@ -85,7 +134,8 @@ def unit_payload(state: AppState, unit_id: str) -> dict[str, Any]:
         "preread": None if preread is None else {"id": preread["id"], "status": preread["status"],
                                                  "outline": preread["outline"]},
         "active": bool(jobs and jobs.is_active(unit_id)),
-        "rows": [row_payload(state, uc, c, preread, locators) for c in uc.chunks],
+        "rows": rows,
+        "stale_count": sum(1 for r in rows if r["stale"]),
     }
 
 

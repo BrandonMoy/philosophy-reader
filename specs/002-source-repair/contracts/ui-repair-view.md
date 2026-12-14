@@ -30,7 +30,7 @@ permanently on every paragraph).
   keyboard-reachable control, not a tooltip only.
 - Mark overlay toggle: key `5` (the existing overlays use `1`–`4`). With marks off the repaired text reads
   clean; the popover and the original toggle still work from the review panel.
-- `]` and `[` move to the next and previous mark in the unit. `Esc` closes the popover.
+- `}` and `{` (Shift+`]` and Shift+`[`; plain `[` `]` already step through versions) move to the next and previous mark in the unit. `Esc` closes the popover.
 
 ## Original extraction toggle (FR-013)
 
@@ -62,21 +62,22 @@ permanently on every paragraph).
 - **Accept all on this page** applies to *applied* corrections only. Uncertain spans and held pages are
   never changed by it.
 - A **held-for-review** page lists its proposals as "Not applied: this page would change more than 15% of
-  its words" with **Apply them anyway** (release-held) and **Leave the page as extracted**. Nothing is applied until chosen.
+  its words" with **Apply them anyway** (release-held; each proposal becomes an accepted, individually reversible correction) and **Leave the page as extracted** (no change). Nothing is applied until chosen.
 - Edits are made inline with a short text field; the reader's text is labeled "Edited by you". AI-proposed
   replacements are labeled **AI-generated** (Principle II).
 - Closing the panel loses nothing; every decision is stored at once.
 
 ## Rendering rows (FR-016a, FR-017)
 
-- A rendering made from text that has since changed shows a small **stale** chip on the row (on hover or focus,
+- A stale rendering carries a quiet, always-visible cue (slightly muted rendering text) and, on hover or focus, a small **stale** chip on the row (
   like other row metadata) with "Regenerate". It stays readable and keeps sentence hover; term highlights are hidden until
   regenerated.
+- The unit header shows "N renderings out of date · Regenerate" when `stale_count` is above zero (spec FR-017a). It is a single line in the header, not per-paragraph chrome, and is hidden at zero. "Regenerate" follows the 001 estimate and confirmation rules for more than one paragraph.
 - A rendering whose source still has uncertain spans shows a **"covers uncertain source"** chip (hover or focus)
   listing the spans with "view". It never blocks the rendering.
 
 ## Keyboard
 
-`o` toggle original, `5` toggle marks, `]` / `[` next/previous mark, `Enter` on a focused mark opens its review row,
+`o` toggle original, `5` toggle marks, `}` / `{` next/previous mark, `Enter` on a focused mark opens its review row,
 `a` / `x` accept / reject the focused correction in the review panel. All repair functions work by keyboard alone
 (Principle XII).

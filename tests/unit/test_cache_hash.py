@@ -99,3 +99,25 @@ def test_failed_calls_are_not_cache_hits(db):
     cid = calls_repo.start_call(db, req, h)
     calls_repo.finish_call(db, cid, status="invalid", response={"chunks": []})
     assert lookup(db, h) is None
+
+
+async def test_repair_purpose_is_logged_cached_and_replayable(db):
+    """T014: a 'repair' call goes through execute(): logged with usage, cached, replayed."""
+    from philreader.render.cache import execute
+    from philreader.render.client import FakeModelClient
+
+    req = make_request(purpose="repair", prompt_id="repair", params={"max_tokens": 4000})
+    client = FakeModelClient()
+    client.add(request_hash(req), {"corrections": []},
+               usage={"input_tokens": 100, "output_tokens": 20})
+    first = await execute(db, client, req)
+    assert not first.cached and first.data == {"corrections": []}
+    row = db.conn.execute("SELECT purpose, status FROM model_calls WHERE id = ?",
+                          (first.call_id,)).fetchone()
+    assert (row["purpose"], row["status"]) == ("repair", "ok")
+    second = await execute(db, client, req)
+    assert second.cached and second.call_id == first.call_id
+    assert len(client.requests) == 1
+    kinds = [r["status"] for r in db.conn.execute(
+        "SELECT status FROM model_calls WHERE purpose = 'repair' ORDER BY rowid")]
+    assert kinds == ["ok", "cache_hit"]

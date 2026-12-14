@@ -69,3 +69,9 @@ def test_keyring_service_names(monkeypatch):
     prsecrets.delete_api_key()
     assert prsecrets.get_api_key() is None
     prsecrets.delete_api_key()  # deleting a missing key is not an error
+
+
+def test_repair_recordings_are_scanned_and_hold_no_credentials():
+    path = RECORDINGS / "repair_cases.json"
+    assert path.exists()
+    assert not re.search(prsecrets.SECRET_PATTERN, path.read_text(encoding="utf-8"))

@@ -1,5 +1,5 @@
 id = "philosophy"
-version = "1.0.0"                 # bump on ANY change to this file or its prompts
+version = "1.2.0"                 # bump on ANY change to this file or its prompts
 name = "Continental philosophy (English translation)"
 
 [reader_baseline]
@@ -40,3 +40,11 @@ instruction = "Use shorter sentences and more everyday syntax, without dropping 
 id = "keep_terms"
 label = "Keep more original terms"
 instruction = "Keep more of the author's distinctive vocabulary in place, glossing it briefly rather than paraphrasing it."
+
+[repair]
+family = "sonnet"                 # OCR repair is short-context work that benefits from a strong model
+pin = ""
+fallbacks = "default"
+effort = "low"
+max_tokens = 16000
+group_words = 1500                # consecutive damaged pages are sent in groups of about this many words

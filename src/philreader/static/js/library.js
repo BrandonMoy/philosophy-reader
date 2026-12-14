@@ -2,6 +2,7 @@
 
 import { api } from "./api.js";
 import { clear, el, progressBar, toast } from "./dom.js";
+import { mountQualityBanner } from "./repair.js";
 
 function unitState(u) {
   if (u.chunks_total && u.chunks_ready === u.chunks_total) return "rendered";
@@ -47,12 +48,21 @@ async function deleteDocument(d) {
   }
 }
 
+// Extractor 1.2.0 separates footnote markers from words; earlier imports can be brought up to date.
+function structureIsOld(d) {
+  const m = (d.extractor_version || "").match(/philreader-extract (\d+)\.(\d+)/);
+  return !!m && (Number(m[1]) < 1 || (Number(m[1]) === 1 && Number(m[2]) < 2));
+}
+
 async function reextractDocument(d, button) {
   const confirmed = d.boundary_status === "confirmed";
+  const old = structureIsOld(d);
   const ok = await confirmDialog({
-    title: `Re-extract “${d.title}”?`,
+    title: old ? `Update text structure of “${d.title}”?` : `Re-extract “${d.title}”?`,
     body: [
-      "Runs the current text extractor over the original PDF again. The earlier extraction, chapters and renderings are kept.",
+      old
+        ? "Separates footnote markers from words and keeps page markers out of the text. The earlier extraction, chapters and renderings are kept and stay readable, marked as made from the older extraction."
+        : "Runs the current text extractor over the original PDF again. The earlier extraction, chapters and renderings are kept.",
       confirmed
         ? "Your confirmed chapter boundaries are carried over to the new text; check and confirm them to read the new extraction. Rows whose text did not change reuse their cached renderings at no cost."
         : "You then confirm the chapter boundaries as after an import.",
@@ -73,7 +83,7 @@ async function reextractDocument(d, button) {
   } catch (e) {
     toast(e.message);
     button.disabled = false;
-    button.textContent = "Re-extract";
+    button.textContent = old ? "Update text structure" : "Re-extract";
   }
 }
 
@@ -117,7 +127,8 @@ export async function renderLibrary() {
       actions.append(el("a", { class: `button${confirmed ? "" : " primary"}`, href: `#/documents/${d.id}/boundaries` },
         confirmed ? "Edit chapter boundaries" : "Confirm chapter boundaries"));
       const reextract = el("button", { type: "button", class: "ghost reextract", "data-doc": d.id,
-        "aria-label": `Re-extract ${d.title}`, title: "Run the text extractor over the original PDF again" }, "Re-extract");
+        "aria-label": `Re-extract ${d.title}`, title: "Run the text extractor over the original PDF again" },
+        structureIsOld(d) ? "Update text structure" : "Re-extract");
       reextract.addEventListener("click", () => reextractDocument(d, reextract));
       actions.append(reextract);
     }
@@ -126,6 +137,11 @@ export async function renderLibrary() {
     remove.addEventListener("click", () => deleteDocument(d));
     actions.append(remove);
     const li = el("li", null, head);
+    if (d.quality === "damaged" || d.quality === "unusable") {
+      const slot = el("div", { class: "quality-slot" });
+      li.append(slot);
+      mountQualityBanner(slot, d.id);
+    }
     if (d.units.length) li.append(units);
     list.append(li);
   }

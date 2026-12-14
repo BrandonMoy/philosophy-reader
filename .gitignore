@@ -19,6 +19,9 @@ build/
 
 # Generated fixture PDFs (tests.fixtures.make_pdfs output)
 tests/fixtures/generated/
+
+# Reader-owned copyrighted scans and hand-corrected samples (never committed; spec 002 FR-022)
+tests/fixtures/local/
 .pytest_cache/
 
 # OS / editors

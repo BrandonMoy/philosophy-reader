@@ -1,0 +1,60 @@
+{
+ "id": "nietzsche_bge_chapter1-3",
+ "source": "nietzsche_bge_chapter1.txt",
+ "seed": 1009,
+ "rate": 0.12,
+ "original": "4. The word diligo stays as written. The word [Inheit] stays as written. The word [In-sein] stays as written. The falseness of an opinion is not for us any objection to it: it is here, perhaps, that our new language sounds most strangely. The word colo stays as written. The word Being-present-at-hand-along-with stays as written. The question is, how far an opinion is life-furthering, life-preserving, species-preserving, perhaps species-rearing, and we are fundamentally inclined to maintain that the falsest opinions (to which the synthetic judgments a priori belong), are the most indispensable to us, that without a recognition of logical fictions, without a comparison of reality with the purely IMAGINED world of the absolute and immutable, without a constant counterfeiting of the world by means of numbers, man could not live--that the renunciation of false opinions would be a renunciation of life, a negation of life. The word ἀλήθεια stays as written. TO RECOGNISE UNTRUTH AS A CONDITION OF LIFE; that is certainly to impugn the traditional ideas of value in a dangerous manner, and a philosophy which ventures to do so, has thereby alone placed itself beyond good and evil.",
+ "damaged": "4. The word diligo stays as written. The word [Inheit] stays as written. The word [In-sein] stays as written. The falseness of an opinion is not for us any objection to it: it is here, perhaps, that our new language sounds most strangely. The word colo stays as written. The word Being-present-at-hand-along-with stays as written. The question is, how far an opinion is life-furthering, life-preserving, species-preserving, perh~aps species-rearing, and we are fundamentally inclined to maintain that the falsest opinions (to which the synthetic judgments a priori belong1), are the most indispensable to us, that without a recognition of logical fictions, without a comparison of reality with the purely IMAGINED world of the absolute and immutable, without a constant counterfeiting of the world by rneans of numbers, man could not live--that the renunciation of false opinions would be a renunciation of life, a negation of life. The word ἀλήθεια stays as written. TO RECOGNISE UNTRUTH AS A CONDITION OF LIFE; that is certainly to impugn the traditional ideas of value in a dangcrous manner, and a philosophy which ventures to do so, has thereby alone placed1 itself bey|ond good and evil.",
+ "items": [
+  {
+   "start": 424,
+   "end": 432,
+   "damaged": "perh~aps",
+   "correct": "perhaps",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 565,
+   "end": 572,
+   "damaged": "belong1",
+   "correct": "belong",
+   "kind": "marker"
+  },
+  {
+   "start": 801,
+   "end": 807,
+   "damaged": "rneans",
+   "correct": "means",
+   "kind": "misread"
+  },
+  {
+   "start": 1077,
+   "end": 1086,
+   "damaged": "dangcrous",
+   "correct": "dangerous",
+   "kind": "misread"
+  },
+  {
+   "start": 1155,
+   "end": 1162,
+   "damaged": "placed1",
+   "correct": "placed",
+   "kind": "marker"
+  },
+  {
+   "start": 1170,
+   "end": 1177,
+   "damaged": "bey|ond",
+   "correct": "beyond",
+   "kind": "stray_symbol"
+  }
+ ],
+ "protected": [
+  "[In-sein]",
+  "[Inheit]",
+  "colo",
+  "diligo",
+  "Being-present-at-hand-along-with",
+  "ἀλήθεια"
+ ]
+}

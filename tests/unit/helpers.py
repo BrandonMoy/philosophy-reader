@@ -14,7 +14,8 @@ def seed_minimal(db) -> dict:
     c.execute("""INSERT INTO documents (id, title, kind, original_sha256, original_path, page_numbering,
                      imported_at, profile_id) VALUES (?, 'T', 'text', ?, NULL, 'none', ?, 'philosophy')""",
               (ids["document_id"], "sha-" + ids["document_id"], ts))
-    c.execute("INSERT INTO extraction_records VALUES (?, ?, 'v', ?, 'raw', '[]', '[]', '[]')",
+    c.execute("INSERT INTO extraction_records (id, document_id, extractor_version, created_at, raw_text, "
+              "removed_elements, hyphenation_joins, warnings) VALUES (?, ?, 'v', ?, 'raw', '[]', '[]', '[]')",
               (ids["extraction_id"], ids["document_id"], ts))
     c.execute("INSERT INTO extracted_blocks VALUES (?, ?, 0, 'paragraph', 'One. Two.', NULL, NULL, '[]', '{}')",
               (ids["xblock_id"], ids["extraction_id"]))
@@ -36,7 +37,9 @@ def seed_minimal(db) -> dict:
               (ids["call_id"], ts))
     c.execute("INSERT INTO preread_versions VALUES (?, ?, '[]', '{}', '{}', '[]', 'ready', ?, ?)",
               (ids["preread_id"], ids["unit_id"], ids["call_id"], ts))
-    c.execute("INSERT INTO rendering_versions VALUES (?, ?, 1, 'ai', NULL, '{}', 'One.', ?, ?, ?, ?)",
+    c.execute("INSERT INTO rendering_versions (id, chunk_id, seq, author, based_on_version_id, request, text, "
+              "preread_version_id, provenance_call_id, validated_at, created_at) "
+              "VALUES (?, ?, 1, 'ai', NULL, '{}', 'One.', ?, ?, ?, ?)",
               (ids["rendering_version_id"], ids["chunk_id"], ids["preread_id"], ids["call_id"], ts, ts))
     c.execute("INSERT INTO rendered_sentences VALUES (?, ?, 0, 'One.', 'ai')",
               (ids["rsent_id"], ids["rendering_version_id"]))
@@ -53,5 +56,47 @@ def seed_minimal(db) -> dict:
               (ids["job_id"], ids["unit_id"], ts, ts))
     c.execute("INSERT INTO self_checks VALUES (?, ?, ?, 'yes', NULL, ?)",
               (ids["self_check_id"], ids["chunk_id"], ids["rendering_version_id"], ts))
+    # Source repair (spec 002): one row in every new table.
+    if c.execute("SELECT 1 FROM sqlite_master WHERE name = 'quality_reports'").fetchone():  # absent before 0004
+        c.execute("INSERT INTO quality_reports (id, document_id, extraction_id, scorer_version, verdict, created_at) "
+                  "VALUES (?, ?, ?, '1', 'damaged', ?)", (new_id(), ids["document_id"], ids["extraction_id"], ts))
+        run_id = new_id()
+        c.execute("INSERT INTO repair_runs (id, document_id, pages, estimate, confirmed_at, status, group_results, "
+                  "created_at) VALUES (?, ?, '[0]', '{}', ?, 'running', '[]', ?)", (run_id, ids["document_id"], ts, ts))
+        corr_id = new_id()
+        c.execute("INSERT INTO corrections (id, repair_run_id, block_id, sentence_id, orig_start, orig_end, original, "
+                  "replacement, kind, confidence, created_at) VALUES (?, ?, ?, ?, 0, 3, 'One', 'Won', 'misread', "
+                  "'confident', ?)", (corr_id, run_id, ids["block_id"], ids["sentence_id"], ts))
+        c.execute("INSERT INTO correction_decisions (id, block_id, orig_start, orig_end, correction_id, decision, "
+                  "author, decided_at) VALUES (?, ?, 0, 3, ?, 'accept', 'reader', ?)",
+                  (new_id(), ids["block_id"], corr_id, ts))
+        c.execute("INSERT INTO footnote_refs (id, block_id, offset, marker, note_block_id, linked) "
+                  "VALUES (?, ?, 3, '1', NULL, 0)", (new_id(), ids["block_id"]))
+        c.execute("INSERT INTO margin_locators (id, block_id, offset, page_id, display) VALUES (?, ?, 0, ?, 'H. 54')",
+                  (new_id(), ids["block_id"], ids["page_id"]))
     c.execute("COMMIT")
     return ids
+
+
+def seed_block(db, ids: dict, text: str, *, seq: int = 5, sentences: list[tuple[int, int]] | None = None) -> dict:
+    """Add one more block (with its sentences and one chunk covering all of them) to a seeded unit.
+
+    ``sentences`` are (start, end) offsets; by default the whole text is one sentence.
+    """
+    from philreader.db.connection import sha256_nfc
+
+    spans = sentences or [(0, len(text))]
+    block_id = new_id()
+    with db.tx() as c:
+        c.execute("INSERT INTO blocks VALUES (?, ?, ?, ?, 'paragraph', ?, ?, ?)",
+                  (block_id, ids["unit_id"], ids["xblock_id"], seq, text, sha256_nfc(text), len(text.split())))
+        sentence_ids = []
+        for i, (s, e) in enumerate(spans):
+            sid = new_id()
+            c.execute('INSERT INTO source_sentences VALUES (?, ?, ?, ?, ?, ?)', (sid, block_id, i, s, e, f"s{seq}.{i + 1}"))
+            sentence_ids.append(sid)
+        chunk_id = new_id()
+        c.execute("INSERT INTO chunks (id, block_id, seq, first_sentence_seq, last_sentence_seq, part_of_split, "
+                  "text_sha256) VALUES (?, ?, 0, 0, ?, 0, ?)",
+                  (chunk_id, block_id, len(spans) - 1, sha256_nfc(text[spans[0][0]:spans[-1][1]])))
+    return {"block_id": block_id, "sentence_ids": sentence_ids, "chunk_id": chunk_id}

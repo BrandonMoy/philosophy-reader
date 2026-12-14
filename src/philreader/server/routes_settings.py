@@ -23,6 +23,10 @@ DEFAULTS: dict[str, Any] = {
     "focus_mode": False,
     "self_check": False,
     "last_position": None,
+    # Source repair (spec 002; data-model.md settings.*)
+    "repair.max_page_change": 0.15,
+    "view.show_corrections": True,
+    "view.show_original": False,
 }
 
 
@@ -41,6 +45,11 @@ class SettingsPatch(BaseModel):
     focus_mode: bool | None = None
     self_check: bool | None = None
     last_position: dict[str, Any] | None = None
+    max_page_change: float | None = Field(default=None, ge=0.05, le=0.40, alias="repair.max_page_change")
+    show_corrections: bool | None = Field(default=None, alias="view.show_corrections")
+    show_original: bool | None = Field(default=None, alias="view.show_original")
+
+    model_config = {"populate_by_name": False}
 
 
 def reader_settings(state: AppState) -> dict[str, Any]:
@@ -58,7 +67,7 @@ def get_settings(state: AppState = Depends(get_state)):
 @router.patch("/settings")
 def patch_settings(patch: SettingsPatch, state: AppState = Depends(get_state)):
     current = reader_settings(state)
-    data = patch.model_dump(exclude_unset=True)
+    data = patch.model_dump(exclude_unset=True, by_alias=True)
     if "overlays" in data and data["overlays"] is not None:
         current["overlays"].update({k: v for k, v in data.pop("overlays").items() if v is not None})
     for k, v in data.items():

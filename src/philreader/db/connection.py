@@ -87,7 +87,21 @@ def migrate(conn: sqlite3.Connection) -> None:
         if number <= current:
             continue
         sql = path.read_text(encoding="utf-8")
-        conn.executescript("BEGIN;\n" + sql + f"\nPRAGMA user_version = {number};\nCOMMIT;")
+        # A migration that swaps a table other tables point at (SQLite cannot alter a CHECK) starts with
+        # "-- migrate: foreign_keys=off". The pragma is a no-op inside a transaction, so it is set here, and the
+        # result is verified before enforcement is switched back on (SQLite's documented procedure).
+        fk_off = sql.lstrip().startswith("-- migrate: foreign_keys=off")
+        if fk_off:
+            conn.execute("PRAGMA foreign_keys = OFF")
+        try:
+            conn.executescript("BEGIN;\n" + sql + f"\nPRAGMA user_version = {number};\nCOMMIT;")
+            if fk_off:
+                broken = conn.execute("PRAGMA foreign_key_check").fetchall()
+                if broken:
+                    raise sqlite3.IntegrityError(f"migration {number} left {len(broken)} broken foreign keys")
+        finally:
+            if fk_off:
+                conn.execute("PRAGMA foreign_keys = ON")
 
 
 def connect(path: Path | str) -> sqlite3.Connection:

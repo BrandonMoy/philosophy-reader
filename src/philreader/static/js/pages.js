@@ -6,9 +6,10 @@ import { blobUrl } from "./api.js";
 import { el, toast } from "./dom.js";
 import { register } from "./keyboard.js";
 import { openPanel } from "./panel.js";
-import { currentRow, extensions, reader } from "./reader.js";
+import { currentRow, extensions, reader, setCurrent } from "./reader.js";
 
 let urls = [];
+let breakObserver = null;
 
 export function pageLabel(display) {
   if (!display) return "";
@@ -16,8 +17,8 @@ export function pageLabel(display) {
   return m ? `PDF p. ${m[1]}` : `p. ${display}`;
 }
 
-export async function openPageImage(fileIndex, display) {
-  const docId = reader.unit.document_id;
+export async function openPageImage(fileIndex, display, documentId) {
+  const docId = documentId || reader.unit.document_id;
   let img;
   openPanel("page", fileIndex, (p) => {
     p.append(el("div", { class: "panel-label" }, "Original page"),
@@ -45,6 +46,45 @@ function textPosition(root, offset) {
   return null;
 }
 
+// Margin positions of mid-paragraph page breaks: aligned to the line that holds the break offset.
+// The marker is a margin element, never part of the text flow (FR-003, FR-020).
+function placeBreakMarkers(grid) {
+  for (const marker of grid.querySelectorAll(".margin-break")) {
+    const idx = marker.dataset.row;
+    const source = grid.querySelector(`.cell.source[data-row="${idx}"]`);
+    const margin = marker.parentElement;
+    if (!source || !margin) continue;
+    const pos = textPosition(source, Number(marker.dataset.offset));
+    if (!pos) continue;
+    const range = document.createRange();
+    range.setStart(pos[0], pos[1]);
+    range.setEnd(pos[0], pos[1]);
+    const rect = range.getClientRects()[0] || range.getBoundingClientRect();
+    if (!rect || (!rect.height && !rect.top)) continue;
+    marker.style.top = `${Math.max(0, rect.top - margin.getBoundingClientRect().top)}px`;
+  }
+}
+
+// Footnote markers are drawn from the stored list, as CSS-generated superscripts, so they are not part of
+// the source text content (FR-020). They are keyboard-reachable links to the note's row.
+function drawFootnoteRefs(row, cell) {
+  const refs = [...((row.source && row.source.footnote_refs) || [])].sort((a, b) => b.offset - a.offset);
+  for (const r of refs) {
+    const pos = textPosition(cell, r.offset);
+    if (!pos) continue;
+    const sup = el("sup", { class: `fn-ref${r.linked ? "" : " unlinked"}`, "data-marker": r.marker, tabindex: "0",
+      role: "link", "aria-label": `Footnote ${r.marker}`, title: `Footnote ${r.marker}` });
+    const go = () => {
+      const target = r.note_chunk_id ? reader.rows.findIndex((x) => x.chunk_id === r.note_chunk_id) : -1;
+      if (target >= 0) setCurrent(target, true);
+    };
+    sup.addEventListener("click", go);
+    sup.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); go(); } });
+    const after = pos[0].splitText(pos[1]);
+    after.parentNode.insertBefore(sup, after);
+  }
+}
+
 extensions.push({
   decorateHeader(header, data) {
     if (data.unit.document_kind !== "pdf") return;
@@ -55,15 +95,11 @@ extensions.push({
       header.append(el("p", { class: "notice" }, "Printed page numbers were inferred from the running headers and footers."));
     }
   },
-  decorateSourceCell(row, cell) {
-    const breaks = (row.source.locators || []).filter((l) => l.offset > 0);
-    for (const l of breaks.sort((a, b) => b.offset - a.offset)) {
-      const pos = textPosition(cell, l.offset);
-      if (!pos) continue;
-      const marker = el("span", { class: "inline-page", title: "Page break in the original" }, pageLabel(l.display));
-      const after = pos[0].splitText(pos[1]);
-      after.parentNode.insertBefore(marker, after);
-    }
+  decorateSourceCell(row, cell, ctx) {
+    if (!ctx || !ctx.original) drawFootnoteRefs(row, cell);
+  },
+  onRowRedrawn() {
+    if (reader.grid) requestAnimationFrame(() => placeBreakMarkers(reader.grid));
   },
   decorateMarginCell(row, idx, cell) {
     if (!row.page) return;
@@ -71,8 +107,19 @@ extensions.push({
     view.addEventListener("click", () => openPageImage(row.page.file_index, row.page.display));
     cell.insertBefore(el("span", { class: "page-marker" }, pageLabel(row.page.display), " ", view), cell.firstChild);
     for (const l of (row.source.locators || []).filter((x) => x.offset > 0)) {
-      cell.insertBefore(el("span", { class: "page-marker muted" }, `→ ${pageLabel(l.display)}`), cell.children[1] || null);
+      cell.append(el("span", { class: "page-marker muted margin-break", "data-row": idx, "data-offset": l.offset,
+        title: "Page break in the original" }, `→ ${pageLabel(l.display)}`));
     }
+    for (const m of (row.source.margin_locators || [])) {
+      cell.append(el("span", { class: "muted margin-break margin-locator", "data-row": idx, "data-offset": m.offset,
+        title: "Marginal pagination printed in the original" }, m.display));
+    }
+  },
+  onGrid(grid) {
+    if (typeof ResizeObserver === "undefined") return;
+    if (breakObserver) breakObserver.disconnect();
+    breakObserver = new ResizeObserver(() => placeBreakMarkers(grid));
+    breakObserver.observe(grid);
   },
   registerKeys(scope) {
     register("p", "View original page for the current row", () => {
@@ -82,6 +129,7 @@ extensions.push({
     }, scope);
   },
   destroy() {
+    if (breakObserver) breakObserver.disconnect();
     for (const u of urls) URL.revokeObjectURL(u);
     urls = [];
   },

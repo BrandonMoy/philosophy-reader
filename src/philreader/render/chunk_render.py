@@ -63,7 +63,7 @@ def _store(state, uc: UnitContext, cr: ChunkRequest, results: dict[str, Validati
         v = renderings_repo.insert_rendering_version(
             state.db, chunk_id=cid, author="ai", request=request_info, sentences=res.sentences,
             preread_version_id=preread_id, provenance_call_id=call_id, terms=res.terms,
-            based_on_version_id=based_on)
+            based_on_version_id=based_on, source_text_sha256=uc.chunk_text_sha(cid))
         chunks_repo.mark_ready(state.db, cid, v["id"])
         emit({"type": "chunk_status", "chunk_id": cid, "status": "ready", "reason": None})
         emit({"type": "chunk_ready", "chunk_id": cid,
@@ -331,7 +331,7 @@ async def regenerate_sentence(state, chunk_id: str, rendered_sentence_id: str, *
     v = renderings_repo.insert_rendering_version(
         db, chunk_id=chunk_id, author="ai", request=request_info, sentences=spliced["sentences"],
         preread_version_id=(preread or {}).get("id"), provenance_call_id=call_id, terms=spliced["terms"],
-        based_on_version_id=version["id"])
+        based_on_version_id=version["id"], source_text_sha256=uc.chunk_text_sha(chunk_id))
     chunks_repo.mark_ready(db, chunk_id, v["id"])
     emit({"type": "chunk_status", "chunk_id": chunk_id, "status": "ready", "reason": None})
     emit({"type": "chunk_ready", "chunk_id": chunk_id,

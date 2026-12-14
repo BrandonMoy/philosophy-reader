@@ -1,0 +1,165 @@
+{
+ "id": "nietzsche_bge_chapter1-1",
+ "source": "nietzsche_bge_chapter1.txt",
+ "seed": 1007,
+ "rate": 0.12,
+ "original": "2. The word [Inheit] stays as written. \"HOW COULD anything originate out of its opposite? For example, truth out of error? or the Will to Truth out of the will to deception? or the generous deed out of selfishness? The word Being-present-at-hand-along-with stays as written. The word colo stays as written. The word ἀλήθεια stays as written. or the pure sun-bright vision of the wise man out of covetousness? Such genesis is impossible; whoever dreams of it is a fool, nay, worse than a fool; things of the highest value must have a different origin, an origin of THEIR own--in this transitory, seductive, illusory, paltry world, in this turmoil of delusion and cupidity, they cannot have their source. But rather in the lap of Being, in the intransitory, in the concealed God, in the 'Thing-in-itself--THERE must be their source, and nowhere else!\"--This mode of reasoning discloses the typical prejudice by which metaphysicians of all times can be recognized, this mode of valuation is at the back of all their logical procedure; through this \"belief\" of theirs, they exert themselves for their \"knowledge,\" for something that is in the end solemnly christened \"the Truth.\" The fundamental belief of metaphysicians is THE BELIEF IN ANTITHESES OF VALUES. The word diligo stays as written. It never occurred even to the wariest of them to doubt here on the very threshold (where doubt, however, was most necessary); though they had made a solemn vow, \"DE OMNIBUS DUBITANDUM.\" For it may be doubted, firstly, whether antitheses exist at all; and secondly, whether the popular valuations and antitheses of value upon which metaphysicians have set their seal, are not perhaps merely superficial estimates, merely provisional perspectives, besides being probably made from some corner, perhaps from below--\"frog perspectives,\" as it were, to borrow an expression current among painters. In spite of all the value which may belong to the true, the positive, and the unselfish, it might be possible that a higher and more fundamental value for life generally should be assigned to pretence, to the will to delusion, to selfishness, and cupidity. It might even be possible that WHAT constitutes the value of those good and respected things, consists precisely in their being insidiously related, knotted, and crocheted to these evil and apparently opposed things--perhaps even in being essentially identical with them. Perhaps! But who wishes to concern himself with such dangerous \"Perhapses\"! For that investigation one must await the advent of a new order of philosophers, such as will have other tastes and inclinations, the reverse of those hitherto prevalent--philosophers of the dangerous \"Perhaps\" in every sense of the term. The word [In-sein] stays as written. And to speak in all seriousness, I see such new philosophers beginning to appear.",
+ "damaged": "2. The word [Inheit] stays as written. \"HOW COULD anything originate out of its opposite? For example, truth out of error? or the Will to Truth out of the will5 to deception? or the generous deed out of selfishness? The word Being-present-at-hand-along-with stays as written. The word colo stays as written. The word ἀλήθεια stays as written. or the pure sun-bright vision of the wise man out of covetousness? Such genesis is impossible; whocver dreams of it is a fool, nay, worse than a fool; things of the highest value must have a different origin, an or|igin of THEIR own--in this transitory, seductive, i1lusory, paltry world, in this turmoil of delusion and cupidity, they cannot have their source. But rather in the lap of Being, in the intransitory, in the concealed God, in the 'Thing-in-itself--THERE must be their source, and nowhere else!\"--This mode of reasoning discloses the typical prejudice by which metaphysicians of all times can be recognized, this mode of va1uation is at the back of all their logical procedure; through this \"belief\" of thei?rs, they exert themselves for their \"knowlcdge,\" for something that is in the end solemnly christened \"the Truth.\" The fundamental belief of metaphysicians is THE BELIEF IN ANTITHESES OF VALUES. The word diligo stays as written. It neveroccurred even to the wariest of them to doubt here2 on the very threshold (where doubt, however, was most necessary); though they had made a solemn vow, \"DE OMNIBUS DUBITANDUM.\" For it may be doubted, first1y, whether antitheses exist at all; and secondly, whether the popular valuationsand antitheses of value7 upon which metaphysicians have set their seal, are not perhaps mere1y superficial estimates, merely provisional perspectives, besides being probably made from some corner, perhaps from3 below--\"frog perspectives,\" as it were, to borrovv an expression current arnong painters. In spite of all the value which may belong to the true, the positive, and the unselfish, it might be possible that a higherand more fundamental value for life generally4 should be assigned to pretence, to the will to delusion, to selfishness, and cupidity. It might even be possible that WHAT constitutes the value of those good and respected things, consists precisely in their being insidiously related7, knotted, and crocheted to these3 evil and apparently opposed things--perhaps even in being essentially identical with them. Perhaps! But who wishes to concern himself with such dangerous \"Per|hapses\"! For that investigation one must await the advent of a new order of philosophers, such as will have other tastes and inclinations, the reverse of those hitherto prevalent--philosophers of the dangerous \"Perhaps\" in every sense of the term. The word [In-sein] stays as written. And to speak in all seriousness, I see such new philosophers beginning to appear.",
+ "items": [
+  {
+   "start": 155,
+   "end": 160,
+   "damaged": "will5",
+   "correct": "will",
+   "kind": "marker"
+  },
+  {
+   "start": 438,
+   "end": 445,
+   "damaged": "whocver",
+   "correct": "whoever",
+   "kind": "misread"
+  },
+  {
+   "start": 555,
+   "end": 562,
+   "damaged": "or|igin",
+   "correct": "origin",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 608,
+   "end": 616,
+   "damaged": "i1lusory",
+   "correct": "illusory",
+   "kind": "misread"
+  },
+  {
+   "start": 977,
+   "end": 986,
+   "damaged": "va1uation",
+   "correct": "valuation",
+   "kind": "misread"
+  },
+  {
+   "start": 1059,
+   "end": 1066,
+   "damaged": "thei?rs",
+   "correct": "theirs",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 1101,
+   "end": 1110,
+   "damaged": "knowlcdge",
+   "correct": "knowledge",
+   "kind": "misread"
+  },
+  {
+   "start": 1296,
+   "end": 1309,
+   "damaged": "neveroccurred",
+   "correct": "never occurred",
+   "kind": "run_together"
+  },
+  {
+   "start": 1347,
+   "end": 1352,
+   "damaged": "here2",
+   "correct": "here",
+   "kind": "marker"
+  },
+  {
+   "start": 1502,
+   "end": 1509,
+   "damaged": "first1y",
+   "correct": "firstly",
+   "kind": "misread"
+  },
+  {
+   "start": 1578,
+   "end": 1591,
+   "damaged": "valuationsand",
+   "correct": "valuations and",
+   "kind": "run_together"
+  },
+  {
+   "start": 1606,
+   "end": 1612,
+   "damaged": "value7",
+   "correct": "value",
+   "kind": "marker"
+  },
+  {
+   "start": 1676,
+   "end": 1682,
+   "damaged": "mere1y",
+   "correct": "merely",
+   "kind": "misread"
+  },
+  {
+   "start": 1793,
+   "end": 1798,
+   "damaged": "from3",
+   "correct": "from",
+   "kind": "marker"
+  },
+  {
+   "start": 1842,
+   "end": 1849,
+   "damaged": "borrovv",
+   "correct": "borrow",
+   "kind": "misread"
+  },
+  {
+   "start": 1872,
+   "end": 1878,
+   "damaged": "arnong",
+   "correct": "among",
+   "kind": "misread"
+  },
+  {
+   "start": 2006,
+   "end": 2015,
+   "damaged": "higherand",
+   "correct": "higher and",
+   "kind": "run_together"
+  },
+  {
+   "start": 2048,
+   "end": 2058,
+   "damaged": "generally4",
+   "correct": "generally",
+   "kind": "marker"
+  },
+  {
+   "start": 2286,
+   "end": 2294,
+   "damaged": "related7",
+   "correct": "related",
+   "kind": "marker"
+  },
+  {
+   "start": 2322,
+   "end": 2328,
+   "damaged": "these3",
+   "correct": "these",
+   "kind": "marker"
+  },
+  {
+   "start": 2484,
+   "end": 2494,
+   "damaged": "Per|hapses",
+   "correct": "Perhapses",
+   "kind": "stray_symbol"
+  }
+ ],
+ "protected": [
+  "[In-sein]",
+  "[Inheit]",
+  "colo",
+  "diligo",
+  "Being-present-at-hand-along-with",
+  "ἀλήθεια"
+ ]
+}

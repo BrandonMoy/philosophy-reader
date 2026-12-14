@@ -1,0 +1,67 @@
+{
+ "id": "kant_critique_introduction-1",
+ "source": "kant_critique_introduction.txt",
+ "seed": 1001,
+ "rate": 0.12,
+ "original": "But, though all our knowledge begins with experience, it by no means follows that all arises out of experience. The word colo stays as written. The word [In-sein] stays as written. The word ἀλήθεια stays as written. The word [Inheit] stays as written. The word Being-present-at-hand-along-with stays as written. For, on the contrary, it is quite possible that our empirical knowledge is a compound of that which we receive through impressions, and that which the faculty of cognition supplies from itself (sensuous impressions giving merely the occasion), an addition which we cannot distinguish from the original element given by sense, till long practice has made us attentive to, and skilful in separating it. The word diligo stays as written. It is, therefore, a question which requires close investigation, and not to be answered at first sight, whether there exists a knowledge altogether independent of experience, and even of all sensuous impressions? Knowledge of this kind is called à priori, in contradistinction to empirical knowledge, which has its sources à posteriori, that is, in experience.",
+ "damaged": "But, though all our knowledge begins with experience, it by no means follows that all arises out of experience. The word colo stays as written. The word [In-sein] stays as written. The word ἀλήθεια stays as written. The word [Inheit] stays as written. The word Being-present-at-hand-along-with stays as written. For, on the contrary, it is quite possible that our empirical knowledge is a compound of thatwhich we receive through impressions, and that which the faculty of cognition supplies from itself (sensuous6 impressions giving merely the occasion), an addition which we cannot distinguish from the original elem?ent given by sense, tiH long practice has made us attentive to, and skilful in separa|ting it. The word diligo stays as written. It is, therefore, a question which requires close investigation, and not to be answered at first sight, whether th~ere exists a knowledge altogether independent of experience, and even of all sensuous impressions? Knowledge of this kind is called à priori, in contradistinction to empirical knowledge, wh|ich has its sources à posteriori, that is, in experience.",
+ "items": [
+  {
+   "start": 401,
+   "end": 410,
+   "damaged": "thatwhich",
+   "correct": "that which",
+   "kind": "run_together"
+  },
+  {
+   "start": 505,
+   "end": 514,
+   "damaged": "sensuous6",
+   "correct": "sensuous",
+   "kind": "marker"
+  },
+  {
+   "start": 614,
+   "end": 622,
+   "damaged": "elem?ent",
+   "correct": "element",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 639,
+   "end": 642,
+   "damaged": "tiH",
+   "correct": "till",
+   "kind": "case_flip"
+  },
+  {
+   "start": 698,
+   "end": 709,
+   "damaged": "separa|ting",
+   "correct": "separating",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 860,
+   "end": 866,
+   "damaged": "th~ere",
+   "correct": "there",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 1050,
+   "end": 1056,
+   "damaged": "wh|ich",
+   "correct": "which",
+   "kind": "stray_symbol"
+  }
+ ],
+ "protected": [
+  "[In-sein]",
+  "[Inheit]",
+  "colo",
+  "diligo",
+  "Being-present-at-hand-along-with",
+  "ἀλήθεια"
+ ]
+}

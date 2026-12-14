@@ -36,7 +36,7 @@ def build_background_request(state, uc: UnitContext, chunk: dict[str, Any], prer
                              topic: str, model: str) -> ModelRequest:
     profile = state.profile()
     block = uc.block(chunk["block_id"])
-    text = (f"<paragraph>\n[{uc.block_tag(block)}] {block['text']}\n</paragraph>\n\n"
+    text = (f"<paragraph>\n[{uc.block_tag(block)}] {uc.block_text(block)}\n</paragraph>\n\n"
             f"Background topic flagged by the first reading: {topic}\n\nWrite the background note now.")
     prompt = profile.prompt("background")
     return ModelRequest(

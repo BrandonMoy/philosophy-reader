@@ -40,5 +40,6 @@ testpaths = ["tests"]
 markers = [
     "ui: Playwright browser tests (loopback only)",
     "live: tests that call the real provider (never run by default)",
+    "local: tests that need the reader's own scan in tests/fixtures/local/ (skipped when missing)",
 ]
 addopts = "-m 'not live'"

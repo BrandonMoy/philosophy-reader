@@ -18,6 +18,7 @@ export function applySettings(s) {
   const tt = document.getElementById("theme-toggle");
   if (tt) tt.setAttribute("aria-label", root.dataset.theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
   root.style.setProperty("--font-size", `${s.font_size || 18}px`);
+  root.classList.toggle("hide-corrections", s["view.show_corrections"] === false);
   for (const [name, on] of Object.entries(s.overlays || {})) {
     root.classList.toggle(`hide-${name.replace("_", "-")}`, !on);
   }

@@ -1,0 +1,53 @@
+{
+ "id": "hegel_logic_chapter1-3",
+ "source": "hegel_logic_chapter1.txt",
+ "seed": 1006,
+ "rate": 0.12,
+ "original": "According to an old preconceived idea, which has passed into a trivial proposition, it is thought which marks the man off from the animals. The word Being-present-at-hand-along-with stays as written. The word [Inheit] stays as written. The word colo stays as written. The word ἀλήθεια stays as written. Yet trivial as this old belief may seem, it must, strangely enough, be recalled to mind in presence of certain preconceived ideas of the present day. The word diligo stays as written. These ideas would put feeling and thought so far apart as to make them opposites, and would represent them as so antagonistic, that feeling, particularly religious feeling, is supposed to be contaminated, perverted, and even annihilated by thought. The word [In-sein] stays as written. They also emphatically hold that religion and piety grow out of, and rest upon something else, and not on thought. But those who make this separation forget meanwhile that only man has the capacity for religion, and that animals no more have religion than they have law and morality.",
+ "damaged": "According to an old preconceived idea, which has passed into a trivial proposition, it is thoug?ht which marks the man off from the animals. The word Being-present-at-hand-along-with stays as written. The word [Inheit] stays as written. The word colo stays as written. The word ἀλήθεια stays as written. Yet trivial as this old belief may seem, it must, strangely enough, be recalled to rnind in presence of certain preconceived ideas of the present day. The word diligo stays as written. These ideas would put feeli~ng and thought so far apart as to make them opposites, and would represent them as so antagonistic, that feeling, particularly religious feeling, is supposed to be contaminated, perverted, and even annihilated by thought. The word [In-sein] stays as written. They also emphatically hold that religion and piety grow out of, and rest upon something else, and not on thought. But those who make this separation forget meanwhile that only man has the capacity8 for religion, and thatanimals no more have religion than they have law and morality.",
+ "items": [
+  {
+   "start": 90,
+   "end": 98,
+   "damaged": "thoug?ht",
+   "correct": "thought",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 387,
+   "end": 392,
+   "damaged": "rnind",
+   "correct": "mind",
+   "kind": "misread"
+  },
+  {
+   "start": 511,
+   "end": 519,
+   "damaged": "feeli~ng",
+   "correct": "feeling",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 965,
+   "end": 974,
+   "damaged": "capacity8",
+   "correct": "capacity",
+   "kind": "marker"
+  },
+  {
+   "start": 993,
+   "end": 1004,
+   "damaged": "thatanimals",
+   "correct": "that animals",
+   "kind": "run_together"
+  }
+ ],
+ "protected": [
+  "[In-sein]",
+  "[Inheit]",
+  "colo",
+  "diligo",
+  "Being-present-at-hand-along-with",
+  "ἀλήθεια"
+ ]
+}

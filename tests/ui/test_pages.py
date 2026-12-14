@@ -34,8 +34,9 @@ def test_printed_page_markers_and_mid_paragraph_break(page, live_server, pdfs):
     open_unit(page, confirmed_unit(live_server, pdfs["bookmarks"]))
     first = page.locator(".cell.margin .page-marker").first
     assert first.text_content().startswith("p. 1")
-    assert page.locator(".cell.source .inline-page").count() >= 1
-    assert page.locator(".cell.source .inline-page").first.text_content().startswith("p. ")
+    assert page.locator(".cell.source .inline-page").count() == 0
+    assert page.locator(".cell.margin .margin-break").count() >= 1
+    assert page.locator(".cell.margin .margin-break").first.text_content().startswith("→ p. ")
     assert page.locator(".pdf-fallback-notice").count() == 0
 
 

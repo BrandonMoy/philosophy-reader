@@ -63,6 +63,13 @@ def boundary_status(state: AppState, document_id: str, units: list) -> str:
     return "proposed" if confirmed_is_stale(state.db, document_id, confirmed) else "confirmed"
 
 
+def _quality_verdict(state: AppState, document_id: str) -> str | None:
+    from philreader.ingest.quality import ensure_quality_report
+
+    report = ensure_quality_report(state.db, document_id)
+    return report["verdict"] if report else None
+
+
 @router.get("/documents")
 def list_documents(state: AppState = Depends(get_state)):
     out = []
@@ -73,6 +80,7 @@ def list_documents(state: AppState = Depends(get_state)):
                     "units_rendered": sum(1 for u in units if u["chunks_total"] and u["chunks_ready"] == u["chunks_total"]),
                     "units_total": len(units), "units": units,
                     "extractor_version": ext["extractor_version"] if ext else None,
+                    "quality": _quality_verdict(state, d["id"]),
                     "boundary_status": boundary_status(state, d["id"], units)})
     return out
 

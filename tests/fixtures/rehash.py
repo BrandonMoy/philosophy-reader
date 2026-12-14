@@ -127,7 +127,7 @@ def run(check: bool = False, paths: list[Path] | None = None) -> tuple[list[str]
     """Returns (stale_files, problems)."""
     _register_all()
     stale, problems = [], []
-    for path in paths or sorted(RECORDINGS.glob("*.json")):
+    for path in paths or sorted(p for p in RECORDINGS.glob("*.json") if not p.name.startswith("repair_")):  # repair_*.json are plain cases
         original = path.read_text(encoding="utf-8")
         data, probs = asyncio.run(replay(path))
         problems.extend(probs)

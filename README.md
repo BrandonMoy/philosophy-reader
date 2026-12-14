@@ -41,6 +41,7 @@ Other commands (see [contracts/cli.md](specs/001-side-by-side-reader/contracts/c
 | `uv run philreader clear-key` | Remove the stored key |
 | `uv run pytest` | Full offline test suite (unit, integration, Playwright UI); network is blocked |
 | `uv run philreader eval [--limit N] [--timing] [--yes]` | **Live, metered** evaluation run, about $14–26 the first time (see below) |
+| `uv run philreader eval --source-repair [--yes]` | **Live, metered**: score the source-repair pass on the hand-corrected cases in [eval/source_repair/](eval/source_repair/) |
 | `uv run philreader eval seed` | **Live, metered**, once: create the seeded-flaw set that checks the judges (about $4–8) |
 | `uv run philreader record <scenario>` | **Live, metered**: replace a test scenario's synthetic responses with real ones |
 
@@ -71,8 +72,24 @@ browser or written to logs. The only outbound connection is HTTPS to `api.anthro
 | `f`, `Space` | focus mode, reveal the current row |
 | `v` | paragraph / sentence view |
 | `1`–`4` | toggle term underlines, hover highlight, background markers, role notes |
+| `5` | show or hide the correction marks |
+| `o` | show the original extraction instead of the repaired text |
+| `}` / `{` | next / previous correction in the unit (`Enter` opens it for review) |
+| `a` / `x` | in the review panel: accept / reject the highlighted correction |
 | `+` `-` `0` | text size |
 | `Esc`, `?` | close panel or dialog, keyboard help |
+
+## Damaged scans: quality, repair, review
+
+On import the app scores each page's text layer locally (no model call) and shows a slim banner when a document is
+damaged. **Repair** is optional: it shows a cost estimate first, then sends only the damaged pages' text (never
+page images) and records every correction as `original → replacement` with a confidence level. Confident fixes
+apply right away and are underlined; spans it cannot fix with confidence are left as they are and marked with a
+dashed underline. The stored original text is never changed: press `o` to see it, hover a mark to see what it was,
+and press `Enter` on a mark to accept, reject, edit, or leave it. Your decisions are kept if repair is run again.
+Renderings are made from the repaired text; if a correction changes after a rendering was made, the row shows an
+**out of date** chip and the header offers to regenerate. Printed page numbers (read from the running footers, even
+when OCR-damaged) and marginal pagination such as "H. 54" appear in the margin.
 
 ## Profiles, prompts, and the change procedure
 

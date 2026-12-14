@@ -1,0 +1,34 @@
+{
+  "description": "Hand-authored synthetic repair responses (specs/002-source-repair contracts/repair-output.schema.json) for the pasted text below. Sentence labels are s1.N; every quoted original is exact text from the sentence. Offline tests choose a case by name; no network is used.",
+  "text": "The wiH of the people is not the same as the wiH of the state. A hurnan being who thinks about sorne thing must also think about the world. We say [In-sein] and colo and diligo, and colo again, and diligo again, and colo once more, and diligo once more. The itselfunderstandingly clear matter stays in view. A sentence with ~~s?tution here follows. Nothing else is wrong with the rest of this long and ordinary sentence about the mind and the soul and the body.",
+  "cases": {
+    "confident": {"proposals": [
+      {"sentence": "s1.1", "original": "wiH", "occurrence": 1, "replacement": "will", "kind": "misread", "confidence": "confident"},
+      {"sentence": "s1.1", "original": "wiH", "occurrence": 2, "replacement": "will", "kind": "misread", "confidence": "confident"},
+      {"sentence": "s1.2", "original": "hurnan", "replacement": "human", "kind": "misread", "confidence": "confident"},
+      {"sentence": "s1.2", "original": "sorne", "replacement": "some", "kind": "misread", "confidence": "confident"},
+      {"sentence": "s1.4", "original": "itselfunderstandingly", "replacement": "itself understandingly", "kind": "run_together", "confidence": "confident"}
+    ]},
+    "mixed": {"proposals": [
+      {"sentence": "s1.1", "original": "wiH", "occurrence": 1, "replacement": "will", "kind": "misread", "confidence": "confident"},
+      {"sentence": "s1.2", "original": "hurnan", "replacement": "human", "kind": "misread", "confidence": "confident"},
+      {"sentence": "s1.5", "original": "~~s?tution", "suggestion": "substitution", "kind": "stray_symbol", "confidence": "uncertain", "note": "damaged beyond a confident fix"}
+    ]},
+    "uncertain": {"proposals": [
+      {"sentence": "s1.5", "original": "~~s?tution", "suggestion": "substitution", "kind": "stray_symbol", "confidence": "uncertain", "note": "damaged beyond a confident fix"}
+    ]},
+    "protected": {"proposals": [
+      {"sentence": "s1.3", "original": "colo", "occurrence": 1, "replacement": "cola", "kind": "misread", "confidence": "confident"},
+      {"sentence": "s1.3", "original": "In-sein", "replacement": "In-Sein", "kind": "misread", "confidence": "confident"},
+      {"sentence": "s1.2", "original": "hurnan", "replacement": "human", "kind": "misread", "confidence": "confident"}
+    ]},
+    "oversized": {"proposals": [
+      {"sentence": "s1.2", "original": "hurnan", "replacement": "bureaucrat", "kind": "misread", "confidence": "confident"}
+    ]},
+    "over_limit": {"proposals": [
+      {"sentence": "s1.1", "original": "The wiH of the people is not", "replacement": "The will of the people is not", "kind": "other", "confidence": "confident"},
+      {"sentence": "s1.2", "original": "A hurnan being who thinks about sorne thing", "replacement": "A human being who thinks about some thing", "kind": "other", "confidence": "confident"}
+    ]},
+    "malformed": {"nope": 1}
+  }
+}

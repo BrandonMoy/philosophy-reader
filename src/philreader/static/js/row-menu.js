@@ -90,6 +90,8 @@ async function regenerate(row, body) {
   } catch (e) { toast(e.message); }
 }
 
+export function regenerateRow(row) { return regenerate(row, {}); }
+
 async function regenerateSentence(row) {
   if (!row || !row.shown_version) return;
   const idx = sentenceCursor.row === rowIndex(row) ? sentenceCursor.index : 0;

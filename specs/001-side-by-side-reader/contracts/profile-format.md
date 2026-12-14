@@ -24,7 +24,7 @@ profiles/
 
 ```toml
 id = "philosophy"
-version = "1.0.0"                 # bump on ANY change to this file or its prompts
+version = "1.2.0"                 # bump on ANY change to this file or its prompts
 name = "Continental philosophy (English translation)"
 
 [reader_baseline]

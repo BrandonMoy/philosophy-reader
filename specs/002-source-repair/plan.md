@@ -24,7 +24,7 @@ locators. This feature adds what it lacks, under constitution 2.0.0 Principle II
 5. **Visibility and review**: quiet marks, original on hover, an original-extraction toggle, an optional review
    panel, and no step that blocks reading.
 6. **Staleness by derivation**: each rendering records the hash of the text it was made from, so it is stale
-   exactly when that text has changed. Renderings never repair text.
+   exactly when that text has changed. Renderings never repair text without a recorded, marked reading (003 R12).
 
 ## Technical Context
 
@@ -41,7 +41,7 @@ to extend its `purpose` check ([data-model.md](data-model.md)).
 
 **Testing**: `uv run pytest`, offline with the socket guard. Model calls replay from scrubbed recordings through
 `FakeModelClient`. Damaged fixtures are generated from public-domain text with seeded damage and an answer key
-([research R10](research.md)). A live repair evaluation is the separate command `uv run philreader eval --repair`.
+([research R10](research.md)). A live repair evaluation is the separate command `uv run philreader eval --source-repair`.
 A local-only test uses the reader's copyrighted scan if it is present in the git-ignored folder.
 
 **Target Platform**: Windows 11, the reader's own Chromium-based browser, served on `127.0.0.1`.
@@ -69,7 +69,7 @@ constitution 2.0.0.*
 
 | # | Principle | Check required by constitution | How this plan satisfies it | Status |
 |---|---|---|---|---|
-| I | Fidelity over Fluency | How fidelity is enforced and evaluated; every interpretive surface anchored, distinct, labeled | This feature adds no interpretive content. Renderings remain faithful paraphrases and gain a rule against silent source repair ([R9](research.md)); the repair prompt forbids normalizing spelling or translation choices and the validator blocks word swaps ([R6](research.md)). Evaluation: the damaged-text cases and `eval --repair` ([R10](research.md)) | ✅ Satisfied |
+| I | Fidelity over Fluency | How fidelity is enforced and evaluated; every interpretive surface anchored, distinct, labeled | This feature adds no interpretive content. Renderings remain faithful paraphrases and gain a rule against silent source repair ([R9](research.md)); the repair prompt forbids normalizing spelling or translation choices and the validator blocks word swaps ([R6](research.md)). Evaluation: the damaged-text cases and `eval --source-repair` ([R10](research.md)) | ✅ Satisfied |
 | II | Source Immutable and Authoritative | No write path to stored source text; source always visible; AI labels; corrections live in a repaired-source layer with marked, flaggable changes | `Block.text` and `SourceSentence` stay immutable. Corrections are a separate append-only layer; the original extraction stays viewable (`o` toggle, `original_text`); every correction is a marked change with its original in a popover; uncertain spans are flagged and left as extracted, never guessed; AI-proposed replacements are labeled AI-generated. Rendering consumes effective text and never repairs ([R2, R8, R9](research.md), [ui-repair-view.md](contracts/ui-repair-view.md)). Footnote-marker separation is an extraction step recorded with its original surface (extractor 1.2.0), like hyphenation joins | ✅ Satisfied |
 | III | Traceability | Alignment and provenance per AI output; notes and interpretive layers carry a span and provenance | Each correction records block, sentence, and original offsets, and links to the `model_calls` row (model, prompt version, profile version, parameters, input hashes). Renderings record the effective-text hash they used. Sentence ids and chunks are unchanged, so alignments stay valid ([R2, R8](research.md), [data-model.md](data-model.md)). No notes or interpretive layers are added here | ✅ Satisfied |
 | IV | Nothing Derived Is Destroyed | Append-only versions; extractor version + file hash; deletes only through the document-deletion path | `repair_runs`, `corrections`, `correction_decisions`, `quality_reports` are append-only. Status is derived from the latest decision; reader decisions are never overwritten by a later pass ([R3](research.md)). The original file and extractor version are retained; re-extraction keeps existing renderings. New tables get delete-guard triggers and join the whole-document deletion path; `model_calls` still survives it | ✅ Satisfied |
@@ -78,10 +78,10 @@ constitution 2.0.0.*
 | VII | Cost-Aware by Design | Estimate, confirmation gate, content-addressed cache key, call log | A repair estimate (range, groups, cached groups) and one confirmation precede any call (FR-008); `request_hash` caching means unchanged groups are free on a second pass; every call is logged as `purpose = 'repair'` with usage and cost. Scoring and structural cleanup are free ([R6](research.md)) | ✅ Satisfied |
 | VIII | Simplicity | Processes and storage listed; extras justified | Still one process and one SQLite file. Repair reuses the in-process job queue. No new service, dependency, or storage engine. Nothing to add to Complexity Tracking | ✅ Satisfied |
 | IX | General Core, Specific Profiles | No genre-specific core entities; behavior from profile data | The new entities (corrections, decisions, quality reports) are generic. The repair prompt and model choice live in the `philosophy` profile files; the damage signals and word list are language-level, not genre-level. Out-of-scope languages are not built | ✅ Satisfied |
-| X | Prompts Are Code | Prompt and profile locations; eval set and results location | New `profiles/philosophy/prompts/repair.md`; edits to `render.md` and `render_sentence.md`; profile version bump. Evaluation: `eval/repair/` answer-keyed cases and `eval/results/` committed with each prompt or profile change ([R9, R10](research.md)) | ✅ Satisfied |
+| X | Prompts Are Code | Prompt and profile locations; eval set and results location | New `profiles/philosophy/prompts/repair.md`; edits to `render.md` and `render_sentence.md`; profile version bump. Evaluation: `eval/source_repair/` answer-keyed cases and `eval/results/` committed with each prompt or profile change ([R9, R10](research.md)) | ✅ Satisfied |
 | XI | Test-First for Deterministic Logic | Tests before implementation for the named areas; offline test command | Tasks put failing tests before `ingest/quality.py`, the footnote-marker rules, `repair/validator.py`, `repair/effective.py` (effective text and offset map), correction decisions, and the caching behavior of repair. The live repair eval is a separate command; the default run is offline with recordings | ✅ Satisfied (enforced in tasks) |
-| XII | Reading Comes First | Key bindings; size control; contrast; overlay toggles; hover/focus-only controls; single-sentence focus | Keys `o`, `5`, `[` `]` ([ui-repair-view.md](contracts/ui-repair-view.md)); marks are a toggleable overlay; marks and popover meet WCAG AA; the banner is dismissible and non-modal; row chips (stale, covers uncertain source) appear on hover or focus; no permanent per-paragraph control is added. Single-sentence focus is **not** part of this feature (it belongs to the focus-view feature) and nothing here prevents it | ✅ Satisfied for this feature |
-| XIII | Windows-Native | Native script mechanism; tests with spaces, non-ASCII, long paths | New commands are `uv run philreader …` entry points (`eval --repair`). `pathlib` throughout. Fixtures for the damaged PDFs follow the existing naming (spaces, non-ASCII, long path) | ✅ Satisfied |
+| XII | Reading Comes First | Key bindings; size control; contrast; overlay toggles; hover/focus-only controls; single-sentence focus | Keys `o`, `5`, `[` `]` ([ui-repair-view.md](contracts/ui-repair-view.md)); marks are a toggleable overlay; marks and popover meet WCAG AA; the banner is dismissible and non-modal; row chips (stale, covers uncertain source) appear on hover or focus; no permanent per-paragraph control is added. Single-sentence focus is **not** part of this feature (it belongs to the focus-view feature) and nothing here prevents it | ⚠ Partially deferred: the single-sentence focus requirement is delivered by feature 004 (not applicable here because this feature adds no reading mode); all other XII checks are satisfied here |
+| XIII | Windows-Native | Native script mechanism; tests with spaces, non-ASCII, long paths | New commands are `uv run philreader …` entry points (`eval --source-repair`). `pathlib` throughout. Fixtures for the damaged PDFs follow the existing naming (spaces, non-ASCII, long path) | ✅ Satisfied |
 | XIV | Security of Secrets and Local Interfaces | Key server-side only; bind address and protections; sanitization | All new endpoints sit behind the existing Host/Origin/token middleware. Model output (replacements, notes, suggestions) is plain text, length-limited, and drawn with `textContent` only. Popovers and the review panel never use `innerHTML` (existing no-innerHTML test covers the new files). No secret enters recordings or logs | ✅ Satisfied |
 | — | Workflow gates | Constitution Check, Complexity Tracking, eval results with prompt changes, offline tests, repository hygiene | This section; no Complexity Tracking entries; eval results committed with prompt changes; socket-guarded test run; no copyrighted text added | ✅ Satisfied |
 
@@ -155,7 +155,7 @@ profiles/philosophy/
 └── prompts/ (repair.md new; render.md, render_sentence.md changed)
 
 eval/
-├── repair/                                     # new: answer-keyed synthetic damaged passages
+├── source_repair/                              # new: answer-keyed synthetic damaged passages
 └── results/                                    # committed results per prompt/profile version
 
 tests/
@@ -194,5 +194,5 @@ No constitution violations to justify. (The in-process job queue and Playwright 
 - **Interaction with feature 003 (rendering quality)** will be checked when 003 is planned: its overlap and term
   checks must run against effective text, and its protected-term set and this feature's protected tokens
   should share one list. That list is a shared module (`repair/request.py` today) and should move when 003 needs it.
-- **Reader-typed corrections** (`edit`) are stored with `author = reader` in effect (no `provenance_call_id`);
-  the data model leaves room for this on the decision row, and the tasks add the explicit label.
+- **Reader-typed corrections and accepted suggestions** are stored on the decision row with an `author` (`reader` or `ai_suggestion`, see data-model.md `CorrectionDecision.author`);
+  the UI labels reader text "Edited by you" and accepted model suggestions AI-generated.

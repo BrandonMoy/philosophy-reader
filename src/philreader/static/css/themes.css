@@ -40,6 +40,9 @@
   --accent-text: #ffffff;
   --accent-soft: #e7edf6;
   --highlight: #f7e5a1;
+  --mark-line: #5a7bb0;
+  --uncertain-line: #9a5b00;
+  --uncertain-bg: #fdf0d6;
   --highlight-text: #1f1d1a;
   --term-line: #7a756b;
   --focus: #2c4f86;
@@ -71,6 +74,9 @@
   --accent-text: #0f1114;
   --accent-soft: #1f2a3b;
   --highlight: #4f431b;
+  --mark-line: #8fb0e0;
+  --uncertain-line: #e0b25a;
+  --uncertain-bg: #3a2f14;
   --highlight-text: #f5f2ea;
   --term-line: #a8a49c;
   --focus: #94b5ea;

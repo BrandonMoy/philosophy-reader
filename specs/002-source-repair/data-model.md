@@ -67,7 +67,7 @@ One proposed change, or one uncertain span, in one block.
 | suggestion | TEXT NULL | Optional model suggestion for an uncertain span; never applied |
 | kind | TEXT | `misread` \| `run_together` \| `split_word` \| `stray_symbol` \| `other` |
 | confidence | TEXT | `confident` \| `uncertain` |
-| note | TEXT NULL | Short reason, e.g. "looked foreign or technical", "page over change limit" |
+| note | TEXT NULL | Short reason, e.g. "looked foreign or technical", "page over change limit". At most 200 characters (as in the output schema) |
 | held_for_review | BOOLEAN | True for proposals from a page over the change limit; never in force |
 | provenance_call_id | FK ModelCall | AI-generated (Principle II); the call log holds model, prompt version, hashes (Principle III) |
 | created_at | TEXT | |
@@ -87,7 +87,8 @@ supersedes an earlier one only if the span has no decision).
 | orig_start, orig_end | INTEGER | Same span identity as the correction it refers to |
 | correction_id | FK Correction NULL | The correction this decided, when there was one |
 | decision | TEXT | `accept` \| `reject` \| `edit` \| `leave` |
-| replacement | TEXT NULL | For `edit`, and for `accept` on an uncertain span that has a suggestion |
+| replacement | TEXT NULL | Required for `edit`; for `accept` on an uncertain span it is the suggestion being accepted. NULL otherwise. Plain text, at most 500 characters (the API enforces the same limit) |
+| author | TEXT | `reader` (typed or chosen by the reader) | `ai_suggestion` (a model suggestion the reader accepted; stays labeled AI-generated, Principle II). For `reject` and `leave`, `reader` |
 | decided_at | TEXT | |
 
 `leave` is for an uncertain span the reader marks as "leave as is" (clears the uncertain flag; changes no
@@ -104,7 +105,9 @@ For a span, take the correction with the latest `created_at` and the decision wi
 | confident fix, not held | `accept` | **accepted** | yes | `replacement` |
 | any | `reject` | **rejected** | no | original |
 | any | `edit` | **edited** | yes | decision `replacement` |
-| uncertain (or held for review) | none | **uncertain** | no | original (marked) |
+| uncertain | none | **uncertain** | no | original (marked) |
+| held for review (page over the change limit) | none | **held** | no | original (page chip "Needs review") |
+| held for review | `accept` ("apply anyway") | **accepted** | yes | `replacement` |
 | uncertain | `accept` (suggestion) | **accepted** | yes | decision `replacement` |
 | uncertain | `leave` | **left** | no | original (no longer flagged) |
 
@@ -155,7 +158,7 @@ Marginal pagination is its own table because `locators.scheme` has a CHECK that 
 
 ## State: rendering staleness (derived)
 
-A rendering is **stale** when `effective_chunk_hash(chunk) != coalesce(rendering.source_text_sha256, chunk.text_sha256)`.
+A rendering's **source version** (spec FR-015) is `source_text_sha256`: the hash of the effective chunk text it was made from, so any change to a correction in force yields a new version. A rendering is **stale** when `effective_chunk_hash(chunk) != coalesce(rendering.source_text_sha256, chunk.text_sha256)`.
 A rendering **covers uncertain source** when its chunk contains a span with status *uncertain* (no decision).
 Neither is stored; both are computed when a unit is loaded.
 

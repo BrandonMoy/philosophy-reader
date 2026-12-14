@@ -29,6 +29,7 @@ def _parser() -> argparse.ArgumentParser:
     e = sub.add_parser("eval", help="run the live evaluation set (metered)")
     e.add_argument("action", nargs="?", choices=["seed"], help="'seed' creates the seeded-flaw set")
     e.add_argument("--profile", default="philosophy")
+    e.add_argument("--source-repair", action="store_true", help="score the source-repair pass on the seeded-damage cases")
     e.add_argument("--limit", type=int)
     e.add_argument("--count", type=int, default=50)
     e.add_argument("--timing", action="store_true")

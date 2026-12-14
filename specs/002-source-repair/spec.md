@@ -99,9 +99,9 @@ In the reader, corrected spans are subtly marked, hovering one shows the origina
 
 ---
 
-### User Story 5 - Rendering uses the repaired source and never repairs text itself (Priority: P1)
+### User Story 5 - Rendering uses the repaired source and never repairs text without a recorded, marked reading (Priority: P1)
 
-When a repaired source exists, renderings are made from it. The rendering step does not correct the text on its own. Accepting or rejecting a correction marks the renderings that depend on it as stale.
+When a repaired source exists, renderings are made from it. The rendering step does not correct the text on its own: a paragraph rendering may read clearly damaged text as intended only when each such reading is recorded and visibly marked (feature 003, research R12); single-sentence rendering renders as written. Accepting or rejecting a correction marks the renderings that depend on it as stale.
 
 **Why this priority**: It closes the gap that caused the amendment: renderings that quietly fix source errors.
 
@@ -117,7 +117,7 @@ When a repaired source exists, renderings are made from it. The rendering step d
 
 ### User Story 6 - Review corrections (Priority: P2)
 
-The reader can accept, reject, or edit individual corrections, or accept all corrections on a page. Their decisions are never overwritten by a later repair pass.
+The reader can accept, reject, or edit individual corrections, accept all corrections on a page, mark an uncertain span "leave as is", or apply a page that was held for review. Their decisions are never overwritten by a later repair pass.
 
 **Why this priority**: Corrections are proposals; the reader decides. It is lower than the P1 stories because the repaired source is usable before every correction is reviewed.
 
@@ -129,6 +129,8 @@ The reader can accept, reject, or edit individual corrections, or accept all cor
 2. **Given** an applied correction, **When** the reader edits the replacement, **Then** the edited text is used and shown as the reader's own.
 3. **Given** a page with several applied corrections, **When** the reader chooses "accept all on this page", **Then** all applied corrections on that page (and only those) become accepted; uncertain spans stay flagged.
 4. **Given** the reader has decided on corrections, **When** repair is run again on the same page, **Then** the earlier decisions are kept and are not overwritten.
+5. **Given** an uncertain span, **When** the reader chooses "leave as is", **Then** the flag clears, the text stays as extracted, and no rendering becomes stale.
+6. **Given** a page held for review, **When** the reader chooses "apply anyway", **Then** its proposals take effect as individually reversible corrections; **When** the reader chooses to leave the page as extracted, **Then** nothing changes.
 
 ---
 
@@ -163,8 +165,8 @@ Paragraphs show the printed page number (read from headers and footers before th
 ### Functional Requirements
 
 - **FR-001**: On import of a PDF, the system MUST score the text-layer quality of each page and classify the document as clean, damaged, or unusable, and MUST list the worst pages with the reason for each.
-- **FR-002**: The system MUST NOT attempt repair of an unusable document and MUST tell the reader why.
 - **FR-001a**: Documents imported before this feature MUST be scored automatically the next time they are opened, using only the stored original extraction. Scoring MUST NOT make a model call, cost anything, or change any existing rendering.
+- **FR-002**: The system MUST NOT attempt repair of an unusable document and MUST tell the reader why.
 - **FR-003**: Page markers MUST NOT appear in body text. Page boundaries MUST be kept as locations, including when they fall mid-sentence or mid-paragraph.
 - **FR-004**: Footnote markers fused to words MUST be separated from the word and linked to their footnote text where the footnote can be found. Letter and symbol markers ("t", "ii", "*") MUST be recognized only where there is a corresponding footnote.
 - **FR-005**: Paragraphs that continue across a page break MUST be one paragraph, without text injected at the break.
@@ -173,18 +175,19 @@ Paragraphs show the printed page number (read from headers and footers before th
 - **FR-008**: For a document reported as damaged, the system MUST offer one "Repair damaged pages" action covering all damaged pages, with a single cost estimate and a single confirmation before any model call is made (Principle VII). The reader MUST also be able to repair an individual page from the quality report.
 - **FR-009**: Repair MUST produce a repaired source as a new derived layer. Each correction MUST be recorded individually as original span → replacement, with a confidence level, the pass that proposed it, and the provenance required by Principle III.
 - **FR-010**: Corrections that cannot be made confidently MUST be left unchanged and recorded as uncertain spans; the system MUST NOT guess.
-- **FR-010a**: When a repair pass finishes, its confident corrections MUST take effect immediately as *applied* corrections: the reader view and any later rendering use them, they stay marked and individually reversible, and they need no review first. Uncertain spans MUST stay as extracted. Renderings already made from the unrepaired text for the affected spans MUST be marked stale when the pass finishes.
+- **FR-010a**: When a repair pass finishes, its confident corrections MUST take effect immediately as *applied* corrections: the reader view and any later rendering use them, they stay marked and individually reversible, and they need no review first. Uncertain spans MUST stay as extracted. Renderings already made from the unrepaired text for the affected spans MUST be marked stale when the pass finishes (the same staleness rule as FR-017).
 - **FR-011**: Repair MUST NOT change bracketed foreign words, foreign words and phrases, hyphenated coinages, or Greek characters.
-- **FR-012**: If a repair would change more than a configurable share of a page's words (default about 15%), the system MUST NOT apply it and MUST flag the page for manual review.
+- **FR-012**: If a repair would change more than a configurable share of a page's words (default about 15%), the system MUST NOT apply it, MUST keep the proposals for review, and MUST flag the page for manual review. The reader MAY choose to apply a held page's proposals anyway (each stays individually reversible) or leave the page as extracted.
 - **FR-012a**: Repair MUST work from extracted text and its surrounding context only. Page images MUST NOT be sent to the model provider. Each uncertain span MUST offer the page image for the reader's own check, one action away.
 - **FR-013**: In the reader, corrected spans MUST be subtly marked, uncertain spans MUST be visibly marked in a different way, hovering or focusing a corrected span MUST show its original, and a toggle MUST show the original extraction. The marks MUST be toggleable (Principle XII).
 - **FR-014**: All corrections MUST be individually viewable alongside their original. Any correction text produced by a model MUST be labeled AI-generated (Principle II).
-- **FR-015**: When a repaired source exists, renderings MUST be made from it, and each rendering's provenance MUST identify the repaired-source version used.
-- **FR-016**: The rendering step MUST NOT repair source text. Where text is damaged and unrepaired, it MUST stay visible as extracted.
-- **FR-016a**: A paragraph that contains an uncertain span MUST still be rendered. Its rendering MUST carry an unobtrusive "covers uncertain source" flag that lists the uncertain spans (shown on hover or focus, per Principle XII), and resolving a span MUST mark that rendering stale.
+- **FR-015**: When a repaired source exists, renderings MUST be made from it, and each rendering's provenance MUST identify the repaired-source version used. The version is identified by a hash of the exact (effective) source text the rendering was made from, so any change to a correction in force yields a different version.
+- **FR-016**: The rendering step MUST NOT repair source text without a recorded, marked reading. Stored source text is never changed, and corrections from the repair pass apply first. A paragraph rendering MAY read damage left in the effective text as intended, provided each reading is recorded and visibly marked (the recording and marking are built by feature 003, R12); until then, and for single-sentence rendering, damaged text is rendered as written and stays visible as extracted.
+- **FR-016a**: A paragraph that contains an uncertain span MUST still be rendered. Its rendering MUST carry an unobtrusive "covers uncertain source" flag that lists the uncertain spans (shown on hover or focus, per Principle XII). Resolving the span by a decision that changes the text in use (accepting a suggestion or editing) MUST mark that rendering stale; leaving the span as is only clears the flag and MUST NOT mark it stale.
 - **FR-016b**: Reading MUST never be blocked by review. Import, repair, rendering, and reading MUST proceed without the reader accepting, rejecting, or editing any correction or uncertain span; review is always optional and every review prompt MUST be dismissible and non-modal.
 - **FR-017**: Rejecting or editing a correction, or accepting one that changes the text in use, MUST mark every rendering that covers the affected span as stale, and MUST NOT mark others. Accepting an applied correction changes only its status.
-- **FR-018**: The reader MUST be able to accept, reject, or edit individual corrections and accept all applied corrections on a page. Reader decisions MUST NOT be overwritten by any later repair pass or re-import.
+- **FR-017a**: A reader MUST be able to tell that renderings are out of date without hovering over each paragraph: the unit header MUST show a count of stale renderings with a "Regenerate" action, and a stale rendering MUST also carry a quiet, always-visible cue (for example slightly muted text). The per-row "stale" chip with details appears on hover or focus (Principle XII).
+- **FR-018**: The reader MUST be able to accept, reject, or edit individual corrections, accept all applied corrections on a page, and mark an uncertain span "leave as is" (which clears its flag and changes no text). Reader decisions MUST NOT be overwritten by any later repair pass or re-import. Reader-typed text MUST be labeled as the reader's own, and a model suggestion the reader accepts MUST remain labeled AI-generated.
 - **FR-019**: Paragraphs MUST show the printed page number, read from headers and footers before they are removed from the text, and MUST show marginal pagination where present. The file page index MUST be shown only as a labeled fallback.
 - **FR-020**: Marginal pagination MUST NOT appear in body text.
 - **FR-021**: Imported text, corrections, and decisions MUST stay on the reader's machine; only text sent for a confirmed repair pass may leave it (Principle VI).
@@ -195,7 +198,7 @@ Paragraphs show the printed page number (read from headers and footers before th
 - **Original extraction**: the unchanged extracted text of a document, with its extractor version and source-file hash.
 - **Quality report**: per-page scores, the document verdict, and the reasons for the worst pages.
 - **Repaired source**: a derived, versioned layer over the original extraction, made of structural cleanups and corrections.
-- **Correction**: original span, replacement, confidence, status (applied, accepted, rejected, edited), who decided, the pass that proposed it, and provenance.
+- **Correction**: original span, replacement, confidence, status (applied, accepted, rejected, edited, left as is, held for review), who decided (the reader, or accepted from a model suggestion), the pass that proposed it, and provenance.
 - **Uncertain span**: a flagged location in the text, left as extracted, with a note on what looked wrong.
 - **Footnote link**: a marker position joined to its footnote text.
 - **Page locator**: for a paragraph, its printed page, any marginal pagination, and the file page index as fallback.
@@ -212,7 +215,7 @@ The fixture set includes at least one damaged OCR PDF.
 - **SC-004**: After repair, at least 98% of word-level OCR errors in a hand-corrected sample are fixed, and fewer than 0.5% of correct words (including foreign words and coinages) are changed.
 - **SC-005**: 100% of corrections can be viewed individually alongside their original.
 - **SC-006**: Printed-page locators are shown for at least 95% of paragraphs in PDFs that print page numbers.
-- **SC-007**: Across the fixture set, 0 renderings are made from damaged text that the rendering step silently altered: every difference between original extraction and rendered source is a recorded correction.
+- **SC-007**: Across the fixture set, 0 renderings are made from damaged text that the rendering step silently altered. Checked two ways: the text sent for rendering equals the effective text (original plus recorded corrections) in 100% of fixtures, and on the damaged-text evaluation cases the live evaluation finds 0 renderings that repair a source error without it being a recorded correction or a recorded, marked reading.
 - **SC-008**: The reader can decide on every correction on a page (accept, reject, or edit) without leaving the reading view.
 - **SC-009**: A reader can import a damaged document, run repair once (confirming the estimate), and read the whole document with no further required decisions: 0 mandatory review steps.
 

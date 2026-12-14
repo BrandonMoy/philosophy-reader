@@ -1,0 +1,250 @@
+{
+ "kind": "source_repair",
+ "profile": "philosophy",
+ "profile_version": "1.2.0",
+ "repair_prompt_version": "1.0.0",
+ "model": "claude-sonnet-5-5",
+ "started_at": "2026-12-14T02:52:42.207043Z",
+ "summary": {
+  "errors": 51,
+  "fixed": 51,
+  "fix_rate": 1.0,
+  "correct_words": 1820,
+  "changed_correct": 0,
+  "false_change_rate": 0.0,
+  "protected_changed": [],
+  "by_kind": {
+   "misread": {
+    "errors": 20,
+    "fixed": 20
+   },
+   "case_flip": {
+    "errors": 4,
+    "fixed": 4
+   },
+   "run_together": {
+    "errors": 11,
+    "fixed": 11
+   },
+   "stray_symbol": {
+    "errors": 16,
+    "fixed": 16
+   }
+  },
+  "passed": true
+ },
+ "cases": [
+  {
+   "id": "hegel_logic_chapter1-1",
+   "errors": 2,
+   "fixed": 2,
+   "correct_words": 141,
+   "changed_correct": 0,
+   "fix_rate": 1.0,
+   "false_change_rate": 0.0,
+   "protected_changed": [],
+   "by_kind": {
+    "misread": {
+     "errors": 1,
+     "fixed": 1
+    },
+    "case_flip": {
+     "errors": 1,
+     "fixed": 1
+    }
+   }
+  },
+  {
+   "id": "hegel_logic_chapter1-2",
+   "errors": 5,
+   "fixed": 5,
+   "correct_words": 199,
+   "changed_correct": 0,
+   "fix_rate": 1.0,
+   "false_change_rate": 0.0,
+   "protected_changed": [],
+   "by_kind": {
+    "run_together": {
+     "errors": 1,
+     "fixed": 1
+    },
+    "stray_symbol": {
+     "errors": 3,
+     "fixed": 3
+    },
+    "misread": {
+     "errors": 1,
+     "fixed": 1
+    }
+   }
+  },
+  {
+   "id": "hegel_logic_chapter1-3",
+   "errors": 4,
+   "fixed": 4,
+   "correct_words": 167,
+   "changed_correct": 0,
+   "fix_rate": 1.0,
+   "false_change_rate": 0.0,
+   "protected_changed": [],
+   "by_kind": {
+    "stray_symbol": {
+     "errors": 2,
+     "fixed": 2
+    },
+    "misread": {
+     "errors": 1,
+     "fixed": 1
+    },
+    "run_together": {
+     "errors": 1,
+     "fixed": 1
+    }
+   }
+  },
+  {
+   "id": "kant_critique_introduction-1",
+   "errors": 6,
+   "fixed": 6,
+   "correct_words": 166,
+   "changed_correct": 0,
+   "fix_rate": 1.0,
+   "false_change_rate": 0.0,
+   "protected_changed": [],
+   "by_kind": {
+    "run_together": {
+     "errors": 1,
+     "fixed": 1
+    },
+    "stray_symbol": {
+     "errors": 4,
+     "fixed": 4
+    },
+    "case_flip": {
+     "errors": 1,
+     "fixed": 1
+    }
+   }
+  },
+  {
+   "id": "kant_critique_introduction-2",
+   "errors": 5,
+   "fixed": 5,
+   "correct_words": 172,
+   "changed_correct": 0,
+   "fix_rate": 1.0,
+   "false_change_rate": 0.0,
+   "protected_changed": [],
+   "by_kind": {
+    "misread": {
+     "errors": 3,
+     "fixed": 3
+    },
+    "case_flip": {
+     "errors": 1,
+     "fixed": 1
+    },
+    "run_together": {
+     "errors": 1,
+     "fixed": 1
+    }
+   }
+  },
+  {
+   "id": "kant_critique_introduction-3",
+   "errors": 3,
+   "fixed": 3,
+   "correct_words": 134,
+   "changed_correct": 0,
+   "fix_rate": 1.0,
+   "false_change_rate": 0.0,
+   "protected_changed": [],
+   "by_kind": {
+    "stray_symbol": {
+     "errors": 1,
+     "fixed": 1
+    },
+    "misread": {
+     "errors": 2,
+     "fixed": 2
+    }
+   }
+  },
+  {
+   "id": "nietzsche_bge_chapter1-1",
+   "errors": 14,
+   "fixed": 14,
+   "correct_words": 431,
+   "changed_correct": 0,
+   "fix_rate": 1.0,
+   "false_change_rate": 0.0,
+   "protected_changed": [],
+   "by_kind": {
+    "misread": {
+     "errors": 8,
+     "fixed": 8
+    },
+    "stray_symbol": {
+     "errors": 3,
+     "fixed": 3
+    },
+    "run_together": {
+     "errors": 3,
+     "fixed": 3
+    }
+   }
+  },
+  {
+   "id": "nietzsche_bge_chapter1-2",
+   "errors": 8,
+   "fixed": 8,
+   "correct_words": 226,
+   "changed_correct": 0,
+   "fix_rate": 1.0,
+   "false_change_rate": 0.0,
+   "protected_changed": [],
+   "by_kind": {
+    "stray_symbol": {
+     "errors": 1,
+     "fixed": 1
+    },
+    "run_together": {
+     "errors": 4,
+     "fixed": 4
+    },
+    "misread": {
+     "errors": 2,
+     "fixed": 2
+    },
+    "case_flip": {
+     "errors": 1,
+     "fixed": 1
+    }
+   }
+  },
+  {
+   "id": "nietzsche_bge_chapter1-3",
+   "errors": 4,
+   "fixed": 4,
+   "correct_words": 184,
+   "changed_correct": 0,
+   "fix_rate": 1.0,
+   "false_change_rate": 0.0,
+   "protected_changed": [],
+   "by_kind": {
+    "stray_symbol": {
+     "errors": 2,
+     "fixed": 2
+    },
+    "misread": {
+     "errors": 2,
+     "fixed": 2
+    }
+   }
+  }
+ ],
+ "targets": {
+  "fix_rate": 0.98,
+  "false_change_rate": 0.005
+ }
+}

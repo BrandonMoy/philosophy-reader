@@ -38,36 +38,51 @@ def from_roman(s: str) -> int | None:
     return total if i == len(s) and total > 0 and roman(total) == s else None
 
 
+_LOOKALIKE = str.maketrans({"l": "1", "I": "1", "|": "1", "!": "1", "O": "0", "o": "0", "S": "5", "s": "5", "B": "8"})
+_FOLIO_RE = re.compile(r"(?<![\w])([0-9lIOoSsB|!]{1,4}(?: [0-9]{1,3})?)(?![\w])")
+WINDOW = 8
+NEEDED = 5
+
+
+def normalize_folio(token: str) -> int | None:
+    """An OCR-damaged arabic folio as a number: ``1 34``, ``l34``, ``I34`` and ``S1`` read as 134, 134, 134, 51.
+
+    Only tokens that contain a real digit are repaired, so a lone ``l`` or ``I`` stays a roman numeral."""
+    compact = token.replace(" ", "")
+    if not any(ch.isdigit() for ch in compact) or not compact:
+        return None
+    fixed = compact.translate(_LOOKALIKE)
+    return int(fixed) if fixed.isdigit() and 0 < int(fixed) < 10000 else None
+
+
 def _candidates(removed: list[dict[str, Any]]) -> dict[int, list[tuple[str, int]]]:
     by_page: dict[int, list[tuple[str, int]]] = {}
     for r in removed:
         if r.get("reason") not in (None, "page_number", "running_header_footer"):
             continue  # margin numbers (another edition's pagination) and OCR specks are not page numbers
-        for tok in _TOKEN_RE.findall(r["text"]):
-            if tok.isdigit():
-                by_page.setdefault(r["page_index"], []).append(("arabic", int(tok)))
-            else:
-                v = from_roman(tok)
-                if v is not None:
-                    by_page.setdefault(r["page_index"], []).append(("roman", v))
+        for tok in _FOLIO_RE.findall(r["text"]):
+            n = normalize_folio(tok)
+            if n is not None:
+                by_page.setdefault(r["page_index"], []).append(("arabic", n))
+        for tok in re.findall(r"\b[ivxlcdm]{1,8}\b", r["text"], re.IGNORECASE):
+            v = from_roman(tok)
+            if v is not None:
+                by_page.setdefault(r["page_index"], []).append(("roman", v))
     return by_page
 
 
 def infer(n_pages: int, removed: list[dict[str, Any]]) -> list[str | None] | None:
+    """A constant offset is accepted when at least 5 pages of some window of 8 agree; every page then gets a label."""
     by_page = _candidates(removed)
-    best: tuple[int, str, int] | None = None  # (run length, style, offset)
+    best: tuple[int, str, int] | None = None  # (agreeing pages, style, offset)
+    width = min(WINDOW, n_pages)
     for style in ("arabic", "roman"):
         offsets = {v - p for p, vals in by_page.items() for s, v in vals if s == style}
         for off in offsets:
-            run = longest = 0
-            for p in range(n_pages):
-                if any(s == style and v - p == off for s, v in by_page.get(p, [])):
-                    run += 1
-                    longest = max(longest, run)
-                else:
-                    run = 0
-            if longest >= MIN_RUN and (best is None or longest > best[0]):
-                best = (longest, style, off)
+            hit = [any(s == style and v - p == off for s, v in by_page.get(p, [])) for p in range(n_pages)]
+            top = max((sum(hit[i:i + width]) for i in range(0, n_pages - width + 1)), default=0)
+            if top >= NEEDED and (best is None or sum(hit) > best[0]):
+                best = (sum(hit), style, off)
     if best is None:
         return None
     _, style, off = best

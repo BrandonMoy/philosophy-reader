@@ -1,0 +1,46 @@
+{
+ "id": "kant_critique_introduction-3",
+ "source": "kant_critique_introduction.txt",
+ "seed": 1003,
+ "rate": 0.12,
+ "original": "By the term “knowledge à priori,” therefore, we shall in the sequel understand, not such as is independent of this or that kind of experience, but such as is absolutely so of all experience. Opposed to this is empirical knowledge, or that which is possible only à posteriori, that is, through experience. The word diligo stays as written. Knowledge à priori is either pure or impure. The word colo stays as written. Pure knowledge à priori is that with which no empirical element is mixed up. The word [In-sein] stays as written. The word [Inheit] stays as written. The word ἀλήθεια stays as written. The word Being-present-at-hand-along-with stays as written. For example, the proposition, “Every change has a cause,” is a proposition à priori, but impure, because change is a conception which can only be derived from experience.",
+ "damaged": "By the term “knowledge à priori,” therefore, we shall in the sequel understand, not such as is independent of this or that kind of experience, but such as is absolutely so of all exp|erience. Opposed7 to this is empirical knowledge, or that which is possible only à posteriori, that is, through experience. The word diligo stays as written. Knowledge à priori is either pure or impure. The word colo stays as written. Pure knowledge à priori is that with wliich no empirical element is mixed up. The word [In-sein] stays as written. The word [Inheit] stays as written. The word ἀλήθεια stays as written. The word Being-present-at-hand-along-with stays as written. For example, the proposition, “Every change has a causc,” is a proposition à priori, but impure, because change is a conception which can only be derived from experience.",
+ "items": [
+  {
+   "start": 179,
+   "end": 190,
+   "damaged": "exp|erience",
+   "correct": "experience",
+   "kind": "stray_symbol"
+  },
+  {
+   "start": 192,
+   "end": 200,
+   "damaged": "Opposed7",
+   "correct": "Opposed",
+   "kind": "marker"
+  },
+  {
+   "start": 455,
+   "end": 461,
+   "damaged": "wliich",
+   "correct": "which",
+   "kind": "misread"
+  },
+  {
+   "start": 714,
+   "end": 719,
+   "damaged": "causc",
+   "correct": "cause",
+   "kind": "misread"
+  }
+ ],
+ "protected": [
+  "[In-sein]",
+  "[Inheit]",
+  "colo",
+  "diligo",
+  "Being-present-at-hand-along-with",
+  "ἀλήθεια"
+ ]
+}

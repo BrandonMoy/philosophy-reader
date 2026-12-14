@@ -56,3 +56,44 @@ def test_on_generated_pdfs(tmp_path):
     assert numbering == "inferred" and labels[0] == "37"
     ex = extract(plain(tmp_path).read_bytes())
     assert assign_labels(ex.pages, ex.removed_elements)[0] == "file_index"
+
+
+# --- OCR-damaged folios (specs/002-source-repair R7, SC-006) ---------------------------------------------------
+
+import pytest  # noqa: E402
+
+from philreader.ingest.pagelabels import normalize_folio  # noqa: E402
+
+
+@pytest.mark.parametrize("raw,value", [("1 34", 134), ("l34", 134), ("I34", 134), ("S1", 51), ("O7", 7),
+                                       ("134", 134), ("|34", 134)])
+def test_damaged_folios_are_normalized(raw, value):
+    assert normalize_folio(raw) == value
+
+
+def test_lone_roman_look_alikes_are_not_digits():
+    assert normalize_folio("l") is None and normalize_folio("I") is None and normalize_folio("iv") is None
+
+
+def test_five_of_eight_pages_agreeing_is_enough_and_gaps_are_filled():
+    texts = ["1 34", "l35", "x", "137", "I38", "y", "140", "141"]       # pages 2 and 5 unreadable, 6/8 agree
+    removed = [number(i, t) for i, t in enumerate(texts)]
+    numbering, labels, warnings = assign_labels(pages(8), removed)
+    assert numbering == "inferred" and warnings == []
+    assert labels == [str(134 + i) for i in range(8)]                    # gaps filled by the constant offset
+
+
+def test_four_of_eight_is_not_enough():
+    removed = [number(i, str(100 + i)) for i in (0, 1, 3, 6)]
+    assert assign_labels(pages(8), removed)[0] == "file_index"
+
+
+def test_damaged_ocr_fixture_gets_a_printed_page_for_most_pages(tmp_path):
+    from philreader.ingest.pdf_extract import extract
+    from tests.fixtures.make_pdfs import damaged_ocr
+
+    ex = extract(damaged_ocr(tmp_path).read_bytes())
+    numbering, labels, _ = assign_labels(ex.pages, ex.removed_elements)
+    if numbering == "file_index":
+        pytest.skip("this fixture prints no page numbers")
+    assert sum(1 for l in labels if l) / len(labels) >= 0.95

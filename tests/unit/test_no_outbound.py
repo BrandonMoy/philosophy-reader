@@ -42,3 +42,15 @@ def test_server_code_targets_only_the_provider():
     for path in PKG.rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         assert "import requests" not in text and "urllib.request" not in text, path.name
+
+
+def test_repair_code_calls_nothing_but_the_shared_model_client():
+    for path in (PKG / "repair").glob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        assert "import requests" not in text and "urllib" not in text and "httpx" not in text and "socket" not in text, path.name
+        assert "anthropic" not in text.lower() or path.name == "request.py", path.name  # only the request builder names the provider
+
+
+def test_repair_requests_never_carry_images():
+    text = (PKG / "repair" / "request.py").read_text(encoding="utf-8")
+    assert '"type": "image"' not in text and "get_pixmap" not in text and "base64" not in text
