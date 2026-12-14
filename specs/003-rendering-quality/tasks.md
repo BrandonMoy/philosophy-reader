@@ -188,7 +188,7 @@ description: "Task list for Enforce Rendering Quality"
 - [ ] T061 [P] Add `tests/integration/test_checks_perf.py`: one check under 20 ms; 150-row catch-up under 1 s
 - [ ] T062 [P] Document flags, glosses, keys, and `eval --rendering` in `README.md`; add one-line pointers from the 001 contracts and data model to this feature
 - [ ] T063 Owner runs the single deferred evaluation on the combined prompts (live cost; needs the §12 case in `tests/fixtures/local/eval/`): `uv run philreader eval seed`, `uv run philreader eval`, `uv run philreader eval --rendering`. Gates pass and every clean share is at least 95 %; tune the threshold default if needed; commit the results with the prompt changes and tick 001 T087, T105, T122 and 002 T057, which this run covers. This feature is not merged to `main` before this task (Principle X; SC-001–SC-007; 002 SC-007; depends on T055, T065)
-- [ ] T064 Run [quickstart.md](quickstart.md), then review the diff against constitution 2.0.0 and confirm no copyrighted text or secret was added
+- [ ] T064 Run [quickstart.md](quickstart.md), then review the diff against constitution 2.0.0 and confirm no copyrighted text or secret was added (the example translation in `render_philosophy.md` is AI-generated: `profiles/philosophy/SOURCES.md`)
 
 ---
 
