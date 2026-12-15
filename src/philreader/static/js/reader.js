@@ -153,8 +153,8 @@ export function buildRenderingCell(row, idx) {
       if (replaced) return cell;
     }
   }
-  // The role note (and "¶ continues" cue) is not part of the cell: it goes on its own line spanning
-  // the source and rendering columns, so both texts start on the same line beneath it.
+  // The role note (and "¶ continues" cue) is not part of the cell: it goes on its own line in the
+  // rendering column, above the AI-generated text; both columns still start on the same line beneath it.
   const roleNote = row.split_index > 0 ? null : row.role_note; // once per paragraph, above its first part
   if (roleNote || row.split_index > 0) {
     const line = el("div", { class: `row-note${row.split_index > 0 ? " has-continues" : ""}`, "data-row": idx });

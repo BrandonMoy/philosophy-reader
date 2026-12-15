@@ -44,6 +44,9 @@ class SecurityMiddleware:
                 ]
                 if is_api:
                     hdrs.append((b"cache-control", b"no-store"))
+                elif path.startswith("/static/") and not any(k.lower() == b"cache-control" for k, _ in hdrs):
+                    # Revalidate on every load so edited CSS/JS shows up without a hard refresh.
+                    hdrs.append((b"cache-control", b"no-cache"))
                 message = {**message, "headers": hdrs}
             await send(message)
 

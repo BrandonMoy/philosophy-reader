@@ -426,7 +426,7 @@ section { margin-bottom: 1.5rem; }
   background: var(--accent); margin-right: 0.5rem; vertical-align: 0.1em;
 }
 .row { display: contents; }
-.cell { padding: 0.35rem 0 1.1rem; min-width: 0; border-radius: 4px; transition: background-color var(--med) ease, box-shadow var(--med) ease; }
+.cell { padding: 0.25rem 0 1.1rem; min-width: 0; border-radius: 4px; transition: background-color var(--med) ease, box-shadow var(--med) ease; }
 .cell.margin {
   font-family: var(--sans);
   font-size: 0.8rem; color: var(--muted);
@@ -435,7 +435,9 @@ section { margin-bottom: 1.5rem; }
 .cell.source, .cell.rendering { overflow-wrap: anywhere; }
 .row-current .cell.source, .row-current .cell.rendering {
   background: var(--current);
-  box-shadow: 0 0 0 0.7rem var(--current);
+  /* Extend sideways only: the cell's own padding already covers top and bottom, and a vertical
+     spread would run up under the role note sitting above the rendering. */
+  box-shadow: -0.7rem 0 0 0 var(--current), 0.7rem 0 0 0 var(--current);
 }
 .row-current .cell.margin::after {
   content: ""; position: absolute; right: -1.6rem; top: -0.35rem; bottom: 0.4rem; width: 3px;
@@ -451,7 +453,7 @@ section { margin-bottom: 1.5rem; }
 .row > .cell.margin { grid-column: 1; }
 .row > .cell.source { grid-column: 2; }
 .row > .cell.rendering { grid-column: 3; }
-.row-note { grid-column: 2 / 4; padding-top: 0.35rem; min-width: 0; }
+.row-note { grid-column: 3; padding: 0.35rem 0 0.2rem; min-width: 0; }
 .hide-role-notes .row-note:not(.has-continues) { display: none; }
 .role-note {
   display: block; width: fit-content; max-width: 100%;
