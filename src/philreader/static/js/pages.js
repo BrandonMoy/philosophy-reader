@@ -103,9 +103,7 @@ extensions.push({
   },
   decorateMarginCell(row, idx, cell) {
     if (!row.page) return;
-    const view = el("button", { type: "button", class: "view-page", title: "View original page (p)" }, "view");
-    view.addEventListener("click", () => openPageImage(row.page.file_index, row.page.display));
-    cell.insertBefore(el("span", { class: "page-marker" }, pageLabel(row.page.display), " ", view), cell.firstChild);
+    cell.insertBefore(el("span", { class: "page-marker" }, pageLabel(row.page.display)), cell.firstChild);
     for (const l of (row.source.locators || []).filter((x) => x.offset > 0)) {
       cell.append(el("span", { class: "page-marker muted margin-break", "data-row": idx, "data-offset": l.offset,
         title: "Page break in the original" }, `→ ${pageLabel(l.display)}`));
@@ -114,6 +112,13 @@ extensions.push({
       cell.append(el("span", { class: "muted margin-break margin-locator", "data-row": idx, "data-offset": m.offset,
         title: "Marginal pagination printed in the original" }, m.display));
     }
+  },
+  buildControls(row, idx, cell) {
+    const marker = cell.querySelector(".page-marker:not(.muted)");
+    if (!row.page || !marker) return;
+    const view = el("button", { type: "button", class: "view-page row-control", title: "View original page (p)" }, "view");
+    view.addEventListener("click", () => openPageImage(row.page.file_index, row.page.display));
+    marker.append(view);
   },
   onGrid(grid) {
     if (typeof ResizeObserver === "undefined") return;

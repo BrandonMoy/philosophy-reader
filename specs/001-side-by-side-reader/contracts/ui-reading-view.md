@@ -5,6 +5,9 @@ This is the observable behavior of the reading view, which the Playwright UI tes
 
 > **Additions in feature 003** (flags, glosses, reading marks, check results, keys `6` `7` `i`): see
 > [specs/003-rendering-quality/contracts/ui-checks.md](../../003-rendering-quality/contracts/ui-checks.md).
+>
+> **Changed by feature 004**: this view is now the side-by-side layout (`w`); a focus view is the default. See
+> [specs/004-sentence-focus-view/contracts/ui-focus-view.md](../../004-sentence-focus-view/contracts/ui-focus-view.md).
 
 ## Layout
 

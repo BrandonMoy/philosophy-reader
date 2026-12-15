@@ -74,6 +74,7 @@ def create_user_version(db: Database, chunk_id: str, based_on_version_id: str,
             db, chunk_id=chunk_id, author="user", request={"kind": "edit"}, sentences=sentences,
             preread_version_id=base["preread_version_id"], provenance_call_id=None,
             based_on_version_id=based_on_version_id, terms=terms, annotations=annotations,
+            role_in_paragraph=base["role_in_paragraph"], notes=base["notes"],
             source_text_sha256=base.get("source_text_sha256"))
         chunks_repo.mark_ready(db, chunk_id, v["id"])
     return v

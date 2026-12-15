@@ -14,7 +14,7 @@ DEFAULT_RATIO = 3.6            # characters per token until calibrated from logg
 RATIO_KEY = "token_ratio"
 ESTIMATE_TTL_SECONDS = 600     # an estimate_id is valid for 10 minutes
 RANGE = 0.30                   # shown as +-30 %
-OUTPUT_FACTOR = 1.3            # rendered output ~ 1.3 x source tokens
+OUTPUT_FACTOR = 2.0            # output ~ 2 x source tokens: the rendering, its notes, and the role line
 THINKING_ALLOWANCE = {"low": 600, "medium": 1500, "high": 3000, "xhigh": 5000, "max": 8000}
 
 

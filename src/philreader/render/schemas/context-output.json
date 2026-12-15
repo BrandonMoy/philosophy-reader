@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "philreader/context-output/1",
+  "title": "Section context, book context, or contents survey (model → app)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["text"],
+  "properties": {
+    "text": { "type": "string", "description": "Plain prose. Non-empty; the app enforces this and the length." }
+  }
+}

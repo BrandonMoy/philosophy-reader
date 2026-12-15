@@ -196,6 +196,53 @@ async def post_rerender(unit_id: str, body: RerenderBody | None = None, state: A
     return {"job_id": job_id}
 
 
+# --- notes for rows rendered before they existed (specs/004) -------------------------------------
+
+def _add_notes_key(unit_id: str) -> str:
+    return f"add-notes:{unit_id}"
+
+
+@router.post("/units/{unit_id}/add-notes/estimate")
+def post_add_notes_estimate(unit_id: str, state: AppState = Depends(get_state)):
+    from philreader.render import add_notes
+    from philreader.render.prompts import UnitContext
+
+    require_unit(state, unit_id)
+    est = add_notes.estimate(state, UnitContext.load(state.db, unit_id))
+    store = estimates(state)
+    est_id = store.add(_add_notes_key(unit_id), est)
+    return {"estimate_id": est_id, "chunks_total": est["chunks_total"], "chunks_cached": est["chunks_cached"],
+            "requests": est["requests"], "est_usd_low": est["est_usd_low"], "est_usd_high": est["est_usd_high"],
+            "model": est["model"], "includes_preread": False,
+            "expires_at": datetime.fromtimestamp(store.expires_at(est_id), UTC).isoformat()}
+
+
+@router.post("/units/{unit_id}/add-notes", status_code=202)
+async def post_add_notes(unit_id: str, body: RerenderBody | None = None, state: AppState = Depends(get_state)):
+    from philreader.render import add_notes
+
+    require_unit(state, unit_id)
+    store = estimates(state)
+    est_id = body.estimate_id if body else None
+    check = store.check(est_id, _add_notes_key(unit_id))
+    if check == "missing":
+        raise ApiError(409, "estimate_required", "Adding notes needs a cost estimate first; confirm the estimate.")
+    if check == "expired":
+        raise ApiError(409, "estimate_expired", "The estimate is more than 10 minutes old; request a new one.")
+    est = store.get(est_id)
+    jobs = state.services["jobs"]
+    task = jobs.unit_tasks.get(unit_id)
+    if (task is not None and not task.done()) or jobs.busy_chunks() & set(est["rows"]):
+        raise ApiError(409, "busy", "This chapter is already being rendered.")
+    if len(est["rows"]) > est["chunks_cached"]:
+        require_model_access(state)
+        await ensure_online(state)
+    job_id = jobs.start_unit(unit_id, est, True,
+                             work=lambda emit, job_id: add_notes.run(state, unit_id, est["rows"], emit=emit,
+                                                                     job_id=job_id))
+    return {"job_id": job_id}
+
+
 @router.get("/chunks/{chunk_id}/versions")
 def list_versions(chunk_id: str, state: AppState = Depends(get_state)):
     from philreader.db.connection import loads

@@ -45,6 +45,20 @@
           },
           "required_terms": { "type": "array", "items": { "type": "string" } },
           "required_glosses": { "type": "array", "items": { "type": "string" } },
+          "expected_notes": {
+            "type": "array",
+            "description": "specs/004: notes that should be produced. `words` is the source words the note must be tied to; `kind` may list alternatives with |.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "words"],
+              "properties": {
+                "kind": { "type": "string", "pattern": "^(term_sense|scare_quotes|ambiguity|etymology|cross_reference)(\\|(term_sense|scare_quotes|ambiguity|etymology|cross_reference))*$" },
+                "words": { "type": "string" },
+                "disputed": { "type": "boolean" }
+              }
+            }
+          },
           "forbidden_substitutions": {
             "type": "array",
             "items": {

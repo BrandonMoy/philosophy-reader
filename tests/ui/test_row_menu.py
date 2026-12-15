@@ -26,7 +26,11 @@ def open_unit(page, unit_id):
 
 
 def version_label(page):
-    return page.locator(".version-nav .count").first.text_content()
+    """The first row's version count, read with the row hovered; a single version has no arrows."""
+    page.locator('.cell.source[data-row="0"]').hover()
+    page.locator(".row-menu").first.wait_for()
+    count = page.locator(".version-nav .count")
+    return count.first.text_content() if count.count() else "1/1"
 
 
 def test_regenerate_with_preset_by_keyboard(page, row_unit):
@@ -36,7 +40,12 @@ def test_regenerate_with_preset_by_keyboard(page, row_unit):
     page.wait_for_selector("#regenerate-dialog")
     page.check("#regenerate-dialog input[value='simpler']")
     page.keyboard.press("Enter")
-    wait_until(page, f"document.querySelector('.version-nav .count').textContent !== {before!r}", 10)
+    for _ in range(100):  # the dialog took the pointer off the row, so it is hovered again for each look
+        page.mouse.move(600, 10)
+        if version_label(page) != before:
+            break
+        page.wait_for_timeout(100)
+    assert version_label(page) != before
     assert "/" in version_label(page)
 
 
@@ -46,7 +55,8 @@ def test_version_arrows_and_keys(page, row_unit, live_server):
         if len(h.get(f"/api/chunks/{cid}/versions").json()) < 2:
             h.post(f"/api/chunks/{cid}/regenerate", json={"hint": "Use shorter sentences."})
     open_unit(page, row_unit)
-    wait_until(page, "/\\/[2-9]/.test(document.querySelector('.version-nav .count').textContent)", 10)
+    page.locator('.cell.source[data-row="0"]').hover()
+    wait_until(page, "/\\/[2-9]/.test(document.querySelector('.version-nav .count')?.textContent)", 10)
     label = version_label(page)
     n, total = map(int, label.split("/"))
     page.keyboard.press("[")
@@ -81,12 +91,13 @@ def test_sentence_regenerate_key(page, row_unit):
     open_unit(page, row_unit)
     before = version_label(page)
     page.keyboard.press("s")
-    wait_until(page, f"document.querySelector('.version-nav .count').textContent !== {before!r}"
+    wait_until(page, f"(document.querySelector('.version-nav .count')?.textContent || '1/1') !== {before!r}"
                      " || !!document.querySelector('.status-chip.failed')", 10)
 
 
 def test_failed_chip_with_reason_and_retry(page, row_unit):
     open_unit(page, row_unit)
+    page.locator('.cell.source[data-row="0"]').hover()
     page.locator(".row-menu button.regenerate").first.click()
     page.wait_for_selector("#regenerate-dialog")
     page.check("#regenerate-dialog input[value='more_literal']")

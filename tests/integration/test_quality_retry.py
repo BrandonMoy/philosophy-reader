@@ -242,3 +242,65 @@ def test_a_swapped_term_is_retried(app_client, fake_client):
     before, after, sent = retried_once(app_client, fake_client, source, chunk("c1.1", swapped), chunk("c1.1", kept))
     assert before == ["term_changed"] and after == []
     assert 'expected "existential"' in sent
+
+
+# --- specs/004: paragraph role and notes across retries, edits and regeneration -------------------
+
+
+def note_on(text, sentence="s1.1", note="Something the reader may not know."):
+    return {"kind": "term_sense", "source_sentence": sentence, "source": text, "text": note, "disputed": False,
+            "ref_hint": ""}
+
+
+def noted(entry, *notes, role="Sets up the comparison."):
+    return {**entry, "notes": list(notes), "role_in_paragraph": role}
+
+
+def said(version):
+    return version["role_in_paragraph"], [n["text"] for n in version["notes"]]
+
+
+def test_a_retry_stores_its_own_notes_and_dropped_notes_are_counted(app_client, fake_client):
+    first = noted(chunk("c1.1", NEAR), note_on("history", note="First."), role="First role.")
+    second = noted(chunk("c1.1", GOOD), note_on("history", note="Second."),
+                   note_on("words that are not there"), role=NEAR)  # copied wording: checks ignore it
+    respond(fake_client, {"c1.1": first}, {"c1.1": second})
+    _, unit = render(app_client)
+    state = app_client.app.state.pr
+    before, after = versions(state, unit["rows"][0]["chunk_id"])
+    assert said(before) == ("First role.", ["First."])
+    assert said(after) == (NEAR, ["Second."])
+    record = quality_repo.get_quality(state.db, after["id"])
+    assert record["dropped_notes"] == 1
+    assert flags(state, after) == []
+
+
+def test_reader_edits_and_sentence_regeneration_keep_the_base_notes_and_role(app_client, fake_client):
+    both = noted(chunk("c1.1", GOOD, FINE, covers=[["s1.1"], ["s1.2"]]), note_on("Being", note="Kept."))
+    replaced = noted({"chunk": "c1.1", "terms": [], "sentences": [
+        {"id": "r2", "text": "Looking after old trees does not begin with sums.", "covers": ["s1.2"]}]},
+        note_on("fruit", "s1.2", note="Ignored."), role="Ignored role.")
+
+    def responder(req):
+        if req.meta.get("kind") == "render_sentence":
+            return {"chunks": [replaced]}
+        return None
+
+    fake_client.responders.append(responder)
+    respond(fake_client, {"c1.1": both})
+    _, unit = render(app_client, TWO)
+    state = app_client.app.state.pr
+    row = unit["rows"][0]
+    base = row["shown_version"]
+    assert said(base) == ("Sets up the comparison.", ["Kept."])
+    edit = app_client.post(f"/api/chunks/{row['chunk_id']}/versions", json={
+        "based_on_version_id": base["id"],
+        "sentence_edits": [{"rendered_sentence_id": base["sentences"][0]["id"], "text": "My own words."}]})
+    assert edit.status_code in (200, 201), edit.text
+    edited = versions(state, row["chunk_id"])[-1]
+    assert said(edited) == said(base)
+    asyncio.run(regenerate_sentence(state, row["chunk_id"], edited["sentences"][1]["id"], emit=lambda e: None))
+    latest = versions(state, row["chunk_id"])[-1]
+    assert latest["id"] != edited["id"]
+    assert said(latest) == said(base)
+    assert [n["provenance_call_id"] for n in latest["notes"]] == [n["provenance_call_id"] for n in renderings_repo.version_detail(state.db, base["id"])["notes"]]

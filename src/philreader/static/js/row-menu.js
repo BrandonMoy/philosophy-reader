@@ -153,10 +153,10 @@ async function copyRow(row) {
   } catch (e) { toast(e.message); }
 }
 
-function decorateMarginCell(row, idx, cell) {
+function buildControls(row, idx, cell, box) {
   if (row.status === "none" && !row.shown_version) return;
   const menu = el("div", { class: "row-menu", role: "group", "aria-label": `Row ${idx + 1} actions` });
-  if (row.shown_version) {
+  if (row.shown_version && versionPosition(row)[1] > 1) {
     const [n, total] = versionPosition(row);
     const prev = el("button", { type: "button", class: "prev", "aria-label": "Previous version", disabled: n <= 1 }, "‹");
     const next = el("button", { type: "button", class: "next", "aria-label": "Next version", disabled: n >= total }, "›");
@@ -176,11 +176,11 @@ function decorateMarginCell(row, idx, cell) {
       btn("edit", "Edit", openEditor, "Edit (e)"), btn("copy", "Copy", copyRow, "Copy with AI note (c)"),
       btn("check-results", "Check results", openResults, "Check results (i)"));
   }
-  cell.append(menu);
+  box.append(menu);
 }
 
 extensions.push({
-  decorateMarginCell,
+  buildControls,
   registerKeys(scope) {
     register("r", "Regenerate current row (preset or hint)", () => openRegenerate(currentRow()), scope);
     register("s", "Regenerate current sentence", () => regenerateSentence(currentRow()), scope);

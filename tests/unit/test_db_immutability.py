@@ -16,6 +16,7 @@ IMMUTABLE_TABLES = [
     "alignments", "glossary_entries", "glossary_entry_versions", "term_occurrences",
     "background_notes", "self_checks", "quality_reports", "corrections", "correction_decisions",
     "footnote_refs", "margin_locators", "rendering_annotations", "rendering_quality",
+    "rendering_notes", "context_layers", "book_maps",
 ]
 
 # table -> columns the repository may UPDATE

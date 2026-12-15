@@ -125,8 +125,7 @@ def check_required_terms(ctx, glossary: dict[str, dict[str, Any]], resolved: lis
 # --- annotations (specs/003): what the model says about a rendering, beyond sentences and terms --------------
 
 # output array -> (annotation kind, the field holding its text)
-ANNOTATION_FIELDS = {"glosses": ("gloss", "gloss"), "readings": ("reading", "read_as"),
-                     "ambiguities": ("ambiguity", "note")}
+ANNOTATION_FIELDS = {"glosses": ("gloss", "gloss"), "readings": ("reading", "read_as")}
 
 
 def _place(ctx, item: Any, field_name: str, resolved: list[dict[str, Any]],
@@ -186,3 +185,56 @@ def resolve_annotations(ctx, glossary: dict[str, dict[str, Any]], output: dict[s
         if isinstance(word, str) and word.strip() and len(word) <= MAX_GLOSS:
             out.append({"kind": "not_foreign", "word": word.strip()})
     return out, unplaced
+
+
+# --- notes and the paragraph role (specs/004): interpretation, anchored to the source only ------------------
+
+NOTE_KINDS = ("term_sense", "scare_quotes", "ambiguity", "etymology", "cross_reference")
+MAX_NOTE = 300
+MAX_REF_HINT = 100
+MAX_ROLE = 400
+
+
+def _note(ctx, item: Any) -> tuple[str, dict[str, Any] | None]:
+    if not isinstance(item, dict):
+        return "not an object", None
+    kind, source, text = item.get("kind"), item.get("source"), item.get("text")
+    src = next((s for s in ctx.sentences if s.label == str(item.get("source_sentence"))), None)
+    if kind not in NOTE_KINDS:
+        return "unknown kind", None
+    if src is None:
+        return "the source sentence is not in this chunk", None
+    if not isinstance(source, str) or not source or source not in ctx.sentence_text(src):
+        return "the source text is not in the source sentence", None
+    if not isinstance(text, str) or not text.strip() or len(text.strip()) > MAX_NOTE:
+        return f"'text' is empty or longer than {MAX_NOTE} characters", None
+    at = src.start + ctx.sentence_text(src).index(source)
+    start, end = ctx.original_span(at, at + len(source))
+    if end <= start:
+        return "the words are not in the original text", None
+    hint = item.get("ref_hint")
+    hint = hint.strip() if isinstance(hint, str) else ""
+    keep = kind == "cross_reference" and 0 < len(hint) <= MAX_REF_HINT
+    return "", {"kind": kind, "source_sentence_id": src.id, "char_start": start, "char_end": end,
+                "text": text.strip(), "disputed": item.get("disputed") is True, "ref_hint": hint if keep else None}
+
+
+def resolve_notes(ctx, output: dict[str, Any]) -> tuple[list[dict[str, Any]], int]:
+    """``(notes, number dropped)``. A note that does not resolve is dropped and logged; it never fails
+    alignment (specs/004 research R2). Offsets are block offsets in the original text."""
+    raw = output.get("notes")
+    notes, dropped = [], 0
+    for n, item in enumerate(raw if isinstance(raw, list) else []):
+        problem, note = _note(ctx, item)
+        if note is None:
+            dropped += 1
+            log.info("%s: dropped note #%d: %s", ctx.label, n + 1, problem)
+        else:
+            notes.append(note)
+    return notes, dropped
+
+
+def paragraph_role(output: dict[str, Any]) -> str | None:
+    """None when the output has no role field at all (made before spec 004)."""
+    role = output.get("role_in_paragraph")
+    return role.strip()[:MAX_ROLE] if isinstance(role, str) else None

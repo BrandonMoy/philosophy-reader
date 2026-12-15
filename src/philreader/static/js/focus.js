@@ -1,4 +1,4 @@
-// Focus mode (FR-026, US5): every rendering hides behind a same-width "Reveal (Space)" placeholder;
+// Self-test mode (001 FR-026, US5; called "Focus mode" until spec 004), side-by-side only: every rendering hides behind a same-width "Reveal (Space)" placeholder;
 // revealing shows one row and its role note. Optional self-check (SC-007, R15.5) asks "Got the main
 // claim?" before and after the reveal; while that prompt shows, 1-3 answer it instead of toggling overlays.
 
@@ -12,7 +12,7 @@ const revealed = new Set();      // chunk ids revealed in this focus session
 const pendingBefore = new Map(); // chunk id -> before answer (awaiting the after answer)
 const ANSWERS = { 1: "yes", 2: "partly", 3: "no" };
 
-const focusOn = () => !!(app.settings && app.settings.focus_mode);
+const focusOn = () => reader.layout === "side_by_side" && !!(app.settings && app.settings.focus_mode);
 const selfCheckOn = () => !!(app.settings && app.settings.self_check);
 
 function idxOf(row) {
@@ -72,7 +72,7 @@ function interceptor(e, key) {
 async function toggleFocus() {
   revealed.clear();
   pendingBefore.clear();
-  await saveSettings({ focus_mode: !focusOn() });
+  await saveSettings({ focus_mode: !app.settings.focus_mode });
   for (let i = 0; i < reader.rows.length; i++) redrawRow(i);
   updateToolbar();
 }
@@ -81,17 +81,19 @@ extensions.push({
   replaceRenderingCell,
   decorateRenderingCell,
   decorateToolbar(bar) {
-    bar.append(toolbarToggle("Focus mode", "f", focusOn(), toggleFocus));
+    if (reader.layout !== "side_by_side") return;
+    bar.append(toolbarToggle("Self-test mode", "f", focusOn(), toggleFocus));
   },
   registerKeys(scope) {
-    register("f", "Toggle focus mode (hide renderings)", toggleFocus, scope);
-    register("Space", "Reveal current row (focus mode)", () => {
+    setInterceptor(interceptor);
+    if (reader.layout !== "side_by_side") return;
+    register("f", "Toggle self-test mode (hide renderings)", toggleFocus, scope);
+    register("Space", "Reveal current row (self-test mode)", () => {
       const row = currentRow();
       if (!focusOn() || !row) return;
       if (pendingBefore.has(row.chunk_id)) { pendingBefore.delete(row.chunk_id); redrawRow(idxOf(row)); return; }
       reveal(row, null); // skipping the self-check records nothing
     }, scope);
-    setInterceptor(interceptor);
   },
   destroy() {
     revealed.clear();

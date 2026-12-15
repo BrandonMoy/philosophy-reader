@@ -9,7 +9,7 @@ import { register } from "./keyboard.js";
 import { openPanel } from "./panel.js";
 import { currentRow, extensions, openStream, reader, toggleOverlay, updateToolbar } from "./reader.js";
 
-const FLAGS = {
+export const FLAGS = {
   too_close: "Too close to source", missing_gloss: "Missing gloss", term_changed: "Term changed",
   unmarked_reading: "Unmarked guess", unverified: "Unverified",
 };
@@ -113,6 +113,22 @@ function decorateVersion(row, version, container) {
       const range = pointAfter(span, item.end);
       if (range) range.insertNode(item.node());
     }
+  }
+}
+
+// Side-by-side: an ambiguity note is marked after its source words (spec 004). Focus view lists it in the panel.
+function decorateSourceCell(row, cell, ctx) {
+  if (reader.layout !== "side_by_side" || (ctx && ctx.original)) return;
+  const notes = (row.shown_version && row.shown_version.notes) || [];
+  for (const note of notes.filter((n) => n.kind === "ambiguity" && n.end !== null).sort((a, b) => b.end - a.end)) {
+    const at = position(cell, note.end, true);
+    if (!at) continue;
+    const range = document.createRange();
+    range.setStart(at[0], at[1]);
+    range.collapse(true);
+    const node = el("span", { class: "ambiguity", tabindex: "0", "aria-label": `AI-generated interpretation: ${note.text}` });
+    attachPopover(node, ["AI-generated interpretation", note.text]);
+    range.insertNode(node);
   }
 }
 
@@ -242,6 +258,7 @@ function refreshCount() {
 }
 
 extensions.push({
+  decorateSourceCell,
   decorateVersion,
   decorateMarginCell,
   decorateToolbar: syncFailedCue,

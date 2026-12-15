@@ -28,7 +28,7 @@ def test_estimate_formula():
     write = prefix * 5.0 / 1e6           # one cache write
     reads = 2 * prefix * 0.2 / 1e6       # remaining requests read the prefix
     volatile = 3 * 1000 * 4.0 / 1e6
-    output = 3 * (1.3 * 500 + 1000) * 20.0 / 1e6
+    output = 3 * (2.0 * 500 + 1000) * 20.0 / 1e6
     mid = expected_preread + write + reads + volatile + output
     assert est["est_usd_mid"] == pytest.approx(mid, rel=1e-6)
     assert est["est_usd_low"] == pytest.approx(mid * 0.7, rel=1e-6)
@@ -76,7 +76,7 @@ def test_estimates_include_the_retry_allowance():
     plain = estimate_cost(inputs(), PRICE, ratio=3.6)
     with_retry = estimate_cost(inputs(retry_feedback_chars=360), PRICE, ratio=3.6)
     # Per retry: the prefix read from cache; volatile block, prior output, and feedback; the output again.
-    one = (11000 * 0.2 + (1000 + 1.3 * 500 + 100) * 4.0 + (1.3 * 500 + 1000) * 20.0) / 1e6
+    one = (11000 * 0.2 + (1000 + 2.0 * 500 + 100) * 4.0 + (2.0 * 500 + 1000) * 20.0) / 1e6
     base = plain["est_usd_mid"]
     assert with_retry["est_usd_mid"] == pytest.approx(base + 0.5 * 3 * one, rel=1e-6)
     assert with_retry["est_usd_low"] == pytest.approx(base * 0.7, rel=1e-6)

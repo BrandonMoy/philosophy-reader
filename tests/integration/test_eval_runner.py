@@ -105,7 +105,7 @@ def test_runner_end_to_end_offline(tmp_path, data_dir):
     assert summary["catch_rates"][ctx.judges[0]]["overall"] == 1.0
     assert summary["models"]["renderer"] == TEST_MODEL
     assert PROFILE_FAMILY not in summary["models"]["judges"] and len(summary["models"]["judges"]) == 2
-    assert results[0].name.endswith("-philosophy-1.3.0.json")
+    assert results[0].name.endswith("-philosophy-1.5.0.json")
     md = results[0].with_name(results[0].name[:-5] + ".md").read_text(encoding="utf-8")
     assert "Judge gates" in md and "PASSED" in md
     # Judges never see each other's verdicts and are never the renderer's family.

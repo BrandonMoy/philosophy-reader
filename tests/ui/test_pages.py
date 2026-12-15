@@ -46,6 +46,7 @@ def test_view_original_page_keeps_position(page, live_server, pdfs):
     page.keyboard.press("j")
     page.evaluate("window.scrollTo(0, 200)")
     y = page.evaluate("window.scrollY")
+    page.locator(".cell.source").first.hover()
     page.locator(".cell.margin .view-page").first.click()
     page.wait_for_selector("#side-panel:not([hidden]) img.page-image")
     wait_until(page, "document.querySelector('#side-panel img.page-image').src.startsWith('blob:')", 10)

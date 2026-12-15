@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from philreader.db.connection import loads
 from philreader.db.repo import calls as calls_repo
 from philreader.db.repo import settings as settings_repo
-from philreader.server.app import AppState, get_state
+from philreader.server.app import ApiError, AppState, get_state
 
 router = APIRouter(prefix="/api")
 
@@ -19,7 +19,7 @@ DEFAULTS: dict[str, Any] = {
     "font_size": 18,
     "theme": "light",
     "overlays": {"terms": True, "hover": True, "background": True, "role_notes": True, "glosses": True,
-                 "flags": True},
+                 "flags": True, "notes": True},
     # Rendering checks (spec 003)
     "checks_overlap_threshold": settings_repo.DEFAULT_OVERLAP_THRESHOLD,
     "view_mode": "paragraph",
@@ -30,6 +30,13 @@ DEFAULTS: dict[str, Any] = {
     "repair.max_page_change": 0.15,
     "view.show_corrections": True,
     "view.show_original": False,
+    # Sentence focus view (spec 004; data-model.md "Settings")
+    "reader_layout": "focus",
+    "focus.dim_sentence": 0.55,
+    "focus.dim_paragraph": 0.3,
+    "focus.open_levels": [],
+    "context.auto_limit_usd": 0,
+    "context.prefetch": False,
 }
 
 
@@ -40,6 +47,7 @@ class Overlays(BaseModel):
     role_notes: bool | None = None
     glosses: bool | None = None
     flags: bool | None = None
+    notes: bool | None = None
 
 
 class SettingsPatch(BaseModel):
@@ -54,6 +62,13 @@ class SettingsPatch(BaseModel):
     max_page_change: float | None = Field(default=None, ge=0.05, le=0.40, alias="repair.max_page_change")
     show_corrections: bool | None = Field(default=None, alias="view.show_corrections")
     show_original: bool | None = Field(default=None, alias="view.show_original")
+
+    reader_layout: Literal["focus", "side_by_side"] | None = None
+    dim_sentence: float | None = Field(default=None, ge=0.2, le=1.0, alias="focus.dim_sentence")
+    dim_paragraph: float | None = Field(default=None, ge=0.1, le=1.0, alias="focus.dim_paragraph")
+    open_levels: list[Literal["paragraph", "section", "book"]] | None = Field(default=None, alias="focus.open_levels")
+    auto_limit_usd: float | None = Field(default=None, ge=0, le=1, alias="context.auto_limit_usd")
+    prefetch: bool | None = Field(default=None, alias="context.prefetch")
 
     model_config = {"populate_by_name": False}
 
@@ -79,6 +94,11 @@ def patch_settings(patch: SettingsPatch, state: AppState = Depends(get_state)):
     for k, v in data.items():
         if v is not None or k == "last_position":
             current[k] = v
+    # Prefetch spends without a click, so it needs a per-call limit (specs/004 research R11).
+    if current["context.prefetch"] and not current["context.auto_limit_usd"]:
+        if data.get("context.prefetch"):
+            raise ApiError(422, "limit_required", "Set a per-call limit before turning on prefetch.")
+        current["context.prefetch"] = False
     settings_repo.set(state.db, READER_KEY, current)
     return current
 

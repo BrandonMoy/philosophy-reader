@@ -14,7 +14,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from tests.conftest import RECORDINGS, ROOT, make_long_data_dir, resolved_setting
+from tests.conftest import RECORDINGS, make_long_data_dir, resolved_setting
 
 UI_TOKEN = "ui-test-token-abcdefghijklmnopqrstuvwxyz"
 
@@ -26,7 +26,7 @@ def _free_port() -> int:
 
 
 class LiveServer:
-    def __init__(self, data_dir: Path):
+    def __init__(self, data_dir: Path, profiles_dir: Path):
         import uvicorn
 
         from philreader.config import Config
@@ -34,7 +34,7 @@ class LiveServer:
         from philreader.server.app import create_app
 
         self.port = _free_port()
-        self.config = Config(data_dir=data_dir, port=self.port, profiles_dir=ROOT / "profiles")
+        self.config = Config(data_dir=data_dir, port=self.port, profiles_dir=profiles_dir)
         self.client = FakeModelClient(RECORDINGS)
         self.app = create_app(self.config, model_client=self.client, session_token=UI_TOKEN,
                               resolve_models=False)
@@ -73,8 +73,8 @@ class LiveServer:
 
 
 @pytest.fixture(scope="session")
-def live_server(tmp_path_factory):
-    srv = LiveServer(make_long_data_dir(tmp_path_factory.mktemp("ui"))).start()
+def live_server(tmp_path_factory, profiles_dir):
+    srv = LiveServer(make_long_data_dir(tmp_path_factory.mktemp("ui")), profiles_dir).start()
     yield srv
     srv.stop()
 
@@ -89,8 +89,16 @@ def browser():
         b.close()
 
 
+def set_settings(server: LiveServer, **values) -> None:
+    """``focus__dim_sentence=0.5`` stands for the key ``focus.dim_sentence``."""
+    with server.http() as h:
+        h.patch("/api/settings", json={k.replace("__", "."): v for k, v in values.items()}).raise_for_status()
+
+
 @pytest.fixture
 def page(browser, live_server):
+    # These tests exercise the side-by-side view; the focus view (spec 004) is what opens by default.
+    set_settings(live_server, reader_layout="side_by_side")
     context = browser.new_context(viewport={"width": 1600, "height": 1000})
     pg = context.new_page()
     errors: list[str] = []

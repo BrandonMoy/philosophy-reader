@@ -3,7 +3,8 @@
 import pytest
 
 from tests.fixtures.scenarios import load, scenario_text
-from tests.ui.conftest import render_unit, seed_text_document, wait_until
+from tests.ui.conftest import render_unit, seed_text_document, set_settings, wait_until
+from tests.ui.test_focus_notes import noted_unit, open_unit as open_focus, reading  # noqa: F401 - fixtures
 
 pytestmark = pytest.mark.ui
 
@@ -114,3 +115,72 @@ def test_contrast_at_least_aa(page, unit, theme):
     # Rendered text really uses the tokens.
     color = page.evaluate("() => getComputedStyle(document.querySelector('.cell.source')).color")
     assert color.startswith("rgb")
+
+
+# ---------- focus view (specs/004) ----------
+
+# Colors as painted: every background from the root down is composited on a canvas, then the text color over it.
+PAINTED_JS = """(selectors) => {
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const paint = (color) => { ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); };
+  const read = () => [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  const lum = (rgb) => {
+    const [r, g, b] = rgb.map(v => v / 255).map(x => x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  return selectors.map((selector) => {
+    const node = document.querySelector(selector);
+    if (!node) return [selector, 0];
+    const chain = [];
+    for (let e = node; e; e = e.parentElement) chain.unshift(getComputedStyle(e).backgroundColor);
+    paint('#ffffff');
+    chain.forEach(paint);
+    const bg = read();
+    paint(getComputedStyle(node).color);
+    const [x, y] = [lum(read()), lum(bg)].sort((p, q) => q - p);
+    return [selector, (x + 0.05) / (y + 0.05)];
+  });
+}"""
+
+FOCUSED = [".sentence.active", ".focus-rendering .rendering-text", ".focus-rendering .panel-label",
+           ".focus-notes .panel-label", ".note-kind", ".note-text", ".note-disputed", "button.context-toggle",
+           ".context-body .panel-label", ".context-anchor", "p.context-text"]
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_focused_text_and_interpretation_are_at_least_aa(reading, live_server, noted_unit, theme):
+    set_settings(live_server, focus__open_levels=["paragraph"])
+    reading.reload()
+    reading.wait_for_selector("body[data-ready='1']")
+    open_focus(reading, noted_unit)
+    reading.wait_for_selector("p.context-text")
+    reading.evaluate("t => { document.documentElement.dataset.theme = t; }", theme)
+    reading.wait_for_timeout(100)  # colors are read after the theme change has been painted
+    selectors = [s for s in FOCUSED if s != ".note-disputed"]
+    for selector, ratio in reading.evaluate(PAINTED_JS, selectors):
+        assert ratio >= 4.5, f"{theme}: {selector} is {ratio:.2f}:1"
+    reading.locator(".note[data-kind='etymology'] .note-disputed").wait_for()
+    for selector, ratio in reading.evaluate(PAINTED_JS, [".note-disputed"]):
+        assert ratio >= 4.5, f"{theme}: {selector} is {ratio:.2f}:1"
+    set_settings(live_server, focus__open_levels=[])
+
+
+def test_focus_panel_is_reachable_and_usable_by_tab(reading, live_server, noted_unit):
+    set_settings(live_server, focus__open_levels=[])
+    reading.reload()
+    reading.wait_for_selector("body[data-ready='1']")
+    open_focus(reading, noted_unit)
+    seen = set()
+    for _ in range(80):
+        reading.keyboard.press("Tab")
+        kind = reading.evaluate("""() => {
+            const e = document.activeElement;
+            return e.classList.contains('note') ? 'note' : e.classList.contains('context-toggle') ? 'context' : '';
+        }""")
+        seen.add(kind)
+        if kind == "context":
+            break
+    assert {"note", "context"} <= seen
+    reading.keyboard.press("Enter")
+    reading.wait_for_selector(".context-body")
+    set_settings(live_server, focus__open_levels=[])

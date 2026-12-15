@@ -8,6 +8,7 @@ import { closeTopDialog, register, toggleHelp, unregisterScope } from "./keyboar
 import { app, saveSettings } from "./main.js";
 
 const SCOPE = "reader";
+let focusView = null;
 const FONT_MIN = 14, FONT_MAX = 28, FONT_DEFAULT = 18;
 
 export const extensions = []; // later modules (panel, focus, row menu…) hook in here
@@ -16,6 +17,8 @@ export const reader = {
   unit: null,
   rows: [],
   current: -1,
+  layout: "focus", // "focus" | "side_by_side" (settings.reader_layout)
+  openTerm: null,  // set by panel.js
   grid: null,
   stream: null,
   cells: [], // [{row, margin, source, rendering}]
@@ -46,6 +49,64 @@ function statusChip(row) {
   if (row.status === "ready" || row.status === "none") return null;
   const labels = { pending: "pending", streaming: "streaming", failed: "failed" };
   return el("span", { class: `status-chip ${row.status}` }, labels[row.status] || row.status);
+}
+
+// ---------- controls on hover or focus (specs/004 research R14) ----------
+
+// Row actions, version arrows, "view original page", and the background marker exist only while their paragraph
+// is under the pointer or holds keyboard focus. Modules add them in buildControls(row, idx, cell, box).
+let hovered = -1;
+let focused = -1;
+
+function rowOf(node) {
+  const at = node && node.closest && node.closest("[data-row], [data-row-wrapper]");
+  return at ? Number(at.dataset.row ?? at.dataset.rowWrapper) : -1;
+}
+
+function syncControls() {
+  reader.cells.forEach((cells, i) => {
+    const margin = cells && cells.margin;
+    if (!margin) return;
+    const wanted = i === hovered || i === focused;
+    const present = margin.querySelector(":scope > .row-controls");
+    if (wanted && !present) {
+      const box = el("div", { class: "row-controls-box" });
+      const holder = el("div", { class: "row-controls row-control" }, box);
+      margin.append(holder);
+      for (const ext of extensions) if (ext.buildControls) ext.buildControls(cells.row, i, margin, box);
+    } else if (!wanted && present) {
+      for (const node of margin.querySelectorAll(".row-control")) node.remove();
+    }
+  });
+}
+
+function installControls(grid) {
+  hovered = focused = -1;
+  grid.addEventListener("pointerover", (e) => {
+    const i = rowOf(e.target);
+    if (i < 0 || i === hovered) return; // the gaps between columns keep the row
+    hovered = i;
+    syncControls();
+  });
+  grid.addEventListener("pointerleave", () => { hovered = -1; syncControls(); });
+  grid.addEventListener("focusin", (e) => {
+    focused = rowOf(e.target);
+    syncControls();
+  });
+  grid.addEventListener("focusout", (e) => {
+    if (e.relatedTarget && grid.contains(e.relatedTarget)) return; // focusin follows
+    requestAnimationFrame(() => {
+      if (grid.contains(document.activeElement)) return;
+      focused = -1;
+      syncControls();
+    });
+  });
+}
+
+// Keyboard moves and clicks give the paragraph DOM focus, so its controls are there for Tab.
+export function focusParagraph(i) {
+  const cells = reader.cells[i];
+  if (cells && cells.margin && window.getSelection().isCollapsed) cells.margin.focus({ preventScroll: true });
 }
 
 // ---------- cells ----------
@@ -94,10 +155,11 @@ export function buildRenderingCell(row, idx) {
   }
   // The role note (and "¶ continues" cue) is not part of the cell: it goes on its own line spanning
   // the source and rendering columns, so both texts start on the same line beneath it.
-  if (row.role_note || row.split_index > 0) {
+  const roleNote = row.split_index > 0 ? null : row.role_note; // once per paragraph, above its first part
+  if (roleNote || row.split_index > 0) {
     const line = el("div", { class: `row-note${row.split_index > 0 ? " has-continues" : ""}`, "data-row": idx });
     if (row.split_index > 0) line.append(el("span", { class: "continues" }, "¶ continues"));
-    if (row.role_note) line.append(el("span", { class: "role-note", title: "AI-generated role note" }, row.role_note));
+    if (roleNote) line.append(el("span", { class: "role-note", title: "AI-generated role note" }, roleNote));
     cell.noteLine = line;
   }
   const chip = statusChip(row);
@@ -122,7 +184,8 @@ export function buildRenderingCell(row, idx) {
 }
 
 export function buildMarginCell(row, idx) {
-  const cell = el("div", { class: "cell margin", "data-row": idx, "data-chunk": row.chunk_id });
+  const cell = el("div", { class: "cell margin", "data-row": idx, "data-chunk": row.chunk_id, tabindex: "0",
+    role: "group", "aria-label": `Paragraph ${idx + 1}` });
   if (row.part_of_split) cell.classList.add("split-bracket");
   for (const ext of extensions) if (ext.decorateMarginCell) ext.decorateMarginCell(row, idx, cell);
   return cell;
@@ -142,6 +205,13 @@ function buildRow(row, idx) {
   }
   const margin = buildMarginCell(row, idx);
   const source = buildSourceCell(row, idx);
+  if (reader.layout === "focus") {
+    // One source column; the rendering is shown by the panel (focus-panel.js).
+    wrapper.append(margin, source);
+    reader.cells[idx] = { row, wrapper, margin, source, rendering: null };
+    if (idx === reader.current) wrapper.classList.add("row-current");
+    return wrapper;
+  }
   const rendering = buildRenderingCell(row, idx);
   if (rendering.noteLine) wrapper.append(rendering.noteLine);
   wrapper.append(margin, source, rendering);
@@ -154,8 +224,11 @@ function buildRow(row, idx) {
 export function redrawRow(idx) {
   const old = reader.cells[idx];
   const row = reader.rows[idx];
+  const hadFocus = old && old.wrapper.contains(document.activeElement);
   const fresh = buildRow(row, idx);
   if (old && old.wrapper.parentNode) old.wrapper.replaceWith(fresh);
+  syncControls();
+  if (hadFocus) focusParagraph(idx);
   for (const ext of extensions) if (ext.onRowRedrawn) ext.onRowRedrawn(idx);
 }
 
@@ -226,7 +299,12 @@ export function openStream() {
 
 // ---------- actions ----------
 
-async function retryRow(row) {
+export async function regenerateStale(rows) {
+  const { regenerateRow } = await import("./row-menu.js");
+  for (const row of rows) await regenerateRow(row);
+}
+
+export async function retryRow(row) {
   try {
     await api.post(`/api/chunks/${row.chunk_id}/retry`, {});
     row.status = "pending";
@@ -262,7 +340,7 @@ function showEstimateDialog(est, onConfirm) {
   confirm.focus();
 }
 
-async function startRender(resume) {
+export async function startRender(resume) {
   const unitId = reader.unit.id;
   try {
     const est = await api.post(`/api/units/${unitId}/render/estimate`, { scope: "unit" });
@@ -297,6 +375,7 @@ function updateToolbar() {
   bar.append(el("span", { class: "progress-wrap" }, progressBar(ready, total, "Rows rendered"),
     el("span", null, `${ready}/${total} rows rendered`)));
   bar.append(el("span", { class: "spacer" }));
+  bar.append(toolbarToggle("Side-by-side", "w", reader.layout === "side_by_side", toggleLayout));
   for (const ext of extensions) if (ext.decorateToolbar) ext.decorateToolbar(bar);
   bar.append(el("span", { class: "sep", "aria-hidden": "true" }),
     el("button", { type: "button", class: "toggle", title: "Keyboard shortcuts", onclick: toggleHelp }, "Shortcuts", el("kbd", null, "?")));
@@ -339,8 +418,12 @@ export function toggleOverlay(name) {
 }
 
 function registerKeys() {
-  register("j", "Next row", () => setCurrent(reader.current + 1), SCOPE);
-  register("k", "Previous row", () => setCurrent(reader.current - 1), SCOPE);
+  register("w", "Switch between focus view and side-by-side", toggleLayout, SCOPE);
+  if (reader.layout === "side_by_side") {
+    const move = (delta) => { setCurrent(reader.current + delta); focusParagraph(reader.current); };
+    register("j", "Next row", () => move(1), SCOPE);
+    register("k", "Previous row", () => move(-1), SCOPE);
+  }
   register("+", "Larger text", () => changeFont(1), SCOPE);
   register("=", "Larger text", () => changeFont(1), SCOPE);
   register("-", "Smaller text", () => changeFont(-1), SCOPE);
@@ -355,6 +438,52 @@ function registerKeys() {
 }
 
 // ---------- view ----------
+
+// Builds the rows for the current layout with `at` as the current row, and binds that layout's keys.
+function mountGrid(body, at) {
+  clear(body);
+  const focus = reader.layout === "focus";
+  const grid = focus ? el("div", { class: "reader-grid focus-grid", id: "reader-grid" })
+    : el("div", { class: "reader-grid", id: "reader-grid" },
+      el("div", { class: "grid-head margin" }, ""),
+      el("div", { class: "grid-head source" }, "Source"),
+      el("div", { class: "grid-head rendering" }, "Plain-English rendering — AI-generated"));
+  reader.grid = grid;
+  reader.cells = [];
+  reader.current = -1;
+  reader.rows.forEach((row, i) => grid.append(buildRow(row, i)));
+  if (!focus) {
+    installHover(grid);
+    grid.addEventListener("click", (e) => {
+      const cell = e.target.closest && e.target.closest(".cell[data-row]");
+      if (!cell || e.target.closest("button, a, .term, .mark, .fn-ref, .ambiguity")) return;
+      setCurrent(Number(cell.dataset.row), false);
+      focusParagraph(Number(cell.dataset.row));
+    });
+  }
+  installControls(grid);
+  for (const ext of extensions) if (ext.onGrid) ext.onGrid(grid);
+  if (focus) focusView.mountFocus(body, grid);
+  else body.append(grid);
+  unregisterScope(SCOPE);
+  registerKeys();
+  updateToolbar();
+  if (!reader.rows.length) return;
+  if (focus) focusView.openFocus(at);
+  else {
+    setCurrent(at, false);
+    if (at > 0) reader.cells[at].source.scrollIntoView({ block: "center" });
+  }
+  for (const ext of extensions) if (ext.onRowRedrawn) ext.onRowRedrawn(at);
+}
+
+async function toggleLayout() {
+  const at = Math.max(0, reader.current);
+  const next = reader.layout === "focus" ? "side_by_side" : "focus";
+  await saveSettings({ reader_layout: next });
+  reader.layout = next;
+  mountGrid(document.querySelector("#view .unit-body"), at);
+}
 
 export async function reload() {
   const data = await api.get(`/api/units/${reader.unit.id}`);
@@ -375,6 +504,8 @@ export async function renderReader(unitId) {
     import("./marks.js").catch(() => null),
     import("./checks.js").catch(() => null),
   ]);
+  // Last, so that its Esc handler runs after the ones that close panels and popovers.
+  focusView = await import("./focus-view.js");
   const data = await api.get(`/api/units/${unitId}`);
   reader.unit = data.unit;
   reader.data = data;
@@ -399,23 +530,11 @@ export async function renderReader(unitId) {
     import("./repair.js").then((m) => m.mountQualityBanner(slot, data.unit.document_id)).catch(() => null);
   }
 
-  const grid = el("div", { class: "reader-grid", id: "reader-grid" },
-    el("div", { class: "grid-head margin" }, ""),
-    el("div", { class: "grid-head source" }, "Source"),
-    el("div", { class: "grid-head rendering" }, "Plain-English rendering — AI-generated"));
-  reader.grid = grid;
-  reader.rows.forEach((row, i) => grid.append(buildRow(row, i)));
-  installHover(grid);
-  grid.addEventListener("click", (e) => {
-    const cell = e.target.closest && e.target.closest(".cell[data-row]");
-    if (cell && !e.target.closest("button, a, .term")) setCurrent(Number(cell.dataset.row), false);
-  });
-  for (const ext of extensions) if (ext.onGrid) ext.onGrid(grid);
-  view.append(header, grid);
-  updateToolbar();
-  registerKeys();
+  reader.layout = app.settings.reader_layout === "side_by_side" ? "side_by_side" : "focus";
+  const body = el("div", { class: "unit-body" });
+  view.append(header, body);
+  mountGrid(body, 0);
   if (data.active) openStream();
-  if (reader.rows.length) setCurrent(0, false);
   return {
     destroy() {
       if (reader.stream) reader.stream.cancel();

@@ -27,7 +27,6 @@ def test_annotations_resolve_to_offsets_and_entry_ids():
     res = validate_rendering(CTX, GLOSSARY, output(
         glosses=[ann(gloss="Latin: I inhabit")],
         readings=[ann(rendered="will", source="wiH", read_as="will")],
-        ambiguities=[ann(rendered="the world", source="the world", note="this can mean all things or one's own")],
         ordinary_sense=["g1"], not_foreign=["colo"]))
     assert res.ok, res.errors
     gloss = by_kind(res, "gloss")[0]
@@ -35,7 +34,6 @@ def test_annotations_resolve_to_offsets_and_entry_ids():
     assert gloss["source_sentence_id"] == "sid1" and gloss["word"] == "colo" and gloss["gloss"] == "Latin: I inhabit"
     reading = by_kind(res, "reading")[0]
     assert reading["word"] == "wiH" and reading["gloss"] == "will" and reading["r_start"] == 7
-    assert by_kind(res, "ambiguity")[0]["gloss"].startswith("this can mean")
     ordinary = by_kind(res, "ordinary_sense")[0]
     assert ordinary["entry_id"] == "e1" and ordinary["entry_version_id"] == "v1"
     assert by_kind(res, "not_foreign")[0]["word"] == "colo"
@@ -45,7 +43,6 @@ def test_annotations_resolve_to_offsets_and_entry_ids():
 def test_bad_annotations_are_dropped_without_failing_alignment():
     res = validate_rendering(CTX, GLOSSARY, output(
         glosses=[ann(rendered="nowhere", gloss="x"), ann(gloss="y" * 201), ann(source="absent", gloss="z")],
-        ambiguities=[ann(sid="s9.9", note="n")],
         ordinary_sense=["g7"], not_foreign=[3]))
     assert res.ok, res.errors
     assert res.annotations == [] and res.unplaced == []

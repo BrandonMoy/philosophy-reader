@@ -26,7 +26,7 @@
       "step": {
         "kind": "preread"
       },
-      "request_hash": "04ee5e5d9747bb121e7193fd6a051fe11598d09c105a324753faeb1f002925f0",
+      "request_hash": "c0acd6a3f4e16d25deda0504d824530cf2925b3288a54ae980c1a90ce3582e18",
       "response": {
         "outline": [
           {
@@ -85,7 +85,7 @@
           "c1.1"
         ]
       },
-      "request_hash": "d9a90da8a2444d1198fb903b27686ec3a210c8007c0d6d7ab74f11ff36c36449",
+      "request_hash": "cf1d4a133c52b5696e354d76d35f930688920b438edc16e8ccedc257dde8091c",
       "response": {
         "chunks": [
           {
@@ -156,7 +156,9 @@
                 "source_sentence": "s1.4",
                 "source": "à priori"
               }
-            ]
+            ],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -168,7 +170,7 @@
           "c2.1"
         ]
       },
-      "request_hash": "9ba6c8a3fc737db0c16973567c1aa30bf95f1a4907e1e3e2e3112fc8c908a78d",
+      "request_hash": "a760258cde0731474464ad691210ff65a1f0cbc9f0b6c84ad123e91cdfb872e5",
       "response": {
         "chunks": [
           {
@@ -253,7 +255,9 @@
                 "source_sentence": "s2.5",
                 "source": "à priori"
               }
-            ]
+            ],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -267,7 +271,7 @@
         "variant": 1
       },
       "note": "Regeneration after the reader edited 'à priori' to render as 'a priori'.",
-      "request_hash": "6a3a7bfa40f5a132597f59f4f61aefb12659ae11dd6b7ba2126ffa3f69879689",
+      "request_hash": "95301695ca7b4c459a91e0bc5d28f87ecd2508393eee8f7584c587716b7d1681",
       "response": {
         "chunks": [
           {
@@ -352,7 +356,9 @@
                 "source_sentence": "s2.5",
                 "source": "à priori"
               }
-            ]
+            ],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }

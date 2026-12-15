@@ -164,7 +164,21 @@ def test_render_prompts_require_every_reading_to_be_reported(profile):
         assert "extraction damage" in system and '"readings"' in system
         assert "Never read damaged text without reporting it" in system
         assert "Do not silently correct" not in system
-        assert profile.prompt(prompt_id).output_schema == "rendering-output/2"
+    # The owner's paragraph instructions move to version 3 of the output when they rewrite them (specs/004 T029).
+    assert profile.prompt("render_philosophy").output_schema in ("rendering-output/2", "rendering-output/3")
+    assert profile.prompt("render_sentence").output_schema == "rendering-output/3"
+
+
+def test_the_output_fields_and_schema_carry_notes_and_the_role(profile):
+    from philreader.render.prompts import load_schema, output_system
+
+    chunk = load_schema("rendering-output")["properties"]["chunks"]["items"]
+    assert "ambiguities" not in chunk["properties"]
+    assert {"notes", "role_in_paragraph"} <= set(chunk["required"])
+    system = output_system(profile, "render_philosophy")
+    for word in ("role_in_paragraph", "term_sense", "scare_quotes", "etymology", "cross_reference", "ref_hint"):
+        assert word in system
+    assert 'an empty "role_in_paragraph"' in profile.system_prompt("render_sentence")
 
 
 def test_feedback_request_carries_the_prior_output_and_the_problems(db, profile):

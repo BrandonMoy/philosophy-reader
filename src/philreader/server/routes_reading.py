@@ -14,7 +14,9 @@ from philreader.db.repo import documents as docs_repo
 from philreader.db.repo import renderings as renderings_repo
 from philreader.db.repo import units as units_repo
 from philreader.render.events import END
-from philreader.render import rerender
+from philreader.context import service as context_service
+from philreader.db.repo import context as context_repo
+from philreader.render import add_notes, rerender
 from philreader.render.prompts import UnitContext
 from philreader.repair.effective import effective_block, effective_span, localize_terms
 from philreader.db.connection import sha256_nfc
@@ -143,6 +145,9 @@ def unit_payload(state: AppState, unit_id: str) -> dict[str, Any]:
         "rows": rows,
         "stale_count": sum(1 for r in rows if r["stale"]),
         "failed_count": len(rerender.eligible(state, uc)),
+        "rows_without_notes": len(add_notes.eligible(state, uc)),
+        "context": [context_service.layer_payload(state, uc, layer)
+                    for layer in context_repo.layers_for_unit(state.db, unit_id)],
     }
 
 

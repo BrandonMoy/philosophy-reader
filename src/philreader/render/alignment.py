@@ -52,6 +52,9 @@ class ValidationResult:
     text: str = ""
     annotations: list[dict[str, Any]] = field(default_factory=list)  # glosses, readings, notes, declarations
     unplaced: list[dict[str, Any]] = field(default_factory=list)     # reported readings that did not resolve
+    notes: list[dict[str, Any]] = field(default_factory=list)        # interpretive notes (specs/004)
+    role: str | None = None                                          # what the chunk does in its paragraph
+    dropped_notes: int = 0
 
 
 def validate_rendering(ctx: ChunkContext, glossary: dict[str, dict[str, Any]], output: Any) -> ValidationResult:
@@ -125,9 +128,12 @@ def validate_rendering(ctx: ChunkContext, glossary: dict[str, dict[str, Any]], o
 
     if errors:
         return ValidationResult(label, False, errors)
+    from philreader.render.terms import paragraph_role, resolve_notes
+
+    notes, dropped = resolve_notes(ctx, output)
     sentences = [{"text": s["text"], "covers": s["covers"], "author": "ai"} for s in resolved]
     return ValidationResult(label, True, [], sentences, terms, " ".join(s["text"] for s in sentences),
-                            annotations, unplaced)
+                            annotations, unplaced, notes, paragraph_role(output), dropped)
 
 
 def validate_batch(contexts: list[ChunkContext], glossary: dict[str, dict[str, Any]],

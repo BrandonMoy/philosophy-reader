@@ -12,6 +12,7 @@ def quality_record(**values: Any) -> dict[str, Any]:
         "overlap": None, "overlap_threshold": 0.70, "waiver": None, "length_ratio": None, "copied": [],
         "missing_glosses": [], "violations": [], "ordinary_sense": [], "not_foreign": [], "flags": [],
         "covers_uncertain": False, "unreported_reading": [], "unglossed_entries": [], "retried": False,
+        "dropped_notes": 0,
         "inputs": {}}
     record.update(values)
     return record

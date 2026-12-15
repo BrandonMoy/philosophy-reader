@@ -16,7 +16,7 @@
       "step": {
         "kind": "preread"
       },
-      "request_hash": "81bbcbb2657558d114eb6052094aa48f97c5e811555d88737541313cbfb8a4bb",
+      "request_hash": "17ab1fa3c931f6330f644359d254cd9f5a5c8e30c800f83d9f06ba6f5a3ee34b",
       "response": {
         "outline": [
           {
@@ -93,7 +93,7 @@
           "c1.1"
         ]
       },
-      "request_hash": "545ccda87cacc10a19457f26fc1a7ac0a5d89a002d3b34395b311d3129c1a647",
+      "request_hash": "6b0ca6cf0e12b635c2bfc95e1132716da93680d2db92ffac267fef4a5b5de0c4",
       "response": {
         "chunks": [
           {
@@ -107,7 +107,9 @@
                 ]
               }
             ],
-            "terms": []
+            "terms": [],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -120,7 +122,7 @@
         ]
       },
       "note": "Reordered and many-to-many: r1 covers s2.1 and s2.3; s2.2 is covered by r2 and r3.",
-      "request_hash": "052ed71e7ff89e23d05d1bdfd07d5fdc88ae4e61d67435ff2d0c98f0e1cbfb5d",
+      "request_hash": "5435b4c03fc29a09f6042afb523665394607c00b6b9f56aa9ce8e3730b4eeff7",
       "response": {
         "chunks": [
           {
@@ -149,7 +151,9 @@
                 ]
               }
             ],
-            "terms": []
+            "terms": [],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -162,7 +166,7 @@
         ]
       },
       "note": "Invalid on purpose: s3.4 is not covered, so the validator triggers one repair.",
-      "request_hash": "3a31b40e4216f5631699da60380494c9b52754bf8f261f825016178203e0269d",
+      "request_hash": "ebed87daa181e90316a1643db2445601626852b33a2e67eac0562a30f7e6e207",
       "response": {
         "chunks": [
           {
@@ -198,7 +202,9 @@
                 "source_sentence": "s3.2",
                 "source": "empirical knowledge"
               }
-            ]
+            ],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -211,7 +217,7 @@
         ],
         "attempt": 2
       },
-      "request_hash": "249794ba7beb80afa5d5b67d05472eb3ea511ccad00ec48cf6475b7d4596c62e",
+      "request_hash": "a0a47c3e52772f98b4a5ef5d14d3f5cb8c7dae0280c1fe1c37e59281b39dfcf2",
       "response": {
         "chunks": [
           {
@@ -268,7 +274,9 @@
                 "source_sentence": "s3.4",
                 "source": "à posteriori"
               }
-            ]
+            ],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -280,7 +288,7 @@
           "c4.1"
         ]
       },
-      "request_hash": "fc7172e24de86941ddfbf80d40c2e7655c7b116bc3de56468866ee8435a69985",
+      "request_hash": "1b2d29eed1b44eb378ade15026005cb738546d7a0759d3fa3e8402513031f26a",
       "response": {
         "chunks": [
           {
@@ -323,7 +331,9 @@
                 "source_sentence": "s4.1",
                 "source": "à priori"
               }
-            ]
+            ],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -335,7 +345,7 @@
           "c4.2"
         ]
       },
-      "request_hash": "51aab835e62f04a31fc869db0d65d0a0aa0641e518de0aa1218344bf20d22424",
+      "request_hash": "bbcd99067565a4cd9cf787499b595550f4f778f92243bde208866e46e7f17ec9",
       "response": {
         "chunks": [
           {
@@ -378,7 +388,9 @@
                 "source_sentence": "s4.5",
                 "source": "à priori"
               }
-            ]
+            ],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }

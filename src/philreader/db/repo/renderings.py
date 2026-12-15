@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from philreader.db.connection import Database, dumps, loads, new_id, now_iso
+from philreader.db.repo import notes as notes_repo
 from philreader.db.repo import quality_checks as quality_repo
 
 
@@ -74,7 +75,9 @@ def insert_rendering_version(db: Database, *, chunk_id: str, author: str, reques
                              provenance_call_id: str | None, based_on_version_id: str | None = None,
                              terms: list[dict[str, Any]] | None = None,
                              source_text_sha256: str | None = None,
-                             annotations: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                             annotations: list[dict[str, Any]] | None = None,
+                             role_in_paragraph: str | None = None,
+                             notes: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Insert one validated version in a single transaction.
 
     ``sentences``: ``[{text, author, covers: [source_sentence_id, ...]}]`` in display order.
@@ -88,10 +91,11 @@ def insert_rendering_version(db: Database, *, chunk_id: str, author: str, reques
         seq = next_version_seq(db, chunk_id)
         conn.execute(
             """INSERT INTO rendering_versions (id, chunk_id, seq, author, based_on_version_id, request, text,
-                   preread_version_id, provenance_call_id, validated_at, created_at, source_text_sha256)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   preread_version_id, provenance_call_id, validated_at, created_at, source_text_sha256,
+                   role_in_paragraph)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (version_id, chunk_id, seq, author, based_on_version_id, dumps(request), text,
-             preread_version_id, provenance_call_id, ts, ts, source_text_sha256),
+             preread_version_id, provenance_call_id, ts, ts, source_text_sha256, role_in_paragraph),
         )
         sentence_ids = []
         for i, s in enumerate(sentences):
@@ -115,6 +119,9 @@ def insert_rendering_version(db: Database, *, chunk_id: str, author: str, reques
             )
         if annotations:
             quality_repo.insert_annotations(db, version_id, annotations, sentence_ids)
+        if notes:
+            # A new note names the call that wrote it; one carried from an earlier version already does.
+            notes_repo.insert_notes(db, version_id, [{"provenance_call_id": provenance_call_id, **n} for n in notes])
     return {"id": version_id, "seq": seq, "sentence_ids": sentence_ids, "text": text}
 
 
@@ -159,6 +166,8 @@ def version_detail(db: Database, version_id: str) -> dict[str, Any] | None:
         "source_text_sha256": v["source_text_sha256"],
         "based_on_version_id": v["based_on_version_id"],
         "text": v["text"],
+        "role_in_paragraph": v["role_in_paragraph"],
+        "notes": notes_repo.notes_for_version(db, version_id),
         "sentences": [
             {"id": s["id"], "text": s["text"], "author": s["author"], "covers": covers[s["id"]]}
             for s in sentences

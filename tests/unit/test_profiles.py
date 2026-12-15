@@ -11,7 +11,7 @@ from tests.conftest import ROOT
 def test_loads_philosophy_profile():
     p = load_profile(ROOT / "profiles", "philosophy")
     assert p.id == "philosophy"
-    assert p.version == "1.3.0"
+    assert p.version == "1.5.0"
     assert "educated generalist" in p.reader_baseline
     assert p.model.family in ("opus", "sonnet", "haiku")
     assert p.model.pin == ""

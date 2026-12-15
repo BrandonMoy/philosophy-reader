@@ -4,6 +4,7 @@ import pytest
 
 from philreader.db.repo import calls as calls_repo
 from philreader.db.repo import chunks as chunks_repo
+from philreader.db.repo import quality_checks as quality_repo
 from philreader.db.repo import renderings as renderings_repo
 from philreader.render.client import ModelRequest
 from tests.integration.test_checks_api import ONE, TEXT
@@ -25,8 +26,19 @@ def one():
             "source": "facticity"}
     return {"chunk": "c1.1", "sentences": [{"id": "r1", "text": ONE, "covers": ["s1.1"]}], "terms": [term],
             "glosses": [note("colo", "colo", gloss="Latin: I cultivate")],
-            "readings": [note("will", "wiH", read_as="will")],
-            "ambiguities": [note("a field", "a field", note="this can mean land or a subject")]}
+            "readings": [note("will", "wiH", read_as="will")]}
+
+
+def add_old_ambiguity(server, unit_id):
+    """Renderings made before spec 004 carry ambiguity annotations; the reading view still shows them."""
+    with server.http() as h:
+        row = h.get(f"/api/units/{unit_id}").json()["rows"][0]
+    sentence = row["shown_version"]["sentences"][0]
+    start = sentence["text"].index("a field")
+    quality_repo.insert_annotations(server.state.db, row["shown_version"]["id"], [
+        {"kind": "ambiguity", "source_sentence_id": row["source"]["sentences"][0]["id"], "sentence_index": 0,
+         "r_start": start, "r_end": start + len("a field"), "gloss": "this can mean land or a subject"}],
+        [sentence["id"]])
 
 
 @pytest.fixture(scope="module")
@@ -46,6 +58,7 @@ def unit(live_server):
     live_server.client.responders.append(responder)
     doc = seed_text_document(live_server, "Checks", PARAGRAPHS)
     render_unit(live_server, doc["reading_unit_id"])
+    add_old_ambiguity(live_server, doc["reading_unit_id"])
     yield doc["reading_unit_id"]
     live_server.client.responders.remove(responder)
 
@@ -126,6 +139,7 @@ def test_check_results_open_only_on_request(page, unit):
     page.keyboard.press("Escape")
     assert not panel.is_visible()
     margin(page, 0).hover()
+    page.locator(".cell.source[data-row='0']").hover()
     margin(page, 0).locator(".row-menu button.check-results").click()
     page.wait_for_selector("#side-panel:not([hidden]) h2")
     assert "No check failed" in panel.text_content()

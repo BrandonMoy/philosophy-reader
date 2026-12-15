@@ -2,7 +2,7 @@
 
 :root {
   --font-size: 18px;
-  --measure: 68ch;
+  --measure: 62ch;
   --sans: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
   --serif: "Source Serif 4", Georgia, serif;
   --radius-sm: 6px;
@@ -505,12 +505,16 @@ button.retry { font-size: 0.82rem; }
 }
 
 /* Margin: page marker, versions, row actions */
-.row-menu {
-  display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; margin-top: 0.4rem;
-  opacity: 0;
-  transition: opacity var(--med) ease;
+/* Controls are built on hover or focus, over the space below so that no text moves. */
+.row-controls { position: relative; height: 0; z-index: 5; }
+.row-controls-box {
+  position: absolute; right: 0; top: 0; display: flex; flex-direction: column; align-items: flex-end;
 }
-.row:hover .row-menu, .row-current .row-menu, .row-menu:focus-within { opacity: 1; }
+.row-controls-box:not(:empty) { background: var(--bg); border-radius: var(--radius-sm); padding-bottom: 0.25rem; }
+.row-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; margin-top: 0.4rem; }
+.page-marker button { margin-left: 0.3rem; }
+.cell.margin:focus { outline: none; }
+.cell.margin:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .row-menu button {
   font-size: 0.75rem; font-weight: 600; padding: 0.15rem 0.5rem; white-space: nowrap;
   background: transparent; border-color: transparent; box-shadow: none; color: var(--muted);
@@ -541,7 +545,7 @@ button.retry { font-size: 0.82rem; }
 .bg-marker:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
 .hide-background .bg-marker { display: none; }
 
-/* Focus mode */
+/* Self-test mode */
 .reveal-placeholder {
   display: block; width: 100%; min-height: 6rem;
   border: 1px dashed var(--border-strong); border-radius: var(--radius);
@@ -556,6 +560,91 @@ button.retry { font-size: 0.82rem; }
 .sentence-row .cell { padding-bottom: 0.35rem; }
 .sentence-row.first-of-chunk .cell { padding-top: 1.1rem; }
 .multi-bracket { border-left: 2px solid var(--border-strong); padding-left: 0.5rem; }
+
+/* ---------- Focus view (specs/004) ---------- */
+
+.focus-layout { display: flex; justify-content: center; align-items: flex-start; gap: 2.5rem; }
+.focus-grid {
+  --dim-sentence: 0.55;
+  --dim-paragraph: 0.3;
+  grid-template-columns: 6.5rem minmax(0, 62ch);
+  column-gap: 1.5rem;
+  line-height: 1.75;
+}
+.focus-grid .row > .cell { padding-bottom: 1.4rem; }
+.focus-grid .cell.source { transition: opacity var(--med) ease; }
+.focus-grid .row-current .cell.source { background: transparent; box-shadow: none; }
+.focus-grid .row-current .cell.margin::after { content: none; }
+.focus-grid .sentence { cursor: pointer; transition: opacity var(--med) ease; }
+/* Other paragraphs take one level; inside the focused paragraph only what is outside the run takes the other,
+   so the two never multiply. */
+.focus-grid:not(.undimmed) .row.para-other .cell.source { opacity: var(--dim-paragraph); }
+.focus-grid:not(.undimmed) .row.para-focus .cell.source .sentence:not(.in-run) { opacity: var(--dim-sentence); }
+.focus-grid .sentence.active { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft),
+  0 3px 0 0 var(--accent); }
+
+.focus-panel {
+  flex: 0 1 24rem; min-width: 16rem;
+  position: sticky; top: calc(var(--bar-h) + 1rem);
+  max-height: calc(100vh - var(--bar-h) - 2rem); overflow: auto;
+  padding: 1.1rem 1.25rem;
+  background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.focus-panel[hidden] { display: block; visibility: hidden; }
+.focus-rendering .rendering-text {
+  font-family: var(--serif); font-size: var(--font-size); line-height: 1.65; margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+.focus-flags { font-size: 0.85rem; color: var(--muted); }
+.focus-back { display: block; margin-bottom: 0.6rem; font-size: 0.85rem; }
+/* Interpretation is set apart from the rendering by a rule, a tinted box, and its own label and type. */
+.focus-notes { margin: 1rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.focus-notes ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.note {
+  background: var(--background-note-bg); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm);
+  padding: 0.55rem 0.75rem; font-size: 0.92rem; line-height: 1.5; overflow-wrap: anywhere;
+}
+.note-head { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.2rem; }
+.note-kind { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.note-ref { margin-top: 0.3rem; font-size: 0.88rem; }
+.hide-notes .focus-notes { display: none; }
+.focus-context { margin-top: 1rem; border-top: 1px solid var(--border); }
+.context-level { border-bottom: 1px solid var(--border); }
+.context-level h3 { margin: 0; }
+button.context-toggle {
+  display: block; width: 100%; text-align: left; padding: 0.55rem 0; font-size: 0.9rem;
+  background: none; border: 0; box-shadow: none; border-radius: 0;
+}
+button.context-toggle::before { content: "▸ "; }
+button.context-toggle[aria-expanded="true"]::before { content: "▾ "; }
+.context-body { padding: 0 0 0.75rem; font-size: 0.92rem; line-height: 1.55; overflow-wrap: anywhere; }
+.context-body p { margin: 0.35rem 0; }
+.context-anchor { font-size: 0.82rem; }
+.context-text {
+  background: var(--background-note-bg); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm);
+  padding: 0.55rem 0.75rem; white-space: pre-wrap;
+}
+
+::highlight(note-words) { background-color: var(--highlight); color: var(--highlight-text); }
+/* The glossary, page image, and check results take the panel's place while open. */
+.app-body:has(#side-panel:not([hidden])) .focus-panel { display: none; }
+
+.dim-controls { position: relative; }
+.dim-controls summary { cursor: pointer; list-style: none; border-radius: var(--radius-sm); font-weight: 600; }
+.dim-controls summary::-webkit-details-marker { display: none; }
+.dim-menu {
+  position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 15; width: 17rem;
+  display: grid; gap: 0.6rem; padding: 0.75rem 1rem;
+  background: var(--raised); border: 1px solid var(--border-strong); border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+.dim-menu p { margin: 0; font-size: 0.82rem; }
+.dim-menu label { display: grid; gap: 0.2rem; font-size: 0.88rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-grid .cell.source, .focus-grid .sentence { transition: none; }
+}
 
 /* ---------- Side panel ---------- */
 
@@ -666,8 +755,10 @@ button.retry { font-size: 0.82rem; }
   .reader-grid { grid-template-columns: 3.25rem minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.1rem; }
   .row-current .cell.margin::after { right: -0.85rem; }
   .row-current .cell.source, .row-current .cell.rendering { box-shadow: 0 0 0 0.4rem var(--current); }
-  .row-menu { opacity: 1; }
   .row-menu button { white-space: normal; padding: 0.15rem 0.25rem; }
+  .focus-layout { flex-direction: column; align-items: stretch; gap: 1rem; }
+  .reader-grid.focus-grid { grid-template-columns: 3.25rem minmax(0, 1fr); column-gap: 1rem; }
+  .focus-panel { flex: none; position: sticky; top: auto; bottom: 0; max-height: 40vh; }
   .side-panel {
     position: fixed; right: 0; top: 0; height: 100vh; max-height: none; width: 26rem; max-width: 90vw; z-index: 30;
     box-shadow: var(--shadow-lg);

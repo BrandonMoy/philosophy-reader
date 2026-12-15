@@ -63,7 +63,7 @@ def test_header_label_and_role_notes(page, kant_unit):
     open_unit(page, kant_unit)
     assert page.locator(".grid-head.rendering").text_content().strip() == "Plain-English rendering — AI-generated"
     notes = page.locator(".row-note .role-note")
-    assert notes.count() == 5
+    assert notes.count() == 4  # once per paragraph: the split paragraph's second part has none
     assert notes.first.inner_text() == "Section heading"
     # The split paragraph's second row shows the continued cue.
     assert page.locator(".continues").count() >= 1

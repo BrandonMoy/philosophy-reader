@@ -87,13 +87,13 @@ def _insert(state, uc: UnitContext, a: Accepted, preread_id: str | None, request
         state.db, chunk_id=a.chunk_id, author="ai", request=request_info, sentences=a.result.sentences,
         preread_version_id=preread_id, provenance_call_id=a.call_id, terms=a.result.terms,
         based_on_version_id=based_on, source_text_sha256=uc.chunk_text_sha(a.chunk_id),
-        annotations=a.result.annotations)["id"]
+        annotations=a.result.annotations, role_in_paragraph=a.result.role, notes=a.result.notes)["id"]
 
 
 def _check(state, checker: Checker, a: Accepted) -> dict[str, Any]:
     return checker.check(a.chunk_id, sentences=a.result.sentences,
                          attached={t["entry_id"] for t in a.result.terms}, annotations=a.result.annotations,
-                         unplaced=a.result.unplaced,
+                         unplaced=a.result.unplaced, dropped_notes=a.result.dropped_notes,
                          instructions_version=state.profile().prompt(INSTRUCTIONS).version)
 
 
@@ -475,7 +475,9 @@ async def regenerate_sentence(state, chunk_id: str, rendered_sentence_id: str, *
         v = renderings_repo.insert_rendering_version(
             db, chunk_id=chunk_id, author="ai", request=info, sentences=spliced_["sentences"],
             preread_version_id=(preread or {}).get("id"), provenance_call_id=call_id_, terms=spliced_["terms"],
-            based_on_version_id=based_on, source_text_sha256=uc.chunk_text_sha(chunk_id), annotations=annotations)
+            based_on_version_id=based_on, source_text_sha256=uc.chunk_text_sha(chunk_id), annotations=annotations,
+            # Notes and the role describe the source, which did not change (specs/004 research R4).
+            role_in_paragraph=sr_.version["role_in_paragraph"], notes=sr_.version["notes"])
         quality = checker.check(chunk_id, sentences=spliced_["sentences"],
                                 attached={t["entry_id"] for t in spliced_["terms"]}, annotations=annotations,
                                 unplaced=spliced_["unplaced"], instructions_version=instructions)

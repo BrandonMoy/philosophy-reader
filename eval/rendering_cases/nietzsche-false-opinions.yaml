@@ -31,6 +31,9 @@ paragraphs:
   - synthetic judgments
   required_glosses:
   - a priori
+  expected_notes:
+  - kind: term_sense|scare_quotes|ambiguity
+    words: logical fictions
   forbidden_substitutions:
   - source: synthetic judgments
     forbidden: synthetic statements

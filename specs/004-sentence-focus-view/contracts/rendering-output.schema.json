@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "philreader/rendering-output/3",
+  "title": "Chunk rendering output (model → app)",
+  "description": "Version 3: adds 'role_in_paragraph' and 'notes' per chunk and removes 'ambiguities' (now notes of kind 'ambiguity'). Otherwise as version 2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "chunks"
+  ],
+  "properties": {
+    "chunks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "chunk",
+          "sentences",
+          "terms",
+          "glosses",
+          "readings",
+          "ordinary_sense",
+          "not_foreign",
+          "role_in_paragraph",
+          "notes"
+        ],
+        "properties": {
+          "chunk": {
+            "type": "string"
+          },
+          "sentences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "text",
+                "covers"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "covers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "entry",
+                "rendered_sentence",
+                "rendered",
+                "source_sentence",
+                "source"
+              ],
+              "properties": {
+                "entry": {
+                  "type": "string"
+                },
+                "rendered_sentence": {
+                  "type": "string"
+                },
+                "rendered": {
+                  "type": "string"
+                },
+                "source_sentence": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "glosses": {
+            "type": "array",
+            "description": "Technical terms, special senses, and foreign words that are not supplied glossary entries.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rendered_sentence",
+                "rendered",
+                "source_sentence",
+                "source",
+                "gloss"
+              ],
+              "properties": {
+                "rendered_sentence": {
+                  "type": "string"
+                },
+                "rendered": {
+                  "type": "string",
+                  "description": "Exact substring of the rendered sentence: the word as kept."
+                },
+                "source_sentence": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string",
+                  "description": "Exact substring of the source sentence."
+                },
+                "gloss": {
+                  "type": "string",
+                  "description": "Its meaning in plain English."
+                }
+              }
+            }
+          },
+          "readings": {
+            "type": "array",
+            "description": "Damaged source text rendered as something else. Every such reading must be listed.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rendered_sentence",
+                "rendered",
+                "source_sentence",
+                "source",
+                "read_as"
+              ],
+              "properties": {
+                "rendered_sentence": {
+                  "type": "string"
+                },
+                "rendered": {
+                  "type": "string"
+                },
+                "source_sentence": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The damaged text exactly as the source has it."
+                },
+                "read_as": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "ordinary_sense": {
+            "type": "array",
+            "description": "Labels of supplied special-sense entries that this chunk uses in their ordinary sense.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "not_foreign": {
+            "type": "array",
+            "description": "Words from the supplied foreign-word candidates that are ordinary English here.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "role_in_paragraph": {
+            "type": "string",
+            "description": "What the sentences of this chunk do in their paragraph's argument. Interpretation; at most 400 characters."
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "source_sentence",
+                "source",
+                "text",
+                "disputed",
+                "ref_hint"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "term_sense",
+                    "scare_quotes",
+                    "ambiguity",
+                    "etymology",
+                    "cross_reference"
+                  ]
+                },
+                "source_sentence": {
+                  "type": "string",
+                  "description": "Label of a source sentence of this chunk."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "Exact substring of that sentence: the words the note is about."
+                },
+                "text": {
+                  "type": "string",
+                  "description": "The note, at most 300 characters."
+                },
+                "disputed": {
+                  "type": "boolean"
+                },
+                "ref_hint": {
+                  "type": "string",
+                  "description": "cross_reference only: '§N', a section title, or a paragraph id such as p12. Otherwise empty."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

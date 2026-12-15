@@ -5,7 +5,7 @@
 import { el } from "./dom.js";
 import { register } from "./keyboard.js";
 import { app, saveSettings } from "./main.js";
-import { extensions, reader, redrawAll, showingOriginal, toolbarToggle, updateToolbar } from "./reader.js";
+import { extensions, reader, redrawAll, regenerateStale, showingOriginal, toolbarToggle, updateToolbar } from "./reader.js";
 
 let popover = null;
 let popoverFor = null;
@@ -129,11 +129,6 @@ function syncNotice(bar) {
       bar.after(note);
     }
   } else if (note) note.remove();
-}
-
-async function regenerateStale(rows) {
-  const { regenerateRow } = await import("./row-menu.js");
-  for (const row of rows) await regenerateRow(row);
 }
 
 function syncStaleCue(bar) {

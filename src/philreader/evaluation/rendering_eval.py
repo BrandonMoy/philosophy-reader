@@ -1,7 +1,7 @@
 """`philreader eval --rendering`: score renderings of YAML cases (specs/003 research R9, FR-014, FR-015).
 
 Each case is rendered through the live pipeline with its glossary entries added as the reader's own. Terms,
-glosses, forbidden substitutions, overlap, and length ratio are scored deterministically; must-preserve claims
+glosses, expected notes (specs/004), forbidden substitutions, overlap, and length ratio are scored deterministically; must-preserve claims
 by the two judge families (kept only if both say so). The written results hold ids and numbers only: cases may
 quote copyrighted text, which stays in the git-ignored local folder and the local evaluation database.
 """
@@ -46,7 +46,7 @@ CLAIMS_SCHEMA = {
         "properties": {"id": {"type": "string"}, "kept": {"type": "boolean"}, "reason": {"type": "string"}}}}},
 }
 
-_TYPES = {"object": dict, "array": list, "string": str}
+_TYPES = {"object": dict, "array": list, "string": str, "boolean": bool}
 
 
 # --- cases ---------------------------------------------------------------------------------------
@@ -107,9 +107,21 @@ def _count(word: str, text: str) -> int:
     return len(find_forms(forms, text))
 
 
+def _has_note(wanted: dict[str, Any], notes: list[dict[str, Any]]) -> bool:
+    """A note of an allowed kind whose source words contain the expected ones, or are contained in them."""
+    def overlaps(words: str) -> bool:
+        return bool(find_forms([wanted["words"]], words, ignore_case=True)
+                    or find_forms([words], wanted["words"], ignore_case=True))
+
+    kinds = wanted["kind"].split("|")
+    return any(n["kind"] in kinds and overlaps(n["words"]) and (n["disputed"] or not wanted.get("disputed"))
+               for n in notes)
+
+
 def score_paragraph(spec: dict[str, Any], source: str, rendering: str, *, glossed: list[str],
-                    entries: list[dict[str, Any]], terms: list[str] | None = None) -> dict[str, Any]:
-    """``terms``/glosses are reported by their position in the case's lists, never by their text."""
+                    entries: list[dict[str, Any]], terms: list[str] | None = None,
+                    notes: list[dict[str, Any]] = ()) -> dict[str, Any]:
+    """``terms``/glosses/notes are reported by their position in the case's lists, never by their text."""
     wanted = list(spec.get("required_terms", []) if terms is None else terms)
     missing_terms = [i for i, t in enumerate(wanted) if not _count(t, rendering)]
     glosses = spec.get("required_glosses", [])
@@ -117,11 +129,15 @@ def score_paragraph(spec: dict[str, Any], source: str, rendering: str, *, glosse
                        if not any(find_forms([w], anchor, ignore_case=True) for anchor in glossed)]
     forbidden = [i for i, f in enumerate(spec.get("forbidden_substitutions", []))
                  if _count(f["forbidden"], rendering) > _count(f["forbidden"], source)]
+    expected = spec.get("expected_notes", [])
+    missing_notes = [i for i, w in enumerate(expected) if not _has_note(w, notes)]
     measured = overlap.measure(rendering, source, source, entries)
     return {"required_terms": {"required": len(wanted), "present": len(wanted) - len(missing_terms),
                                "missing": missing_terms},
             "required_glosses": {"required": len(glosses), "present": len(glosses) - len(missing_glosses),
                                  "missing": missing_glosses},
+            "expected_notes": {"required": len(expected), "present": len(expected) - len(missing_notes),
+                               "missing": missing_notes},
             "forbidden_found": forbidden,
             "overlap": None if measured["overlap"] is None else round(measured["overlap"], 4),
             "waiver": measured["waiver"], "length_ratio": measured["length_ratio"]}
@@ -150,6 +166,7 @@ def totals(paragraphs: list[dict[str, Any]]) -> dict[str, Any]:
     return {"paragraphs": len(paragraphs), "rendered": len(rendered),
             "claims": {"required": len(claims), "kept": sum(claims)},
             "required_terms": both("required_terms"), "required_glosses": both("required_glosses"),
+            "expected_notes": both("expected_notes"),
             "forbidden_found": sum(len(p["forbidden_found"]) for p in paragraphs),
             "median_overlap": round(statistics.median(overlaps), 4) if overlaps else None,
             "length_ratio": {"min": min(ratios), "max": max(ratios),
@@ -164,7 +181,8 @@ def targets(overall: dict[str, Any]) -> dict[str, bool]:
             "overlap": overall["median_overlap"] is None or overall["median_overlap"] <= OVERLAP_MEDIAN_MAX,
             "length": ratio is None or ratio["in_band"] == ratio["of"],
             "claims": not claims["required"] or claims["kept"] / claims["required"] >= CLAIMS_MIN,
-            "terms": overall["required_terms"]["present"] == overall["required_terms"]["required"]}
+            "terms": overall["required_terms"]["present"] == overall["required_terms"]["required"],
+            "notes": overall["expected_notes"]["present"] == overall["expected_notes"]["required"]}
 
 
 # --- running -------------------------------------------------------------------------------------
@@ -240,7 +258,7 @@ async def run_case(ctx: EvalContext, case: dict[str, Any], unit_id: str, rubric:
         source = uc.block_text(block)
         chunks = uc.block_chunks(block["id"])
         rendered = bool(chunks) and all(c["id"] in ready for c in chunks)
-        sentences, glossed, flags, seen = [], [], set(), set()
+        sentences, glossed, notes, flags, seen = [], [], [], set(), set()
         if rendered:
             for c in chunks:
                 detail = renderings_repo.version_detail(db, uc.chunk(c["id"])["shown_version_id"])
@@ -248,12 +266,15 @@ async def run_case(ctx: EvalContext, case: dict[str, Any], unit_id: str, rubric:
                 text_of = {s["id"]: s["text"] for s in detail["sentences"]}
                 sentences += list(text_of.values())
                 glossed += [text_of[g["rendered_sentence_id"]][g["r_start"]:g["r_end"]] for g in detail["glosses"]]
+                chunk_source = uc.chunk_text(c["id"])
+                notes += [{"kind": x["kind"], "words": chunk_source[x["start"]:x["end"]], "disputed": x["disputed"]}
+                          for x in detail["notes"] if x["start"] is not None]
                 flags |= set((quality_repo.get_quality(db, detail["id"]) or {}).get("flags", []))
         rendering = " ".join(sentences)
         # The case's locked terms that this paragraph uses count as required, too (SC-006).
         terms = list(spec.get("required_terms", []))
         terms += [t for t, forms in own if t not in terms and find_forms(forms, source)]
-        score = score_paragraph(spec, source, rendering, glossed=glossed, entries=entries, terms=terms)
+        score = score_paragraph(spec, source, rendering, glossed=glossed, entries=entries, terms=terms, notes=notes)
         if not rendered:
             score.update(overlap=None, length_ratio=None, forbidden_found=[])
         claims = spec.get("must_preserve", [])
@@ -333,6 +354,7 @@ def _block(title: str, t: dict[str, Any]) -> list[str]:
             f"- Must-preserve claims kept: {t['claims']['kept']}/{t['claims']['required']}",
             f"- Required terms present: {t['required_terms']['present']}/{t['required_terms']['required']}",
             f"- Required glosses present: {t['required_glosses']['present']}/{t['required_glosses']['required']}",
+            f"- Expected notes present: {t['expected_notes']['present']}/{t['expected_notes']['required']}",
             f"- Forbidden substitutions found: {t['forbidden_found']}",
             f"- Median overlap with the source: "
             + ("n/a" if t["median_overlap"] is None else f"{t['median_overlap']:.0%}"),
@@ -358,6 +380,7 @@ def _markdown(out: dict[str, Any]) -> str:
                             f"length {p['length_ratio']}, claims lost {', '.join(lost) or 'none'}, "
                             f"terms missing {len(p['required_terms']['missing'])}, "
                             f"glosses missing {len(p['required_glosses']['missing'])}, "
+                            f"notes missing {len(p['expected_notes']['missing'])}, "
                             f"forbidden {len(p['forbidden_found'])}, flags {', '.join(p['flags']) or 'none'}"))
         lines.append("")
     return "\n".join(lines)

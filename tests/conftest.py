@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import ipaddress
+import shutil
 import socket
 from pathlib import Path
 
@@ -98,11 +99,31 @@ def data_dir(tmp_path) -> Path:
     return path
 
 
+CONTEXT_PROMPTS = ("context_section", "context_book", "preread_contents")
+
+
+def stand_in_profiles(base: Path) -> Path:
+    """A copy of ``profiles/`` whose context prompts have test bodies, so no test depends on the owner's text
+    (specs/004 T015). Every other file is the real one."""
+    target = base / "profiles"
+    shutil.copytree(ROOT / "profiles", target)
+    for name in CONTEXT_PROMPTS:
+        (target / "philosophy" / "prompts" / f"{name}.md").write_text(
+            f"---\nid: {name}\nversion: 1.0.0\noutput_schema: context-output/1\n---\n"
+            f"Test instructions for {name}. The reader is {{{{reader_baseline}}}}\n", encoding="utf-8")
+    return target
+
+
+@pytest.fixture(scope="session")
+def profiles_dir(tmp_path_factory) -> Path:
+    return stand_in_profiles(tmp_path_factory.mktemp("standin"))
+
+
 @pytest.fixture
-def config(data_dir):
+def config(data_dir, profiles_dir):
     from philreader.config import Config
 
-    return Config(data_dir=data_dir, port=TEST_PORT, profiles_dir=ROOT / "profiles")
+    return Config(data_dir=data_dir, port=TEST_PORT, profiles_dir=profiles_dir)
 
 
 @pytest.fixture

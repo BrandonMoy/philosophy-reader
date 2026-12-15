@@ -1,8 +1,8 @@
 # Philosophy Reader
 
 A local, single-user reading app for difficult philosophy in English translation. Import a PDF (or paste a
-chapter), confirm the chapter boundaries, and read the source on the left with a faithful, AI-generated
-plain-English rendering on the right, row by row.
+chapter), confirm the chapter boundaries, and read the source one sentence at a time, with a faithful,
+AI-generated plain-English rendering, notes, and context beside it, or the two side by side, row by row.
 
 - **Fidelity first.** Renderings restate the author's claims without adding, dropping, strengthening, or
   weakening anything; hedges, negations, and technical terms are kept. Every rendering carries sentence-level
@@ -15,7 +15,7 @@ plain-English rendering on the right, row by row.
   confirmed cost estimate, and identical requests are never paid for twice.
 
 Design documents: [specs/001-side-by-side-reader/](specs/001-side-by-side-reader/) (spec, plan, research, data
-model, contracts, quickstart).
+model, contracts, quickstart). The focus view: [specs/004-sentence-focus-view/](specs/004-sentence-focus-view/).
 
 ## Setup (Windows 11, PowerShell, repository root)
 
@@ -60,18 +60,45 @@ browser or written to logs. The only outbound connection is HTTPS to `api.anthro
 
 ## Reading
 
+A chapter opens in the **focus view**: one column of source text with one sentence at full strength. The panel
+beside it shows the plain-English rendering of the sentences it belongs to, notes on its words, and three levels
+of context. Everything else is dimmed (two levels, adjustable under **Dimming** and in Settings; `d` removes it).
+Click a sentence or move with `j` / `k`; `Esc` releases the focus. Your place is kept for each chapter. `w`
+switches to the **side-by-side** view and back, and Settings chooses which one opens.
+
+- **Notes** (term senses, scare quotes, ambiguities, etymology, cross-references) are AI-generated
+  interpretation, labeled as such and kept apart from the rendering. Hovering or focusing a note highlights its
+  words; a cross-reference can be followed and returned from (`Backspace`). Notes come with the rendering call,
+  so they cost nothing extra. Paragraphs rendered before notes existed offer **Add notes**, after a cost estimate.
+- **Context** has three levels, closed by default: *in this paragraph* (from the rendering, no request), *in this
+  section*, and *in the book*. The last two are one model call for the focused sentences, made when you click
+  **Load** (the button shows the price) and stored, so asking again is free. *In the book* draws on the chapters
+  already processed; when too little is known it says so and offers to pre-read the table of contents, after an
+  estimate.
+- **Cost settings** (Settings, *Context levels*): a per-call limit under which an open level loads by itself once
+  the focus rests (default 0: never), and prefetching the section level for the next two sentences (off by
+  default; needs the limit).
+
+The section and book levels need their prompts (`context_section.md`, `context_book.md`,
+`preread_contents.md`) to be written; until then they say that the instructions are missing.
+
 | Key | Action |
 |---|---|
-| `j` / `k` | next / previous row |
-| `J` / `K` | next / previous sentence in the row (highlights its counterpart) |
+| `w` | focus view / side-by-side |
+| `j` / `k`, `↓` / `↑` | focus view: next / previous sentence; side-by-side (`j` / `k`): next / previous row |
+| `d` | focus view: full contrast on / off |
+| `n` | focus view: show or hide notes |
+| `z` / `Z` | focus view: open the next context level / close the widest open one |
+| `Backspace` | focus view: back from a cross-reference |
+| `J` / `K` | side-by-side: next / previous sentence in the row (highlights its counterpart) |
 | `r` | regenerate the row (presets or a custom style hint) |
 | `s` | regenerate the current sentence |
 | `[` / `]` | previous / next version |
 | `e` / `c` | edit the rendering / copy it with the AI-generated note |
 | `g` | open the glossary entry of a term in the row (again: next term) |
 | `b` / `p` | background note / original page image (side panel) |
-| `f`, `Space` | focus mode, reveal the current row |
-| `v` | paragraph / sentence view |
+| `f`, `Space` | side-by-side: self-test mode (renderings hidden), reveal the current row |
+| `v` | side-by-side: paragraph / sentence view |
 | `1`–`4` | toggle term underlines, hover highlight, background markers, role notes |
 | `5` | show or hide the correction marks |
 | `o` | show the original extraction instead of the repaired text |
@@ -80,7 +107,7 @@ browser or written to logs. The only outbound connection is HTTPS to `api.anthro
 | `}` / `{` | next / previous correction in the unit (`Enter` opens it for review) |
 | `a` / `x` | in the review panel: accept / reject the highlighted correction |
 | `+` `-` `0` | text size |
-| `Esc`, `?` | close panel or dialog, keyboard help |
+| `Esc`, `?` | close panel or dialog (then release the focus), keyboard help |
 
 ## Damaged scans: quality, repair, review
 

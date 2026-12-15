@@ -223,11 +223,14 @@ function cycleTerms() {
   const i = reader.current < 0 ? 0 : reader.current;
   const cells = reader.cells[i];
   if (!cells) return;
-  const terms = [...cells.rendering.querySelectorAll(".term")];
+  const host = cells.rendering || document.getElementById("focus-panel"); // focus view has no rendering cell
+  const terms = host ? [...host.querySelectorAll(".term")] : [];
   if (!terms.length) { toast("No glossary terms in this row."); return; }
   gState = gState.row === i ? { row: i, index: (gState.index + 1) % terms.length } : { row: i, index: 0 };
   openTermElement(terms[gState.index]);
 }
+
+reader.openTerm = openTermElement;
 
 extensions.push({
   decorateRenderedSentence,

@@ -1,4 +1,4 @@
-"""Focus mode: read first, then check (US5, FR-026)."""
+"""Self-test mode (was "Focus mode"): read first, then check (001 US5, FR-026)."""
 
 import pytest
 

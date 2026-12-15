@@ -10,6 +10,7 @@ const OVERLAYS = [
   ["background", "Background markers", "3"],
   ["role_notes", "Role notes", "4"],
   ["glosses", "Glosses and notes", "6"],
+  ["notes", "Notes beside the focus view", "n"],
   ["flags", "Check flags", "7"],
 ];
 const FONT_MIN = 14, FONT_MAX = 28, FONT_DEFAULT = 18;
@@ -18,6 +19,66 @@ function checkbox(id, label, checked, onChange, key) {
   const input = el("input", { type: "checkbox", id, checked });
   input.addEventListener("change", () => onChange(input.checked));
   return el("label", { class: "check", for: id }, input, el("span", null, label), key ? el("kbd", { title: `Key ${key}` }, key) : null);
+}
+
+// What one section explanation costs where the reader last was; null when that cannot be told without a call.
+async function sectionPrice(position) {
+  if (!position || !position.unit_id) return null;
+  try {
+    const res = await api.post(`/api/units/${position.unit_id}/context/estimate`, { level: "section",
+      first_sentence_id: position.sentence_id, last_sentence_id: position.sentence_id, regenerate: true });
+    return res.est_usd_high === undefined ? null : (res.est_usd_low + res.est_usd_high) / 2;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function confirmPrefetch(box, limit) {
+  const price = await sectionPrice((await api.get("/api/settings")).last_position);
+  const about = price === null ? `up to ${formatUsd(limit)}` : `about ${formatUsd(price)}`;
+  const confirm = el("button", { class: "primary", type: "button" }, "Turn on prefetch");
+  const cancel = el("button", { type: "button" }, "Cancel");
+  const dlg = el("div", { class: "dialog", role: "dialog", "aria-label": "Confirm prefetch", id: "prefetch-dialog" },
+    el("h2", null, "Load section context ahead of you?"),
+    el("p", null, `While you rest on a sentence, the section level of the next two sentences is loaded: ${about} `,
+      `per sentence, never more than your limit of ${formatUsd(limit)} per call, and only once for each.`),
+    el("div", { class: "actions" }, cancel, confirm));
+  const undo = () => { box.checked = false; dlg.remove(); };
+  cancel.addEventListener("click", undo);
+  confirm.addEventListener("click", async () => {
+    dlg.remove();
+    await saveSettings({ "context.prefetch": true });
+  });
+  document.getElementById("dialog-root").append(dlg);
+  confirm.focus();
+}
+
+function contextCard(s) {
+  const limit = el("input", { id: "context-limit", type: "number", min: "0", max: "1", step: "0.01" });
+  limit.value = String(s["context.auto_limit_usd"]);
+  const prefetch = el("input", { id: "context-prefetch", type: "checkbox", checked: s["context.prefetch"] });
+  limit.addEventListener("change", async () => {
+    const value = Math.max(0, Math.min(1, Number(limit.value) || 0));
+    limit.value = String(value);
+    const saved = await saveSettings({ "context.auto_limit_usd": value });
+    prefetch.checked = !!saved["context.prefetch"];
+  });
+  prefetch.addEventListener("change", () => {
+    if (!prefetch.checked) { saveSettings({ "context.prefetch": false }); return; }
+    const value = Number(limit.value) || 0;
+    if (!value) {
+      prefetch.checked = false;
+      toast("Set a per-call limit before turning on prefetch.");
+      return;
+    }
+    confirmPrefetch(prefetch, value);
+  });
+  return el("section", { class: "card form" }, el("h2", null, "Context levels"),
+    el("p", { class: "card-sub" }, "Section and book explanations are paid model calls. With a limit of 0 they load only when you click."),
+    el("div", { class: "field-row" }, el("label", { for: "context-limit" }, "Load without asking up to (US$ per call)",
+      el("span", { class: "hint" }, "0 = always ask")), limit),
+    el("label", { class: "check", for: "context-prefetch" }, prefetch,
+      el("span", null, "Prefetch the section level of the next two sentences")));
 }
 
 export async function renderSettings() {
@@ -43,7 +104,21 @@ export async function renderSettings() {
     const v = Math.max(FONT_MIN, Math.min(FONT_MAX, Number(size.value) || FONT_DEFAULT));
     saveSettings({ font_size: v });
   });
+  const layout = el("select", { id: "reader-layout" },
+    el("option", { value: "focus", selected: s.reader_layout === "focus" }, "Focus view"),
+    el("option", { value: "side_by_side", selected: s.reader_layout === "side_by_side" }, "Side-by-side"));
+  layout.addEventListener("change", () => saveSettings({ reader_layout: layout.value }));
+  const dim = (id, key, min, label) => {
+    const input = el("input", { id, type: "range", min: String(min), max: "1", step: "0.05" });
+    input.value = String(s[key]);
+    input.addEventListener("change", () => saveSettings({ [key]: Number(input.value) }));
+    return el("div", { class: "field-row" }, el("label", { for: id }, label,
+      el("span", { class: "hint" }, "Focus view: how visible the dimmed text is")), input);
+  };
   const reading = el("section", { class: "card form" }, el("h2", null, "Reading"),
+    el("div", { class: "field-row" }, el("span", null, "Reading view"), layout),
+    dim("settings-dim-sentence", "focus.dim_sentence", 0.2, "Rest of the paragraph"),
+    dim("settings-dim-paragraph", "focus.dim_paragraph", 0.1, "Other paragraphs"),
     el("div", { class: "field-row" }, el("span", null, "Theme"), theme),
     el("div", { class: "field-row" },
       el("span", null, "Text size", el("span", { class: "hint" }, "Keys + − 0 in the reader")),
@@ -80,7 +155,7 @@ export async function renderSettings() {
       `Now using ${m.resolved}; renderings made earlier keep their original model (${m.previous}). `,
       "Output quality can change with a new model: consider running ", el("code", null, "uv run philreader eval"), "."));
   }
-  page.append(el("div", { class: "settings-grid" }, reading, el("div", null, sc, modelSection)));
+  page.append(el("div", { class: "settings-grid" }, reading, el("div", null, contextCard(s), sc, modelSection)));
 
   // Call log
   const table = el("table", { class: "call-log" },

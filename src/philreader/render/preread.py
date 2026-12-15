@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Awaitable, Callable
 
+from philreader.context import book_map
 from philreader.db.repo import renderings as renderings_repo
 from philreader.render.cache import InvalidOutput, execute
 from philreader.render.client import ModelError
@@ -121,6 +122,7 @@ async def run_preread(state, unit_id: str, *, emit: Emit,
     notes, flags = _role_notes(uc, data["blocks"])
     renderings_repo.finalize_preread(db, holder["preread_id"], status="ready", role_notes=notes,
                                      background_flags=flags, provenance_call_id=outcome.call_id)
+    book_map.refresh(db, uc.unit["document_id"])  # local; no model call
     send_notes(data["blocks"], final=True)
     emit({"type": "preread", "status": "ready", "reason": None})
     return renderings_repo.get_preread(db, holder["preread_id"])

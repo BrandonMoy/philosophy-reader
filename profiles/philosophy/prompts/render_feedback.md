@@ -1,7 +1,7 @@
 ---
 id: render_feedback
-version: 1.0.0
-output_schema: rendering-output/2
+version: 1.0.1
+output_schema: rendering-output/3
 ---
 Your rendering above was checked and these problems were found:
 

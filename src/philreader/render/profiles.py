@@ -28,6 +28,8 @@ class ModelSettings:
     background_effort: str = "medium"
     max_tokens_preread: int = 32000
     max_tokens_render: int = 16000
+    context_effort: str = "low"
+    max_tokens_context: int = 2000
 
 
 @dataclass(frozen=True)

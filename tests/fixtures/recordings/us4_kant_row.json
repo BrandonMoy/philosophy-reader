@@ -39,7 +39,7 @@
       "step": {
         "kind": "preread"
       },
-      "request_hash": "7e1127993c76b72dd62bc7cc004dafbc2de67e4979a98c4ae429cd70e4b7a4ef",
+      "request_hash": "a3d71275c1f80b1063dd65229da68edd2facfc03451c16eb372c339e5a478f94",
       "response": {
         "outline": [
           {
@@ -67,7 +67,7 @@
           "c1.1"
         ]
       },
-      "request_hash": "6ee206807060a2f90a040d496ab9fa3aef3e714a36196209eeba2cbda10b9fbb",
+      "request_hash": "bb7be508252a329919e4f5c36b045af5a7a02741fbccceeb7c9a89a50dfea3ef",
       "response": {
         "chunks": [
           {
@@ -111,7 +111,9 @@
                 "source": "priori",
                 "gloss": "Latin: from what comes before, that is, independent of experience"
               }
-            ]
+            ],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -124,7 +126,7 @@
         ],
         "preset": "simpler"
       },
-      "request_hash": "644f07c51e30d4c5317fd9d690adb2ef3b300258016758eea11983830776b51a",
+      "request_hash": "d445ac772ced2e11b8c8ee6e727b059f411eda4731dcf1ed19e427cc2ba127db",
       "response": {
         "chunks": [
           {
@@ -182,7 +184,9 @@
                 "source": "priori",
                 "gloss": "Latin: from what comes before, that is, independent of experience"
               }
-            ]
+            ],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -195,7 +199,7 @@
         ],
         "hint": "Use shorter sentences."
       },
-      "request_hash": "991a4def309c65a2bd2ec1c00f611e5e22390771690b8b34f6d25564463bf85a",
+      "request_hash": "ec8ee52211035298f4379d1ac1232a6a7e368219ca53c5eb6a9e0f5f6c472ad7",
       "response": {
         "chunks": [
           {
@@ -246,7 +250,9 @@
                 "source": "priori",
                 "gloss": "Latin: from what comes before, that is, independent of experience"
               }
-            ]
+            ],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -259,7 +265,7 @@
         ],
         "variant": 1
       },
-      "request_hash": "a95e1910d81eabe80a586c5553a03ad960f742173ecf88e616358393418628d5",
+      "request_hash": "5d798c90bd1d796c868dd94622a2f9511aa99029311f963d205c04d208bde763",
       "response": {
         "chunks": [
           {
@@ -303,7 +309,9 @@
                 "source": "priori",
                 "gloss": "Latin: from what comes before, that is, independent of experience"
               }
-            ]
+            ],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -316,7 +324,7 @@
         ],
         "sentence": "r2"
       },
-      "request_hash": "6dcca62c09f3e06be5c6f7d15db18bd110bd13d6422b9a90d8d8eb9efed60fce",
+      "request_hash": "af7995c1f31993fffd12ff7b1b7b5178219c736d503dabe88b093925c356b26c",
       "response": {
         "chunks": [
           {
@@ -330,7 +338,9 @@
                 ]
               }
             ],
-            "terms": []
+            "terms": [],
+            "role_in_paragraph": "Sets out a step of the paragraph's argument.",
+            "notes": []
           }
         ]
       }
@@ -344,7 +354,7 @@
         "preset": "more_literal"
       },
       "note": "The model declines (refusal stop reason).",
-      "request_hash": "1126d1b8457b0028653a74bf272ba221c0d25dd8d8b7ec8b0fad0e9c3aaca8e9",
+      "request_hash": "ba4c839ff88572b457c88cb3960cbbb179d92588bf683e2a6feaef432626a0dc",
       "error": {
         "kind": "refusal"
       },

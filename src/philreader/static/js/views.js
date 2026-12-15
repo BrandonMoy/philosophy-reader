@@ -99,19 +99,21 @@ function stepSentence(delta) {
 extensions.push({
   buildRow: buildSentenceRows,
   decorateToolbar(bar) {
+    if (reader.layout !== "side_by_side") return;
     bar.append(toolbarToggle("Sentence view", "v", sentenceView(), toggleView));
   },
-  decorateMarginCell(row, idx, cell) {
+  buildControls(row, idx, cell, box) {
     if (!row.background || !row.background.available) return;
     const b = el("button", { type: "button", class: "bg-marker", title: `Background: ${row.background.topic} (b)`,
       "aria-label": `Background note: ${row.background.topic}` }, "ⓘ");
     b.addEventListener("click", () => openBackground(row));
-    cell.append(b);
+    box.append(b);
   },
   registerKeys(scope) {
     register("b", "Open background note for the current row", () => openBackground(currentRow()), scope);
-    register("v", "Toggle paragraph / sentence view", toggleView, scope);
     register("3", "Toggle background markers", () => toggleOverlay("background"), scope);
+    if (reader.layout !== "side_by_side") return;
+    register("v", "Toggle paragraph / sentence view", toggleView, scope);
     register("J", "Next sentence in the current row", () => stepSentence(1), scope);
     register("K", "Previous sentence in the current row", () => stepSentence(-1), scope);
   },

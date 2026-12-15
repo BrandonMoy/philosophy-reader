@@ -2,7 +2,7 @@
 
 from philreader.db.repo import quality_checks as quality_repo
 from tests.integration.helpers import wait_rows
-from tests.integration.test_quality_retry import NEAR, SOURCE, chunk, render, respond
+from tests.integration.test_quality_retry import GOOD, NEAR, SOURCE, chunk, render, respond
 
 TEXT = ("The facticity of the matter is that we say colo of a field, and this wiH be seen by anyone who looks.\n\n"
         "Again the facticity of it is plain to any person who has ever tended a small plot of ground.")
@@ -26,8 +26,7 @@ def responses(fake_client):
     chunks = {
         "c1.1": {"chunk": "c1.1", "sentences": [sentence("c1.1", ONE)], "terms": [term("c1.1")],
                  "glosses": [note("colo", "colo", gloss="Latin: I cultivate")],
-                 "readings": [note("will", "wiH", read_as="will")],
-                 "ambiguities": [note("a field", "a field", note="this can mean land or a subject")]},
+                 "readings": [note("will", "wiH", read_as="will")]},
         "c2.1": {"chunk": "c2.1", "sentences": [sentence("c2.1", TWO)], "terms": [term("c2.1")]},
     }
 
@@ -57,7 +56,7 @@ def test_shown_version_carries_quality_glosses_readings_and_notes(app_client, fa
     assert one["glosses"][1]["text"] == "Latin: I cultivate"
     assert spans(one, one["readings"]) == ["will"]
     assert (one["readings"][0]["source"], one["readings"][0]["read_as"]) == ("wiH", "will")
-    assert one["ambiguities"][0]["note"].startswith("this can mean")
+    assert one["ambiguities"] == []      # ambiguity is a note now (specs/004); old annotations are still shown
     # A new paragraph glosses the term again.
     assert spans(two, two["glosses"]) == ["facticity"]
     # The same fields come from every place a version is sent.
@@ -131,3 +130,26 @@ def test_a_reader_edit_is_checked_and_keeps_annotations(app_client, fake_client)
     assert spans(edited, edited["glosses"]) == ["facticity", "colo"] and spans(edited, edited["readings"]) == ["will"]
     assert quality_repo.get_quality(app_client.app.state.pr.db, edited["id"]) is not None
     assert wait_rows(app_client, unit_id)["failed_count"] == 0
+
+
+def test_role_and_notes_travel_with_every_version_sent(app_client, fake_client):
+    """specs/004 T014: offsets are positions in the row's source text; old ambiguity annotations have none."""
+    respond(fake_client, {"c1.1": {**chunk("c1.1", GOOD), "role_in_paragraph": "Opens the comparison.",
+                                   "notes": [{"kind": "term_sense", "source_sentence": "s1.1", "source": "history",
+                                              "text": "Where it came from.", "disputed": False, "ref_hint": ""}]}})
+    unit_id, unit = render(app_client, SOURCE)
+    row = unit["rows"][0]
+    version = row["shown_version"]
+    assert version["role_in_paragraph"] == "Opens the comparison."
+    note, = version["notes"]
+    assert row["source"]["text"][note["start"]:note["end"]] == "history"
+    assert (note["kind"], note["ref"], note["sentence_id"]) == ("term_sense", None,
+                                                                row["source"]["sentences"][0]["id"])
+    single = app_client.get(f"/api/chunks/{row['chunk_id']}/versions/{version['id']}").json()
+    assert (single["notes"], single["role_in_paragraph"]) == (version["notes"], version["role_in_paragraph"])
+    state = app_client.app.state.pr
+    quality_repo.insert_annotations(state.db, version["id"], [
+        {"kind": "ambiguity", "source_sentence_id": note["sentence_id"], "sentence_index": 0, "r_start": 0,
+         "r_end": 3, "gloss": "this can mean one thing or another"}], [version["sentences"][0]["id"]])
+    again = app_client.get(f"/api/units/{unit_id}").json()["rows"][0]["shown_version"]
+    assert [(n["kind"], n["start"]) for n in again["notes"]] == [("term_sense", note["start"]), ("ambiguity", None)]

@@ -33,9 +33,16 @@ def open_unit(page, unit_id):
 
 def test_marker_only_on_flagged_rows_and_note_in_panel(page, kant_unit):
     open_unit(page, kant_unit)
+    # A marker is built only while its paragraph is hovered or focused (specs/004 US4).
     markers = page.locator(".bg-marker")
-    assert markers.count() == 2
-    assert page.locator('.cell.margin[data-row="3"] .bg-marker').count() == 1
+    assert markers.count() == 0
+    flagged = []
+    for row in range(page.locator(".cell.source").count()):
+        page.locator(f'.cell.source[data-row="{row}"]').hover()
+        if markers.count():
+            flagged.append(row)
+    assert len(flagged) == 2 and 3 in flagged
+    page.locator(f'.cell.source[data-row="{flagged[0]}"]').hover()
     markers.first.click()
     page.wait_for_selector("#side-panel:not([hidden]) .background-note")
     panel = page.locator("#side-panel")
@@ -44,6 +51,7 @@ def test_marker_only_on_flagged_rows_and_note_in_panel(page, kant_unit):
     # Never inline in the rendering column.
     assert page.locator(".cell.rendering .background-note").count() == 0
     page.keyboard.press("Escape")
+    page.locator('.cell.source[data-row="0"]').click()
     page.keyboard.press("j")
     page.keyboard.press("j")
     page.keyboard.press("j")
@@ -53,6 +61,8 @@ def test_marker_only_on_flagged_rows_and_note_in_panel(page, kant_unit):
 
 def test_toggle_3_hides_markers(page, kant_unit):
     open_unit(page, kant_unit)
+    page.locator('.cell.source[data-row="3"]').hover()
+    page.locator(".bg-marker").wait_for()
     page.keyboard.press("3")
     wait_until(page, "document.documentElement.classList.contains('hide-background')")
     assert not page.locator(".bg-marker").first.is_visible()

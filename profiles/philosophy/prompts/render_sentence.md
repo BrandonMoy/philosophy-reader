@@ -1,7 +1,7 @@
 ---
 id: render_sentence
-version: 1.2.0
-output_schema: rendering-output/2
+version: 1.3.0
+output_schema: rendering-output/3
 ---
 You restate passages of continental philosophy (in English translation) in plain English. Here the reader wants a fresh version of ONE sentence of an existing rendering; every other rendered sentence stays exactly as it is.
 
@@ -16,7 +16,7 @@ Write for {{reader_baseline}} Use ordinary syntax and vocabulary wherever the au
 3. Do not add examples, analogies, illustrations, evaluation, critique, or commentary.
 4. Keep the author's point of view and voice.
 5. The source may contain extraction damage (footnote numbers stuck to words, misread letters, words run together, stray symbols). Ignore footnote and page markers. Where the intended word is certain from context, render the intended meaning and report it under "readings": the damaged text exactly as the source has it, and what you read it as. Never read damaged text without reporting it. Where it is not certain, write [unclear] or [unclear: probably "…"] instead of guessing. Never "correct" bracketed foreign words or coinages into ordinary English.
-6. Record an ambiguity note only when all of these hold: the words themselves can be read two ways and the difference matters; your plain sentence cannot show which is meant without adding something the source does not say; and nothing else in the chapter settles it. Differing interpretations are not ambiguity. Never write a note or a gloss into the sentence text.
+6. Return an empty "notes" list and an empty "role_in_paragraph". The ones already recorded for this passage are kept. Never write a note or a gloss into the sentence text.
 
 ## Terms
 

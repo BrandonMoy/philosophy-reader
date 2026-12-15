@@ -80,6 +80,21 @@ def seed_minimal(db) -> dict:
                   "VALUES (?, ?, 'not_foreign', 'bei')", (new_id(), ids["rendering_version_id"]))
         c.execute("INSERT INTO rendering_quality (id, rendering_version_id, checker_version, quality, created_at) "
                   "VALUES (?, ?, 'seed', '{}', ?)", (new_id(), ids["rendering_version_id"], ts))
+    # Sentence focus (spec 004): one row in every new table.
+    if c.execute("SELECT 1 FROM sqlite_master WHERE name = 'rendering_notes'").fetchone():  # absent before 0006
+        map_id = new_id()
+        c.execute("INSERT INTO rendering_notes (id, rendering_version_id, kind, source_sentence_id, char_start, "
+                  "char_end, text, ref_unit_id, ref_segment_id, provenance_call_id) "
+                  "VALUES (?, ?, 'term_sense', ?, 0, 3, 'n', ?, ?, ?)",
+                  (new_id(), ids["rendering_version_id"], ids["sentence_id"], ids["unit_id"], ids["block_id"],
+                   ids["call_id"]))
+        c.execute("INSERT INTO book_maps (id, document_id, version, built_from_unit_ids, text, created_at) "
+                  "VALUES (?, ?, 1, '[]', '', ?)", (map_id, ids["document_id"], ts))
+        c.execute("INSERT INTO context_layers (id, reading_unit_id, first_source_sentence_id, "
+                  "last_source_sentence_id, level, text, model, prompt_version, input_hash, source_text_sha256, "
+                  "drawn_unit_ids, book_map_id, provenance_call_id, created_at) "
+                  "VALUES (?, ?, ?, ?, 'book', 't', 'm', '1', 'h', 'h', '[]', ?, ?, ?)",
+                  (new_id(), ids["unit_id"], ids["sentence_id"], ids["sentence_id"], map_id, ids["call_id"], ts))
     c.execute("COMMIT")
     return ids
 

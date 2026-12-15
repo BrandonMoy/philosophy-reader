@@ -60,7 +60,7 @@ export function installKeyboard() {
   });
 }
 
-const KEY_LABELS = { Escape: "Esc", Space: "Space" };
+const KEY_LABELS = { Escape: "Esc", Space: "Space", ArrowDown: "↓", ArrowUp: "↑", Backspace: "⌫" };
 
 function keyOrder(a, b) {
   // Letters first (lower before upper), then digits, then symbols.

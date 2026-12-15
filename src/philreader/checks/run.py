@@ -47,7 +47,7 @@ class Checker:
 
     def check(self, chunk_id: str, *, sentences: list[dict[str, Any]], attached: set[str],
               annotations: list[dict[str, Any]], unplaced: list[dict[str, Any]] | None = None,
-              instructions_version: str | None = None) -> dict[str, Any]:
+              instructions_version: str | None = None, dropped_notes: int = 0) -> dict[str, Any]:
         """``sentences`` are the rendered ``{text, covers}``; ``attached`` the entry ids with a term occurrence.
         Returns the quality record with its flags."""
         uc = self.uc
@@ -69,6 +69,7 @@ class Checker:
             sentences=texts, rendering=rendering, reported=[a for a in annotations if a["kind"] == "reading"],
             unplaced=unplaced or [], entries=self.entries, candidates=candidates)
         record["covers_uncertain"] = any(u for _, _, u in source)
+        record["dropped_notes"] = dropped_notes  # reported only; raises no flag (specs/004)
         present = {e["version_id"] for e, _, _ in glosses.entries_in(texts, self.entries)}
         record["inputs"] = {
             "source_text_sha256": uc.chunk_text_sha(chunk_id), "instructions_version": instructions_version,
